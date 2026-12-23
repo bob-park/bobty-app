@@ -27,3 +27,6 @@ src-tauri/gen/
 .context/
 .playwright-mcp/
 .ui-test-results/
+
+# Secrets
+*.key

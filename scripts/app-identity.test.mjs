@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { constants, inflateSync } from "node:zlib";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -43,6 +44,7 @@ test("release scripts look for bundles named after productName", () => {
   const mac = read("scripts/release-macos.sh");
   assert.ok(mac.includes(`/dmg/${conf.productName}_\${VERSION}_aarch64.dmg`));
   assert.ok(mac.includes(`/macos/${conf.productName}.app.tar.gz"`));
+  assert.ok(mac.includes(`/macos/${conf.productName}.app.tar.gz.sig"`));
   assert.ok(read("scripts/release-windows.ps1").includes(`/nsis/${conf.productName}_\${version}_x64-setup.exe`));
 });
 
@@ -64,6 +66,11 @@ test("icons use the prompt B mark and the tray image is a transparent template",
   assert.equal(png.readUInt32BE(16), 44); // width
   assert.equal(png.readUInt32BE(20), 44); // height
   assert.equal(png[25], 6); // colour type RGBA
+  // First pixel of the first row: its PNG filter neighbours are all zero, so the raw bytes are the pixel.
+  const at = png.indexOf("IDAT");
+  const idat = png.subarray(at + 4, at + 4 + png.readUInt32BE(at - 4));
+  const raw = inflateSync(idat, { finishFlush: constants.Z_SYNC_FLUSH });
+  assert.equal(raw[4], 0, "top-left corner must be transparent");
 });
 
 test("the project is licensed under Apache 2.0", () => {
@@ -71,4 +78,14 @@ test("the project is licensed under Apache 2.0", () => {
   assert.match(read("LICENSE"), /END OF TERMS AND CONDITIONS/);
   assert.equal(JSON.parse(read("package.json")).license, "Apache-2.0");
   assert.match(read("src-tauri/Cargo.toml"), /^license = "Apache-2\.0"$/m);
+});
+
+test("both platforms load the updater key from the bobty items", () => {
+  assert.match(read("scripts/load-updater-key-macos.sh"), /^APP_NAME=bobty\b/m);
+  assert.match(read("scripts/load-updater-key-windows.ps1"), /^\$AppName = "bobty"/m);
+});
+
+test("git ignores an updater private key left next to the public key", () => {
+  // check-ignore exits non-zero (and throws here) when the path is not ignored.
+  execFileSync("git", ["check-ignore", "-q", "src-tauri/updater.key"], { cwd: ROOT });
 });
