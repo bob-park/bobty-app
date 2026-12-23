@@ -56,6 +56,8 @@ pub struct Log {
     pub credentials: Vec<String>,
     pub logins: usize,
     pub disconnects: usize,
+    /// Shells running right now.
+    pub shells: usize,
     pub term: String,
     pub size: (u32, u32),
 }
@@ -64,7 +66,7 @@ pub struct TestServer {
     pub port: u16,
     pub log: Arc<Mutex<Log>>,
     task: tokio::task::JoinHandle<()>,
-    connections: Arc<Mutex<Vec<tokio::task::AbortHandle>>>,
+    connections: Arc<Mutex<Vec<std::net::TcpStream>>>,
 }
 
 impl TestServer {
@@ -106,12 +108,17 @@ impl TestServer {
                     logged_in: false,
                 };
                 let config = config.clone();
-                let running = tokio::spawn(async move {
+                let stream = stream.into_std().unwrap();
+                connections2
+                    .lock()
+                    .unwrap()
+                    .push(stream.try_clone().unwrap());
+                let stream = tokio::net::TcpStream::from_std(stream).unwrap();
+                tokio::spawn(async move {
                     if let Ok(session) = server::run_stream(config, stream, handler).await {
                         let _ = session.await;
                     }
                 });
-                connections2.lock().unwrap().push(running.abort_handle());
             }
         });
         Self {
@@ -139,7 +146,7 @@ impl TestServer {
     pub fn kill(&self) {
         self.task.abort();
         for c in self.connections.lock().unwrap().iter() {
-            c.abort();
+            let _ = c.shutdown(std::net::Shutdown::Both);
         }
     }
 }
@@ -263,7 +270,12 @@ impl Handler for Client {
         }
         self.sessions += 1;
         reply.accept().await;
-        tokio::spawn(shell(channel));
+        let log = self.log.clone();
+        log.lock().unwrap().shells += 1;
+        tokio::spawn(async move {
+            shell(channel).await;
+            log.lock().unwrap().shells -= 1;
+        });
         Ok(())
     }
 

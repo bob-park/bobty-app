@@ -51,6 +51,7 @@ export async function setTheme(theme: ThemePref) {
 | `settings://locale-changed` (`LOCALE_CHANGED`) | `LocalePref` | `set_locale` | `I18nProvider` (every window) |
 | `settings://opened` (`SETTINGS_OPENED`) | — | `window::show_settings` | `SettingsApp` (reset to first tab) |
 | `update://status` (`UPDATE_STATUS`) | `UpdateStatus` | `updater::set_status` | `useUpdateStatus` |
+| `ssh://connections` (`CONNECTIONS`) | `ConnectionInfo[]` | `ssh::Sessions` | the server list (latency) |
 
 - Name events `<domain>://<event>` in kebab-case and export the name as a `const` in Rust.
 - Emit an event whenever a change made in one window must reach others. Each window has its own cache ([react-query](../libs/react-query.md#multiple-windows)).

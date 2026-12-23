@@ -43,7 +43,9 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 
 ## State
 
-- `AppState { db: Mutex<Connection> }` (`app/state.rs`) — one connection, locked per command.
+- `AppState { db, key_store }` (`app/state.rs`) — one connection, locked per command. `state.vault(|v| …)` gives the vault domain the connection and the field-encryption key.
+- `ssh::Sessions` — running terminals. Panes with an equal target share one SSH connection; it disconnects with its last pane.
+- `ssh::commands::Prompts` — questions (host key, password, one-time code) waiting for the page's answer.
 - `UpdateState` (`app/updater.rs`) — update status and the downloaded bundle, in memory.
 - Each **window is a separate JS context**: React Query caches and Zustand stores are per window. Cross-window changes are broadcast as Tauri events ([react-query](./libs/react-query.md#multiple-windows)).
 
@@ -63,6 +65,12 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 | `settings` | `src/app/settings/SettingsApp.tsx` | `Cmd+,` app menu (macOS), `Ctrl+,` keydown (`useSettingsShortcut`), tray "Settings" |
 
 Closing any window **hides** it (`window::hide_on_close`); the app lives in the tray until "Quit". `show_settings` emits `settings://opened` so the page resets to its first tab.
+
+## Terminal sessions
+
+- `open_terminal` returns an id at once. Output and events (`connecting`, `prompt`, `connected`, `closed`) share one `ipc::Channel`, raw bytes and JSON, so their order is kept.
+- Flow control: the page calls `ack_terminal` after drawing. With more than 256 KiB unacknowledged, the session stops reading, which holds back that channel only.
+- `domain/ssh` is the only place that uses `russh`. Its core knows the app through two traits, `Delegate` (user and known hosts) and `Output` (the pane), so its tests run against a real SSH server in the same process.
 
 ## Updater
 

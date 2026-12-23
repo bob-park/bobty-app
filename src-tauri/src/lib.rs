@@ -3,9 +3,9 @@ mod domain;
 mod shared;
 
 use app::state::AppState;
-use domain::{settings, vault};
+use domain::{settings, ssh, vault};
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 pub fn run() {
     tauri::Builder::default()
@@ -34,6 +34,11 @@ pub fn run() {
                 db: Mutex::new(conn),
                 key_store: Box::new(shared::local_key::OsKeyStore),
             });
+            let handle = app.handle().clone();
+            app.manage(ssh::Sessions::new(move |connections| {
+                let _ = handle.emit(ssh::commands::CONNECTIONS, connections);
+            }));
+            app.manage(ssh::commands::Prompts::default());
             // After manage(): menu labels read the stored language.
             #[cfg(target_os = "macos")]
             {
@@ -59,6 +64,14 @@ pub fn run() {
             settings::commands::set_locale,
             settings::commands::get_auto_update,
             settings::commands::set_auto_update,
+            ssh::commands::open_terminal,
+            ssh::commands::answer_prompt,
+            ssh::commands::write_terminal,
+            ssh::commands::resize_terminal,
+            ssh::commands::ack_terminal,
+            ssh::commands::close_terminal,
+            ssh::commands::close_all_terminals,
+            ssh::commands::get_connections,
             vault::commands::get_hosts,
             vault::commands::save_host,
             vault::commands::duplicate_host,

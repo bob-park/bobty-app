@@ -63,3 +63,36 @@ pub trait Delegate: Send + Sync + 'static {
     fn check_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<HostKeyCheck>;
     fn trust_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<()>;
 }
+
+/// Sent to a pane, in order with its output.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SessionEvent {
+    Connecting,
+    Prompt {
+        prompt_id: u64,
+        prompt: Prompt,
+    },
+    Connected,
+    /// `code` is an `AppError` code, or `None` when the shell exited by itself.
+    Closed {
+        code: Option<&'static str>,
+    },
+}
+
+/// The pane's end of a session. Both return false once the page is gone.
+pub trait Output: Send + Sync + 'static {
+    fn data(&self, bytes: Vec<u8>) -> bool;
+    fn event(&self, event: SessionEvent) -> bool;
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectionInfo {
+    pub host_id: String,
+    pub latency_ms: Option<u32>,
+}
