@@ -131,7 +131,7 @@ impl Queue {
                     direction: request.direction,
                     name: from.shown(),
                     is_folder: false,
-                    folder: folder.display(),
+                    folder: request.folder.clone(),
                     status: Status::Waiting,
                     done_bytes: 0,
                     total_bytes: 0,

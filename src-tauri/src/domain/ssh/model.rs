@@ -1,4 +1,4 @@
-use crate::domain::vault::{HostKeyCheck, KnownHost};
+use crate::domain::vault::{Host, HostKeyCheck, KnownHost};
 use crate::shared::error::AppResult;
 use serde::Serialize;
 use std::pin::Pin;
@@ -11,6 +11,17 @@ pub struct Target {
     pub address: String,
     pub port: u16,
     pub username: String,
+}
+
+impl From<&Host> for Target {
+    fn from(host: &Host) -> Self {
+        Self {
+            host_id: host.id.clone(),
+            address: host.address.clone(),
+            port: host.port,
+            username: host.username.clone(),
+        }
+    }
 }
 
 /// Something only the user can decide while connecting.

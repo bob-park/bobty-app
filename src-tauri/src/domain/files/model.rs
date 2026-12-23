@@ -1,4 +1,4 @@
-use crate::domain::ssh::Target;
+use crate::domain::ssh::{EntryKind, Target};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,7 +47,7 @@ pub struct Transfer {
     pub direction: Direction,
     pub name: String,
     pub is_folder: bool,
-    /// On the other side.
+    /// On the other side, as in `Folder::path`.
     pub folder: String,
     pub status: Status,
     pub done_bytes: u64,
@@ -126,4 +126,31 @@ pub enum Choice {
     Skip,
     Rename,
     Direct,
+}
+
+/// One row of a pane, on either side.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileEntry {
+    /// Opaque to the page: it passes this back.
+    pub path: String,
+    pub name: String,
+    pub kind: EntryKind,
+    /// A folder, or a link to one.
+    pub leads_to_folder: bool,
+    pub is_hidden: bool,
+    pub size: u64,
+    /// Milliseconds.
+    pub modified: Option<i64>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Folder {
+    /// Opaque, like the paths of entries. Empty for the list of drives on Windows.
+    pub path: String,
+    /// `path` for people.
+    pub shown: String,
+    pub parent: Option<String>,
+    pub entries: Vec<FileEntry>,
 }

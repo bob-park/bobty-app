@@ -5,7 +5,7 @@ use super::{
     Target,
 };
 use crate::app::state::AppState;
-use crate::domain::vault::{Credentials, HostKeyCheck, KnownHost};
+use crate::domain::vault::{HostKeyCheck, KnownHost};
 use crate::shared::error::AppResult;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -92,17 +92,6 @@ impl Delegate for PageDelegate {
     }
 }
 
-fn target(state: &AppState, host_id: String) -> AppResult<(Target, Credentials)> {
-    let (host, credentials) = state.vault(|v| v.credentials(&host_id))?;
-    let target = Target {
-        host_id,
-        address: host.address,
-        port: host.port,
-        username: host.username,
-    };
-    Ok((target, credentials))
-}
-
 /// Keeps the server's file connection open until `close_files`. Sends the events of a terminal.
 #[tauri::command(async)]
 pub fn open_files(
@@ -112,7 +101,8 @@ pub fn open_files(
     host_id: String,
     on_event: Channel<InvokeResponseBody>,
 ) -> AppResult<u64> {
-    let (target, credentials) = target(&state, host_id)?;
+    let (host, credentials) = state.vault(|v| v.credentials(&host_id))?;
+    let target = Target::from(&host);
     let page = Arc::new(Page(on_event));
     let delegate = Arc::new(PageDelegate {
         app,
@@ -136,7 +126,8 @@ pub fn open_terminal(
     rows: u32,
     on_output: Channel<InvokeResponseBody>,
 ) -> AppResult<u64> {
-    let (target, credentials) = target(&state, host_id)?;
+    let (host, credentials) = state.vault(|v| v.credentials(&host_id))?;
+    let target = Target::from(&host);
     let page = Arc::new(Page(on_output));
     let delegate = Arc::new(PageDelegate {
         app,

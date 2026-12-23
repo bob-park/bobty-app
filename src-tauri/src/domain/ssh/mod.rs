@@ -15,8 +15,8 @@ pub mod test_sftp;
 
 pub use file_links::{FileLinks, LinkUse};
 pub use model::{
-    Answer, BoxFuture, ConnectionInfo, Delegate, Output, Prompt, Reason, SessionEvent, Target,
+    Answer, BoxFuture, ConnectionInfo, Delegate, Output, Prompt, SessionEvent, Target,
 };
-pub use remote::{EntryKind, Remote, RemoteEntry, RemoteReader, RemoteWriter};
+pub use remote::{EntryKind, Remote, RemoteEntry, RemoteWriter};
 pub use remote_path::RemotePath;
 pub use sessions::Sessions;

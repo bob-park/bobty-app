@@ -3,7 +3,7 @@ mod domain;
 mod shared;
 
 use app::state::AppState;
-use domain::{settings, ssh, vault};
+use domain::{files, settings, ssh, vault};
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
@@ -25,7 +25,10 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(app::updater::UpdateState::default())
+        .manage(app::quit::Asking::default())
+        .manage(app::notify::Notifier::default())
         .setup(|app| {
             // ponytail: a DB open failure aborts setup; add an error dialog (tauri-plugin-dialog,
             // as in vee-app) once real user data is at stake.
@@ -39,7 +42,13 @@ pub fn run() {
                 let _ = handle.emit(ssh::commands::CONNECTIONS, connections);
             });
             let idle = std::time::Duration::from_secs(60);
-            app.manage(ssh::FileLinks::new(idle, sessions.clone()));
+            let links = ssh::FileLinks::new(idle, sessions.clone());
+            let handle = app.handle().clone();
+            app.manage(files::Queue::new(links.clone(), move |transfers| {
+                app::notify::hear(&handle, &transfers);
+                let _ = handle.emit(files::commands::TRANSFERS, transfers);
+            }));
+            app.manage(links);
             app.manage(sessions);
             app.manage(ssh::commands::Prompts::default());
             // After manage(): menu labels read the stored language.
@@ -62,6 +71,20 @@ pub fn run() {
             app::updater::check_update,
             app::updater::get_update_status,
             app::updater::install_update_and_restart,
+            files::commands::list_local,
+            files::commands::create_local_folder,
+            files::commands::rename_local,
+            files::commands::list_remote,
+            files::commands::create_remote_folder,
+            files::commands::rename_remote,
+            files::commands::delete_remote,
+            files::commands::start_transfer,
+            files::commands::answer_transfer,
+            files::commands::cancel_transfer,
+            files::commands::retry_transfer,
+            files::commands::clear_transfers,
+            files::commands::get_transfers,
+            files::commands::show_in_finder,
             settings::commands::get_theme,
             settings::commands::set_theme,
             settings::commands::get_locale,

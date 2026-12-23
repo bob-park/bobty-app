@@ -14,6 +14,15 @@ pub fn local_name(raw: &[u8], windows: bool) -> AppResult<String> {
     }
 }
 
+/// A name typed for a file on a server.
+pub fn check_remote(name: &str) -> AppResult<()> {
+    match name {
+        "" | "." | ".." => Err(AppError::BadName),
+        _ if name.contains(['/', '\0']) => Err(AppError::BadName),
+        _ => Ok(()),
+    }
+}
+
 fn is_refused_by_windows(name: &str) -> bool {
     let stem = name.split('.').next().unwrap_or_default().trim_end();
     let stem = stem.to_ascii_uppercase();

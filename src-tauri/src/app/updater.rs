@@ -1,7 +1,7 @@
 //! Checks GitHub Releases, downloads in the background, installs only when asked from the tray.
 //! A ready update keeps being re-checked so a restart always installs the newest release.
 
-use crate::app::{state::AppState, tray};
+use crate::app::{quit, state::AppState, tray};
 use crate::domain::settings;
 use serde::Serialize;
 use std::sync::Mutex;
@@ -145,6 +145,9 @@ pub async fn check(app: &AppHandle) -> UpdateStatus {
 }
 
 pub async fn install_and_restart(app: &AppHandle) -> Result<(), String> {
+    if !quit::confirm(app).await {
+        return Ok(());
+    }
     // A release may have shipped since the download; install the newest so one restart is enough.
     refresh_ready(app).await;
     // Borrow, don't take: a failed install keeps the download so the user can retry.

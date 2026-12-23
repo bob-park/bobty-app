@@ -1,8 +1,8 @@
 //! macOS app menu: the default menu plus i18n::current(app).settings_menu (Cmd+,) in the app submenu,
-//! without "Close Window", so Cmd+W reaches the page and closes a pane.
+//! with a "Quit" that asks during transfers, and without "Close Window", so Cmd+W reaches the page and closes a pane.
 //! Windows has no app menu; Ctrl+, is handled by the frontend (`open_settings` command).
 
-use crate::app::{i18n, window};
+use crate::app::{i18n, quit, window};
 use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind};
 use tauri::{AppHandle, Wry};
 
@@ -18,6 +18,12 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         )?;
         // After "About" and its separator.
         app_menu.insert(&settings, 2)?;
+        // The predefined "Quit" ends the app without a way to ask about running transfers.
+        if let Some(MenuItemKind::Predefined(quit)) = app_menu.items()?.last() {
+            let ours = MenuItem::with_id(app, "quit", quit.text()?, true, Some("CmdOrCtrl+Q"))?;
+            app_menu.remove(quit)?;
+            app_menu.append(&ours)?;
+        }
     }
     for item in menu.items()? {
         let MenuItemKind::Submenu(submenu) = &item else {
@@ -39,8 +45,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 }
 
 pub fn on_event(app: &AppHandle, event: MenuEvent) {
-    if event.id().as_ref() == "settings" {
-        window::show_settings(app);
+    match event.id().as_ref() {
+        "settings" => window::show_settings(app),
+        "quit" => quit::request(app),
+        _ => {}
     }
 }
 

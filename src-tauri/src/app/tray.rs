@@ -1,6 +1,6 @@
 //! Menu-bar / system-tray icon.
 
-use crate::app::{i18n, updater, window};
+use crate::app::{i18n, quit, updater, window};
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};
@@ -87,7 +87,7 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
             let app = app.clone();
             tauri::async_runtime::spawn(async move { updater::check(&app).await });
         }
-        "quit" => app.exit(0),
+        "quit" => quit::request(app),
         _ => {}
     }
 }

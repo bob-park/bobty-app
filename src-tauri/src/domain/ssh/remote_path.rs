@@ -35,6 +35,17 @@ impl RemotePath {
         }
     }
 
+    /// What `parse` reads.
+    pub fn text(&self) -> String {
+        match std::str::from_utf8(&self.0) {
+            Ok(text) => text.into(),
+            Err(_) => {
+                let hex: String = self.0.iter().map(|b| format!("{b:02x}")).collect();
+                format!("{HEX}{hex}")
+            }
+        }
+    }
+
     pub fn as_bytes(&self) -> &[u8] {
         &self.0
     }
@@ -79,13 +90,7 @@ impl RemotePath {
 
 impl Serialize for RemotePath {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        match std::str::from_utf8(&self.0) {
-            Ok(text) => s.serialize_str(text),
-            Err(_) => {
-                let hex: String = self.0.iter().map(|b| format!("{b:02x}")).collect();
-                s.serialize_str(&format!("{HEX}{hex}"))
-            }
-        }
+        s.serialize_str(&self.text())
     }
 }
 
