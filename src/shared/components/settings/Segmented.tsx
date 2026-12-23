@@ -17,7 +17,11 @@ export default function Segmented<T extends string>({
   ariaLabel,
 }: SegmentedProps<T>) {
   return (
-    <div className="bg-subtle inline-flex gap-0.5 rounded-[10px] p-0.5" role="radiogroup" aria-label={ariaLabel}>
+    <div
+      className="bg-subtle inline-flex gap-0.5 self-start rounded-[10px] p-0.5"
+      role="radiogroup"
+      aria-label={ariaLabel}
+    >
       {options.map((option) => (
         <button
           key={option.value}

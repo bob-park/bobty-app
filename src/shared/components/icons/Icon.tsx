@@ -28,6 +28,7 @@ const PATHS = {
       <rect x="14" y="14" width="6" height="6" rx="1" />
     </>
   ),
+  import: <path d="M12 4v12M7 11l5 5 5-5M5 20h14" />,
   key: (
     <>
       <circle cx="8" cy="15" r="4" />

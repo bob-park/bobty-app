@@ -1,0 +1,63 @@
+import { useState } from 'react';
+
+import HostList from '@/domain/vault/components/HostList';
+import KeyList from '@/domain/vault/components/KeyList';
+import KnownHostList from '@/domain/vault/components/KnownHostList';
+import SnippetList from '@/domain/vault/components/SnippetList';
+import type { IconName } from '@/shared/components/icons/Icon';
+import Icon from '@/shared/components/icons/Icon';
+import { useI18n } from '@/shared/providers/i18n/I18nProvider';
+
+import cx from 'classnames';
+
+const SECTIONS = {
+  servers: { icon: 'server', Section: HostList },
+  keys: { icon: 'key', Section: KeyList },
+  snippets: { icon: 'code', Section: SnippetList },
+  knownHosts: { icon: 'shield', Section: KnownHostList },
+} satisfies Record<string, { icon: IconName; Section: () => React.JSX.Element }>;
+
+type SectionName = keyof typeof SECTIONS;
+
+export default function VaultScreen() {
+  // state
+  const [active, setActive] = useState<SectionName>('servers');
+
+  // hooks
+  const { t } = useI18n();
+
+  // handle
+  const names = Object.keys(SECTIONS) as SectionName[];
+
+  return (
+    <div className="flex h-full gap-2 px-2 pb-2">
+      <nav aria-label={t.main.vault} className="flex w-45 flex-none flex-col gap-0.5 p-1">
+        {names.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-current={active === name ? 'page' : undefined}
+            className={cx(
+              'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left',
+              active === name ? 'bg-accent-subtle font-semibold' : 'hover:bg-subtle',
+            )}
+            onClick={() => setActive(name)}
+          >
+            <Icon name={SECTIONS[name].icon} />
+            {t.vault[name]}
+          </button>
+        ))}
+      </nav>
+      {/* All stay mounted, so switching never loses an open form. */}
+      {names.map((name) => {
+        const { Section } = SECTIONS[name];
+
+        return (
+          <div key={name} className={cx('min-w-0 flex-1 gap-2', active === name ? 'flex' : 'hidden')}>
+            <Section />
+          </div>
+        );
+      })}
+    </div>
+  );
+}

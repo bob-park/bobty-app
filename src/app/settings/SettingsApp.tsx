@@ -35,7 +35,7 @@ export default function SettingsApp() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((isMac ? e.metaKey : e.ctrlKey) && e.key === 'w') {
         e.preventDefault();
-        call('hide_window');
+        void call('hide_window');
       }
     };
 

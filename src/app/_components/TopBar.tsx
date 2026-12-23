@@ -34,7 +34,7 @@ export default function TopBar() {
   return (
     <header
       data-tauri-drag-region
-      className={cx('flex h-11 flex-none items-center gap-1.5 pr-2.5', isMac ? 'pl-21' : 'pl-2.5')}
+      className={cx('flex h-11 flex-none items-center gap-1.5 pr-2.5', isMac ? 'pl-22' : 'pl-2.5')}
     >
       <nav className="flex min-w-0 items-center gap-1.5" aria-label={t.main.tabs}>
         <button

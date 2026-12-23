@@ -88,6 +88,7 @@ pub fn run() {
             vault::commands::generate_key,
             vault::commands::rename_key,
             vault::commands::delete_key,
+            vault::commands::copy_text,
             vault::commands::get_snippets,
             vault::commands::save_snippet,
             vault::commands::delete_snippet,

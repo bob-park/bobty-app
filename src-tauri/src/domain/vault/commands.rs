@@ -5,6 +5,7 @@ use super::{Group, Host, HostInput, Key, KnownHost, Snippet};
 use crate::app::state::AppState;
 use crate::shared::error::{AppError, AppResult};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::DialogExt;
 use zeroize::Zeroizing;
 
@@ -106,6 +107,14 @@ pub fn rename_key(state: State<AppState>, id: String, name: String) -> AppResult
 #[tauri::command]
 pub fn delete_key(state: State<AppState>, id: String) -> AppResult<()> {
     state.vault(|v| v.delete_key(&id))
+}
+
+/// The webview's own clipboard API needs a permission the user would have to confirm.
+#[tauri::command]
+pub fn copy_text(app: AppHandle, text: String) -> AppResult<()> {
+    app.clipboard()
+        .write_text(text)
+        .map_err(|e| AppError::Io(std::io::Error::other(e)))
 }
 
 #[tauri::command]
