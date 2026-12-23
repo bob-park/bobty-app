@@ -32,7 +32,7 @@ export default function App() {
   const isVault = useStore((s) => s.activeTab === 'vault');
   const isUnreadable = useStore((s) => s.error?.code === 'SECRET_UNREADABLE');
 
-  const { openTab, splitPane, closePane, detachPane, joinTab, focusStep, tabStep } = useStore.getState();
+  const { openTab, splitPane, closePane, detachPane, joinTab, focusStep, tabStep, toggleSidebar } = useStore.getState();
 
   // hooks
   useSettingsShortcut();
@@ -75,6 +75,8 @@ export default function App() {
     prevPane: inPane(() => focusStep(-1)),
     detachPane: inPane(({ id }) => detachPane(id)),
     joinTab: inPane(() => joinTab()),
+    // Stage 4 adds the sidebar of a server tab.
+    toggleSidebar: () => (isVault ? toggleSidebar() : false),
     closePane: () => {
       const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
       const pane = activePane();

@@ -29,6 +29,7 @@ void test('defaults follow the design doc', () => {
     detachPane: 'Shift+Meta+KeyO',
     joinTab: 'Shift+Meta+KeyJ',
     closePane: 'Meta+KeyW',
+    toggleSidebar: 'Meta+KeyB',
   });
   assert.deepEqual(resolveShortcuts('windows', {}), {
     search: 'Ctrl+Shift+KeyK',
@@ -45,6 +46,7 @@ void test('defaults follow the design doc', () => {
     detachPane: 'Ctrl+Shift+KeyO',
     joinTab: 'Ctrl+Shift+KeyJ',
     closePane: 'Ctrl+Shift+KeyW',
+    toggleSidebar: 'Ctrl+Shift+KeyB',
   });
 });
 

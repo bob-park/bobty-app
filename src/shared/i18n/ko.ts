@@ -104,6 +104,9 @@ export const ko: Dict = {
     closeTab: (name) => `${name} 닫기`,
     splitRight: '오른쪽으로 분할',
     splitDown: '아래로 분할',
+    hideSidebar: '사이드바 숨기기',
+    showSidebar: '사이드바 보이기',
+    resizeSidebar: '사이드바 크기 조절',
   },
   terminal: {
     deletedHost: '삭제된 서버',
@@ -167,6 +170,7 @@ export const ko: Dict = {
       detachPane: '칸을 새 탭으로 옮기기',
       joinTab: '탭을 옆 탭의 칸으로 옮기기',
       closePane: '칸 닫기',
+      toggleSidebar: '사이드바 숨기기/보이기',
     },
   },
   updates: {

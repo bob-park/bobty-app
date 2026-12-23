@@ -10,6 +10,7 @@
 4. Keys: generate one, then import a protected key with a wrong passphrase.
 5. Snippets: add one. Known hosts: open the screen.
 6. Delete the server.
+7. Drag the sidebar's right edge, then focus it and press the arrow keys. Hide the sidebar with its button in the title bar and show it with `cmd+b` (`ctrl+shift+b`). Restart the app.
 
 ## Expected
 - Step 1: the first save keeps the panel open with an error at the address field; the second closes it and the server appears.
@@ -17,6 +18,7 @@
 - Step 3: a dialog asks before the change is lost.
 - Step 4: the key appears with its type and public key; the import shows `errors.KEY_PASSPHRASE_WRONG` next to the passphrase field.
 - Step 6: a dialog names the server; Cancel keeps it.
+- Step 7: the width follows, between 140 and 280 px; width and visibility survive the restart.
 - No `role="alert"` except in steps 1 and 4.
 
 ## UX checks

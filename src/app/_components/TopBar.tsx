@@ -68,6 +68,8 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
   const tabs = useStore((s) => s.tabs);
   const showTab = useStore((s) => s.showTab);
   const splitPane = useStore((s) => s.splitPane);
+  const isSidebarOpen = useStore((s) => s.isSidebarOpen);
+  const toggleSidebar = useStore((s) => s.toggleSidebar);
   const isDropTarget = useStore((s) => !!s.drag?.over?.topBar);
 
   // hooks
@@ -105,6 +107,13 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
       </nav>
       <IconButton icon="plus" label={t.main.search} onClick={onSearch} />
       <span data-tauri-drag-region className="h-full min-w-6 flex-1" />
+      {activeTab === 'vault' && (
+        <IconButton
+          icon="sidebar"
+          label={isSidebarOpen ? t.main.hideSidebar : t.main.showSidebar}
+          onClick={toggleSidebar}
+        />
+      )}
       {active && (
         <>
           <IconButton

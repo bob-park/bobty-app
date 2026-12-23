@@ -104,6 +104,9 @@ export const en = {
     closeTab: (name: string) => `Close ${name}`,
     splitRight: 'Split right',
     splitDown: 'Split down',
+    hideSidebar: 'Hide sidebar',
+    showSidebar: 'Show sidebar',
+    resizeSidebar: 'Resize sidebar',
   },
   terminal: {
     deletedHost: 'Deleted server',
@@ -167,6 +170,7 @@ export const en = {
       detachPane: 'Move pane to a new tab',
       joinTab: 'Move tab next to the neighboring tab',
       closePane: 'Close pane',
+      toggleSidebar: 'Hide or show sidebar',
     },
   },
   updates: {

@@ -13,6 +13,7 @@ export const ACTIONS = [
   'detachPane',
   'joinTab',
   'closePane',
+  'toggleSidebar',
 ] as const;
 
 export type ActionId = (typeof ACTIONS)[number];
@@ -40,6 +41,7 @@ const DEFAULTS: Record<Platform, Record<ActionId, Combo>> = {
     detachPane: 'Shift+Meta+KeyO',
     joinTab: 'Shift+Meta+KeyJ',
     closePane: 'Meta+KeyW',
+    toggleSidebar: 'Meta+KeyB',
   },
   windows: {
     search: 'Ctrl+Shift+KeyK',
@@ -56,6 +58,7 @@ const DEFAULTS: Record<Platform, Record<ActionId, Combo>> = {
     detachPane: 'Ctrl+Shift+KeyO',
     joinTab: 'Ctrl+Shift+KeyJ',
     closePane: 'Ctrl+Shift+KeyW',
+    toggleSidebar: 'Ctrl+Shift+KeyB',
   },
 };
 

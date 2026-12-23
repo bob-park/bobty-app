@@ -52,6 +52,12 @@ const PATHS = {
     </>
   ),
   shield: <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z" />,
+  sidebar: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </>
+  ),
   sort: <path d="M7 4v16M4 17l3 3 3-3M13 6h7M13 12h5M13 18h3" />,
   splitDown: (
     <>
