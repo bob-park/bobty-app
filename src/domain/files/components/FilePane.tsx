@@ -234,16 +234,20 @@ export default function FilePane({ side, label, title, pane, onDragOut, children
             onDoubleClick={(e) => openEntry(pathAt(e))}
             onKeyDown={handleKeyDown}
           >
-            {!pane.error &&
-              entries.map((entry, i) => (
-                <FileRow
-                  key={entry.path}
-                  id={`${id}-${i}`}
-                  entry={entry}
-                  isSelected={chosen.has(entry.path)}
-                  isFocused={i === focused}
-                />
-              ))}
+            {!pane.error && (
+              // A new folder fades in. The list around it stays, and keeps the focus.
+              <div key={folder?.path} role="presentation" className="enter-fade">
+                {entries.map((entry, i) => (
+                  <FileRow
+                    key={entry.path}
+                    id={`${id}-${i}`}
+                    entry={entry}
+                    isSelected={chosen.has(entry.path)}
+                    isFocused={i === focused}
+                  />
+                ))}
+              </div>
+            )}
             {!folder && !pane.error && <p className="text-muted p-6 text-center">{t.files.loading}</p>}
             {folder && !pane.error && entries.length === 0 && <p className="text-muted p-6 text-center">{empty}</p>}
           </div>
@@ -275,7 +279,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, children
         </>
       )}
       {drop && folder && (
-        <div className="border-primary bg-card/90 pointer-events-none absolute inset-1 grid place-content-center gap-1 rounded-[10px] border-2 border-dashed p-6 text-center">
+        <div className="enter-fade border-primary bg-card/90 pointer-events-none absolute inset-1 grid place-content-center gap-1 rounded-[10px] border-2 border-dashed p-6 text-center">
           <p className="font-semibold">{side === 'remote' ? t.files.dropToUpload : t.files.dropToDownload}</p>
           <p className="text-muted text-xs break-all">{t.files.dropDetail(drop.count, folder.shown)}</p>
         </div>

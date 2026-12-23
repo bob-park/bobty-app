@@ -14,7 +14,7 @@ export default function IconButton({ icon, label, className, ...props }: IconBut
       title={label}
       {...props}
       className={cx(
-        'hover:bg-subtle grid size-7.5 flex-none cursor-pointer place-items-center rounded-lg disabled:cursor-default disabled:opacity-50',
+        'enabled:hover:bg-subtle grid size-7.5 flex-none cursor-pointer place-items-center rounded-lg enabled:active:scale-92 disabled:cursor-default disabled:opacity-50',
         className,
       )}
     >

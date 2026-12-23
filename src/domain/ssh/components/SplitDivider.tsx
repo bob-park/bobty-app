@@ -40,6 +40,7 @@ export default function SplitDivider({ id, dir, rect, ratio }: Divider) {
   return (
     <div
       role="separator"
+      data-hover
       tabIndex={0}
       aria-label={t.terminal.divider}
       aria-orientation={isRow ? 'vertical' : 'horizontal'}

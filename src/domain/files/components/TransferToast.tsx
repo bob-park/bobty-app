@@ -33,7 +33,7 @@ export default function TransferToast({ transfer, onCancel, onRetry, onReveal, o
   ].filter(Boolean);
 
   return (
-    <li className="border-base-300 bg-card pointer-events-auto rounded-xl border py-2.5 pr-2 pl-3.5 shadow-xl transition duration-175 motion-reduce:transition-none starting:translate-y-2 starting:opacity-0">
+    <li className="border-base-300 bg-card enter-right pointer-events-auto rounded-xl border py-2.5 pr-2 pl-3.5 shadow-xl">
       <div className="flex items-center gap-2.5">
         <span role="img" aria-label={isUpload ? t.files.uploading : t.files.downloading} className="text-muted">
           <Icon name={isUpload ? 'upload' : 'download'} />

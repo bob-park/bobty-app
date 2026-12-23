@@ -88,6 +88,7 @@ export default function HostItem({
   if (view === 'list') {
     return (
       <li
+        data-hover
         className={cx(
           'border-divider hover:bg-subtle relative flex items-center gap-3 border-b px-3 py-1.5 last:border-b-0',
           ring,
@@ -114,8 +115,9 @@ export default function HostItem({
 
   return (
     <li
+      data-hover
       className={cx(
-        'border-divider bg-card hover:border-base-300 relative h-28 overflow-hidden rounded-[14px] border p-3',
+        'border-divider bg-card hover:border-base-300 hover:shadow-lift relative h-28 overflow-hidden rounded-[14px] border p-3 hover:-translate-y-0.5',
         ring,
       )}
     >

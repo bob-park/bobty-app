@@ -102,10 +102,10 @@ export default function App() {
       <TopBar onSearch={() => setIsSearching(true)} />
       <div className="flex-none px-2">{isUnreadable ? <SecretResetBanner /> : <ErrorAlert />}</div>
       <main className="relative min-h-0 flex-1">
-        <div className={cx('absolute inset-0', !isVault && 'invisible')}>
+        <div className={cx('screen-fade absolute inset-0', !isVault && 'invisible opacity-0')}>
           <VaultScreen />
         </div>
-        <div className={cx('absolute inset-0', !isSftp && 'invisible')}>
+        <div className={cx('screen-fade absolute inset-0', !isSftp && 'invisible opacity-0')}>
           <SftpScreen isVisible={isSftp} />
         </div>
         <TerminalLayer />

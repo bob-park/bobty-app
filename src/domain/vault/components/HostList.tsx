@@ -140,7 +140,7 @@ export default function HostList() {
                 aria-pressed={chosen.includes(tag)}
                 className={cx(
                   'max-w-40 cursor-pointer truncate rounded-lg px-2 py-0.5 text-xs',
-                  chosen.includes(tag) ? 'bg-primary text-primary-content' : 'bg-subtle',
+                  chosen.includes(tag) ? 'bg-primary text-primary-content' : 'bg-subtle hover:bg-accent-subtle',
                 )}
                 onClick={() => setTags(chosen.includes(tag) ? chosen.filter((c) => c !== tag) : [...chosen, tag])}
               >
@@ -184,7 +184,7 @@ export default function HostList() {
                       <li key={g.id}>
                         <button
                           type="button"
-                          className="border-divider bg-card hover:border-base-300 flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] border p-3.5 text-left"
+                          className="border-divider bg-card hover:border-base-300 hover:shadow-lift flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] border p-3.5 text-left hover:-translate-y-0.5"
                           onClick={() => setOpenFolder(g.id)}
                         >
                           <span className="bg-subtle grid size-10.5 flex-none place-items-center rounded-[10px]">

@@ -31,7 +31,7 @@ export default function Segmented<T extends string>({
           disabled={disabled}
           className={cx('cursor-pointer rounded-lg px-2.5 py-1 text-xs', {
             'bg-card text-base-content font-semibold shadow-[0_1px_4px_rgba(16,24,40,0.08)]': option.value === value,
-            'text-muted': option.value !== value,
+            'text-muted enabled:hover:text-base-content': option.value !== value,
           })}
           onClick={() => onChange(option.value)}
         >

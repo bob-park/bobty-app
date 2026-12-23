@@ -27,6 +27,7 @@ export default function TransferToasts() {
 
   // store
   const isSftp = useStore((s) => s.activeTab === 'sftp');
+  const isDragging = useStore((s) => !!s.fileDrag);
   const showTab = useStore((s) => s.showTab);
 
   // hooks
@@ -82,55 +83,62 @@ export default function TransferToasts() {
   }
 
   return (
-    <section
-      ref={container}
-      aria-label={t.files.transfers}
-      // Above the buttons at the bottom of a pane and the status bar of a terminal.
-      className="pointer-events-none absolute right-4 bottom-14 z-10 flex max-h-[calc(100%-4.5rem)] w-80 flex-col gap-2"
-    >
-      {!isCollapsed && (
-        <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-          {shownTransfers(transfers, LIMIT).map((transfer) => (
-            <TransferToast
-              key={transfer.id}
-              transfer={transfer}
-              onCancel={() => cancel(transfer.id)}
-              onRetry={() => retry(transfer.id)}
-              onReveal={() => reveal(transfer.id)}
-              onAsk={handleAsk}
-              onDismiss={() => clear([transfer.id])}
-            />
-          ))}
-        </ul>
-      )}
-      <div
+    <>
+      <section
+        ref={container}
+        aria-label={t.files.transfers}
+        // Above the buttons at the bottom of a pane and the status bar of a terminal.
         className={cx(
-          'border-base-300 bg-card pointer-events-auto flex h-9 flex-none items-center gap-0.5 self-end rounded-xl border pr-1 pl-3.5 text-xs shadow-xl',
-          !isCollapsed && 'w-full',
+          'screen-fade pointer-events-none absolute right-4 bottom-14 z-10 flex max-h-[calc(100%-4.5rem)] w-80 flex-col gap-2',
+          // Not over the pane that takes the files.
+          isDragging && 'invisible opacity-0',
         )}
       >
-        <span className="mr-auto truncate pr-2">
-          {running > 0 ? t.files.runningTransfers(running) : t.files.transfers}
-          {!isCollapsed && transfers.length > LIMIT && (
-            <span className="text-muted"> · {t.files.more(transfers.length - LIMIT)}</span>
-          )}
-        </span>
-        {over.length > 0 && (
-          <IconButton
-            icon="trash"
-            label={t.files.clearFinished}
-            className="size-7!"
-            onClick={() => clear(over.map(({ id }) => id))}
-          />
+        {!isCollapsed && (
+          <ul className="-m-4 flex min-h-0 flex-col gap-2 overflow-y-auto p-4">
+            {shownTransfers(transfers, LIMIT).map((transfer) => (
+              <TransferToast
+                key={transfer.id}
+                transfer={transfer}
+                onCancel={() => cancel(transfer.id)}
+                onRetry={() => retry(transfer.id)}
+                onReveal={() => reveal(transfer.id)}
+                onAsk={handleAsk}
+                onDismiss={() => clear([transfer.id])}
+              />
+            ))}
+          </ul>
         )}
-        <IconButton
-          icon={isCollapsed ? 'expand' : 'down'}
-          label={isCollapsed ? t.files.expand : t.files.collapse}
-          aria-expanded={!isCollapsed}
-          className="size-7!"
-          onClick={() => setIsCollapsed(!isCollapsed)}
-        />
-      </div>
+        <div
+          className={cx(
+            'border-base-300 bg-card pointer-events-auto flex h-9 flex-none items-center gap-0.5 self-end rounded-xl border pr-1 pl-3.5 text-xs shadow-xl',
+            !isCollapsed && 'w-full',
+          )}
+        >
+          <span className="mr-auto truncate pr-2">
+            {running > 0 ? t.files.runningTransfers(running) : t.files.transfers}
+            {!isCollapsed && transfers.length > LIMIT && (
+              <span className="text-muted"> · {t.files.more(transfers.length - LIMIT)}</span>
+            )}
+          </span>
+          {over.length > 0 && (
+            <IconButton
+              icon="trash"
+              label={t.files.clearFinished}
+              className="size-7!"
+              onClick={() => clear(over.map(({ id }) => id))}
+            />
+          )}
+          <IconButton
+            icon={isCollapsed ? 'expand' : 'down'}
+            label={isCollapsed ? t.files.expand : t.files.collapse}
+            aria-expanded={!isCollapsed}
+            className="size-7!"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+          />
+        </div>
+      </section>
+      {/* Outside the section: a modal inherits `pointer-events` from it. */}
       {isSftp && asking && question && question.id !== putOff && (
         <TransferQuestion
           key={question.id}
@@ -141,6 +149,6 @@ export default function TransferToasts() {
           onClose={() => setPutOff(question.id)}
         />
       )}
-    </section>
+    </>
   );
 }

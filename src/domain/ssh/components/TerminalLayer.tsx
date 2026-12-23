@@ -6,6 +6,8 @@ import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
 import { dividers, paneRects } from '@/utils/splitTree';
 
+import cx from 'classnames';
+
 /**
  * Every pane of every tab in one flat, stable list, placed by its rectangle. A split or a move only
  * changes the rectangle, so React never remounts a running terminal.
@@ -29,7 +31,7 @@ export default function TerminalLayer() {
     .sort((a, b) => (a.paneId < b.paneId ? -1 : 1));
 
   return (
-    <div className={shown ? 'absolute inset-0 flex flex-col' : 'invisible absolute inset-0 flex flex-col'}>
+    <div className={cx('screen-fade absolute inset-0 flex flex-col', !shown && 'invisible opacity-0')}>
       <div className="relative mx-1 min-h-0 flex-1">
         {placed.map(({ tab, paneId, rect }) => (
           <TerminalPane

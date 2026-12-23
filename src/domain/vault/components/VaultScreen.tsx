@@ -38,7 +38,7 @@ export default function VaultScreen() {
   return (
     <div className="flex h-full gap-2 px-2 pb-2">
       {isSidebarOpen && (
-        <div className="relative flex-none" style={{ width: sidebarWidth }}>
+        <div className="enter-left relative flex-none" style={{ width: sidebarWidth }}>
           <nav aria-label={t.main.vault} className="flex h-full flex-col gap-0.5 overflow-y-auto p-1">
             {names.map((name) => (
               <button
@@ -64,7 +64,7 @@ export default function VaultScreen() {
         const { Section } = SECTIONS[name];
 
         return (
-          <div key={name} className={cx('min-w-0 flex-1 gap-2', active === name ? 'flex' : 'hidden')}>
+          <div key={name} className={cx('min-w-0 flex-1 gap-2', active === name ? 'enter-fade flex' : 'hidden')}>
             <Section />
           </div>
         );

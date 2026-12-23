@@ -29,6 +29,7 @@ export default function SidebarDivider() {
   return (
     <div
       role="separator"
+      data-hover
       tabIndex={0}
       aria-label={t.main.resizeSidebar}
       aria-orientation="vertical"

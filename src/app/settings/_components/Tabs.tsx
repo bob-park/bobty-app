@@ -93,7 +93,7 @@ export default function Tabs({ value, onChange }: { value: SettingsTab; onChange
             'flex w-[72px] cursor-pointer flex-col items-center gap-[3px] rounded-[10px] py-1.5 text-[11px]',
             {
               'bg-accent-subtle text-primary font-semibold': tab.value === value,
-              'text-muted': tab.value !== value,
+              'text-muted hover:bg-subtle': tab.value !== value,
             },
           )}
           onClick={() => onChange(tab.value)}

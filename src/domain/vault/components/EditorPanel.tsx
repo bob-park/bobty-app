@@ -17,7 +17,7 @@ export default function EditorPanel({ title, children, footer, onSubmit, onClose
   return (
     <form
       aria-label={title}
-      className="bg-card flex w-85 flex-none flex-col overflow-hidden rounded-xl"
+      className="enter-right bg-card flex w-85 flex-none flex-col overflow-hidden rounded-xl"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();

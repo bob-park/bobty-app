@@ -34,6 +34,7 @@ function TabButton({ tab }: { tab: Tab }) {
 
   return (
     <div
+      data-hover
       className={cx(
         'flex max-w-52 min-w-24 items-center rounded-lg',
         isActive ? 'bg-accent-subtle font-semibold' : 'hover:bg-subtle',
