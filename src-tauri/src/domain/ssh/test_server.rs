@@ -36,6 +36,8 @@ pub struct Options {
     pub second: Option<MethodKind>,
     /// The first connection answers no more channel requests after its first channel.
     pub first_stalls: bool,
+    /// Ends the connection after a wrong password.
+    pub hangs_up: bool,
     pub max_sessions: usize,
 }
 
@@ -49,6 +51,7 @@ impl Default for Options {
             client_key: None,
             second: None,
             first_stalls: false,
+            hangs_up: false,
             max_sessions: 10,
         }
     }
@@ -58,6 +61,8 @@ impl Default for Options {
 pub struct Log {
     pub credentials: Vec<String>,
     pub logins: usize,
+    /// Connections open right now.
+    pub open: usize,
     pub disconnects: usize,
     /// Shells running right now.
     pub shells: usize,
@@ -103,7 +108,10 @@ impl TestServer {
         let (log2, connections2) = (log.clone(), connections.clone());
         let task = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
+                log2.lock().unwrap().open += 1;
+                let stream = stream.into_std().unwrap();
                 let handler = Client {
+                    socket: stream.try_clone().unwrap(),
                     options: options.clone(),
                     methods: config.methods.clone(),
                     log: log2.clone(),
@@ -112,7 +120,6 @@ impl TestServer {
                     logged_in: false,
                 };
                 let config = config.clone();
-                let stream = stream.into_std().unwrap();
                 connections2
                     .lock()
                     .unwrap()
@@ -162,6 +169,7 @@ impl Drop for TestServer {
 }
 
 struct Client {
+    socket: std::net::TcpStream,
     options: Options,
     methods: MethodSet,
     log: Arc<Mutex<Log>>,
@@ -172,6 +180,7 @@ struct Client {
 
 impl Drop for Client {
     fn drop(&mut self) {
+        self.log.lock().unwrap().open -= 1;
         if self.logged_in {
             self.log.lock().unwrap().disconnects += 1;
         }
@@ -221,6 +230,9 @@ impl Handler for Client {
         let offered = self.methods.contains(&MethodKind::Password);
         Ok(if offered && self.options.password == Some(password) {
             self.accept()
+        } else if self.options.hangs_up {
+            let _ = self.socket.shutdown(std::net::Shutdown::Both);
+            return Err(russh::Error::Disconnect);
         } else {
             self.reject()
         })

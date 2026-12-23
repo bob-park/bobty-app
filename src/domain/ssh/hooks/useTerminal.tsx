@@ -122,8 +122,13 @@ export default function useTerminal(paneId: string, hostId: string) {
     };
     const size = { cols: terminal.cols, rows: terminal.rows };
     const send = createInputQueue(async (text) => writeTerminal(sessionId!, text));
+    // A new host key may have been trusted, also when the login failed afterwards.
+    const refreshKnownHosts = () => {
+      void queryClient.invalidateQueries({ queryKey: ['vault', 'knownHosts'] });
+    };
     const handleClosed = (code?: string) => {
       setPrompt(undefined);
+      refreshKnownHosts();
       updatePane(paneId, { status: 'closed', code });
     };
     const handleEvent = (event: SessionEvent) => {
@@ -140,8 +145,7 @@ export default function useTerminal(paneId: string, hostId: string) {
         case 'connected':
           setPrompt(undefined);
           updatePane(paneId, { status: 'connected' });
-          // A new host key may have been trusted.
-          void queryClient.invalidateQueries({ queryKey: ['vault', 'knownHosts'] });
+          refreshKnownHosts();
           break;
         case 'closed':
           handleClosed(event.code);

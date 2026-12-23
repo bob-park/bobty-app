@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { answerPrompt } from '@/domain/ssh/apis/terminal';
 import type { Answer, Prompt } from '@/domain/ssh/apis/terminal.dto';
@@ -16,11 +16,23 @@ interface PromptDialogProps {
 
 /** A question inside its pane, so other panes stay usable. Mount it with a `key` per prompt. */
 export default function PromptDialog({ promptId, prompt, autoFocus, onAnswered }: PromptDialogProps) {
+  // ref
+  const form = useRef<HTMLFormElement>(null);
+
   // state
   const [texts, setTexts] = useState<string[]>([]);
 
   // hooks
   const { t } = useI18n();
+
+  // useEffect
+  useEffect(() => {
+    // Also when a hidden tab is shown later. Trusting a key should be a choice, not a stray Enter,
+    // so a host key prompt starts on its first button, Cancel.
+    if (autoFocus) {
+      form.current?.querySelector<HTMLElement>(prompt.kind === 'hostKey' ? 'button' : 'input')?.focus();
+    }
+  }, [autoFocus, prompt.kind]);
 
   // handle
   const questions =
@@ -50,6 +62,7 @@ export default function PromptDialog({ promptId, prompt, autoFocus, onAnswered }
   return (
     <div className="bg-card/80 absolute inset-0 grid place-items-center overflow-y-auto p-3">
       <form
+        ref={form}
         role="dialog"
         aria-label={title}
         className="border-base-300 bg-card flex w-full max-w-100 flex-col gap-3 rounded-2xl border p-5 shadow-xl"
@@ -96,17 +109,11 @@ export default function PromptDialog({ promptId, prompt, autoFocus, onAnswered }
             type={question.echo ? 'text' : 'password'}
             label={question.text.trim().replace(/:$/, '')}
             value={texts[i] ?? ''}
-            autoFocus={autoFocus && i === 0}
             onChange={(value) => setTexts((prev) => questions.map((_, at) => (at === i ? value : (prev[at] ?? ''))))}
           />
         ))}
         <div className="mt-1 flex flex-wrap justify-end gap-2">
-          <Button
-            variant="ghost"
-            // Trusting a key should be a choice, not a stray Enter.
-            autoFocus={autoFocus && prompt.kind === 'hostKey'}
-            onClick={() => handleAnswer({ action: 'cancel' })}
-          >
+          <Button variant="ghost" onClick={() => handleAnswer({ action: 'cancel' })}>
             {t.common.cancel}
           </Button>
           <Button type="submit" variant="primary">

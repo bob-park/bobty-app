@@ -11,6 +11,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
+use tokio::sync::watch;
 use zeroize::Zeroizing;
 
 /// For TCP and key exchange. Time spent on a prompt doesn't count.
@@ -44,12 +45,19 @@ struct Asker {
     extra: bool,
     delegate: Arc<dyn Delegate>,
     asking: AtomicBool,
+    /// Its sender lives as long as `connect`: russh checks the host key in a task of its own,
+    /// which would wait for an answer forever.
+    gone: watch::Receiver<()>,
 }
 
 impl Asker {
     async fn ask(&self, prompt: Prompt) -> AppResult<Vec<Zeroizing<String>>> {
         self.asking.store(true, Ordering::Relaxed);
-        let answer = self.delegate.ask(prompt).await;
+        let mut gone = self.gone.clone();
+        let answer = tokio::select! {
+            answer = self.delegate.ask(prompt) => answer,
+            _ = gone.changed() => Answer::Cancel,
+        };
         self.asking.store(false, Ordering::Relaxed);
         match answer {
             Answer::Accept => Ok(vec![]),
@@ -118,7 +126,9 @@ async fn connect_within(
     config.keepalive_interval = Some(Duration::from_secs(15));
     config.keepalive_max = 3;
     config.nodelay = true;
+    let (_alive, gone) = watch::channel(());
     let asker = Arc::new(Asker {
+        gone,
         target: target.clone(),
         extra,
         delegate,
@@ -257,7 +267,9 @@ async fn login(
                 methods = remaining_methods;
                 continue;
             }
-            let interactive = remaining_methods.contains(&MethodKind::KeyboardInteractive);
+            // Empty after the server hung up.
+            methods = remaining_methods;
+            let interactive = methods.contains(&MethodKind::KeyboardInteractive);
             if interactive && std::mem::take(&mut try_interactive) {
                 let password = Some(password);
                 if let Interactive::Success(typed) = answer(handle, user, password, asker).await? {
@@ -604,6 +616,64 @@ mod tests {
         drop(listener);
         let r = connect(&target, &Credentials::Ask, false, d).await;
         assert_eq!(r.err().unwrap().code(), "CONNECT_FAILED");
+    }
+
+    #[tokio::test]
+    async fn a_hang_up_during_login_doesnt_ask_again() {
+        let server = TestServer::start(Options {
+            hangs_up: true,
+            ..Default::default()
+        })
+        .await;
+        let d = TestDelegate::answering(&["a", "b", "c"]);
+        let code = code(&server, Credentials::Ask, d.clone()).await;
+        assert!(["AUTH_FAILED", "DISCONNECTED"].contains(&code), "{code}");
+        assert_eq!(d.asked().len(), 2, "host key and one password");
+    }
+
+    /// Never answers, and notices when nobody waits any more.
+    struct Waits(TestDelegate, Arc<()>);
+    impl Delegate for Waits {
+        fn ask(&self, _: Prompt) -> BoxFuture<'_, Answer> {
+            let waiting = self.1.clone();
+            Box::pin(async move {
+                let _waiting = waiting;
+                std::future::pending().await
+            })
+        }
+        fn known_host(&self, a: &str, p: u16) -> AppResult<Option<KnownHost>> {
+            self.0.known_host(a, p)
+        }
+        fn check_host_key(&self, a: &str, p: u16, k: &str) -> AppResult<HostKeyCheck> {
+            self.0.check_host_key(a, p, k)
+        }
+        fn trust_host_key(&self, a: &str, p: u16, k: &str) -> AppResult<()> {
+            self.0.trust_host_key(a, p, k)
+        }
+    }
+
+    #[tokio::test]
+    async fn closing_during_the_host_key_prompt_closes_the_socket() {
+        let server = TestServer::start(Options::default()).await;
+        let waiting = Arc::new(());
+        let d = Arc::new(Waits(TestDelegate::default(), waiting.clone()));
+        let target = server.target();
+        let asked = async {
+            while Arc::strong_count(&waiting) < 3 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        };
+        tokio::select! {
+            _ = connect(&target, &Credentials::Ask, false, d) => panic!("nobody answered"),
+            _ = asked => {}
+        }
+        for _ in 0..200 {
+            if server.log.lock().unwrap().open == 0 && Arc::strong_count(&waiting) == 1 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("the connection is still open");
     }
 
     struct Slow(Arc<TestDelegate>);

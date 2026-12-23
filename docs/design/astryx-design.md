@@ -67,7 +67,7 @@ for status. Pages sit on a light-gray body (`#f1f1f1`) and content lives on whit
 
 - **Heading / Body**: `Figtree`, fallbacks: `Helvetica Neue, Helvetica, Arial, sans-serif`
 - **Code**: `SF Mono`
-- Astryx never loads font files, and this template does not bundle Figtree: `--font-sans` in
+- Astryx never loads font files, and Bobty does not bundle Figtree: `--font-sans` in
   `src/app/globals.css` is the fallback stack, so Figtree shows only where it is installed. Figtree has
   no Korean glyphs — 한글은 시스템 폰트로 표시된다.
 
@@ -90,7 +90,7 @@ Scale is `round(14 × 1.2^step)` on a 14px base. Weights: 400 / 500 / 600 / 700.
 | Label      | 0.875rem (14px)  | 500    | 1.43        |
 | Supporting | 0.75rem (12px)   | 400    | 1.67        |
 
-This template is a desktop app with a 13px body (`src/app/globals.css`). It takes only the family,
+Bobty is a desktop app with a 13px body (`src/app/globals.css`). It takes only the family,
 weights, and "no negative tracking" rule from Astryx, not the size scale.
 
 ## 4. Component Stylings
@@ -140,7 +140,7 @@ Content widths: 640px for text and forms, 960px for mixed content.
 ## 6. Depth & Elevation
 
 Astryx names three levels (`--shadow-low`, `--shadow-med`, `--shadow-high`) but does not publish their
-values. This template is flat (daisyUI `--depth: 0`); where a shadow is needed, use:
+values. Bobty is flat (daisyUI `--depth: 0`); where a shadow is needed, use:
 
 - Subtle: `rgba(0,0,0,0.03) 0px 4px 24px`
 - Micro: `rgba(16,24,40,0.04) 0px 1px 4px`
@@ -177,7 +177,7 @@ above 1024px, two from 768px, one below.
 ### daisyUI Mapping
 
 The app consumes Astryx through the daisyUI `light` / `dark` themes in `src/app/globals.css`. The last
-five rows are the template's own tokens in the `[data-theme]` blocks.
+five rows are Bobty's own tokens in the `[data-theme]` blocks.
 
 | Theme token                           | Astryx token                           | Light                 | Dark                  |
 | ------------------------------------- | -------------------------------------- | --------------------- | --------------------- |
