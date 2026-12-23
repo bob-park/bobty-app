@@ -17,16 +17,11 @@ export default function NotificationRow() {
     return null;
   }
 
-  const hint = {
-    granted: t.settings.notificationsHint,
-    unknown: t.settings.notificationsHint,
-    denied: t.settings.notificationsDenied,
-    // The system asks in a notification, which is easy to miss.
-    notAsked: isLoading ? t.settings.notificationsAsking : t.settings.notificationsHint,
-  }[permission];
-
   return (
-    <SettingRow label={t.settings.notifications} hint={hint}>
+    <SettingRow
+      label={t.settings.notifications}
+      hint={permission === 'denied' ? t.settings.notificationsDenied : t.settings.notificationsHint}
+    >
       <div role="status">
         {permission === 'granted' && (
           <span className="text-success flex items-center gap-1.5">

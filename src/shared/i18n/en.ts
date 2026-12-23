@@ -222,7 +222,6 @@ export const en = {
     launchAtLogin: 'Launch at login',
     notifications: 'Notifications',
     notificationsHint: 'When a transfer ends while the window is closed.',
-    notificationsAsking: 'Choose Allow in the notification at the top right of the screen.',
     notificationsDenied: 'Turned off in the system settings.',
     notificationsGranted: 'Allowed',
     notificationsUnknown: 'Only in the installed app',

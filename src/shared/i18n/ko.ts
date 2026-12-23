@@ -220,7 +220,6 @@ export const ko: Dict = {
     launchAtLogin: '로그인 시 자동 실행',
     notifications: '알림',
     notificationsHint: '창을 닫은 동안 전송이 끝나면 알려줘요.',
-    notificationsAsking: '화면 오른쪽 위 알림에서 허용을 선택해 주세요.',
     notificationsDenied: '시스템 설정에서 꺼져 있어요.',
     notificationsGranted: '허용됨',
     notificationsUnknown: '설치한 앱에서만 확인할 수 있어요',
