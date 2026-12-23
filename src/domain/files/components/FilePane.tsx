@@ -3,12 +3,15 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { FileEntry } from '@/domain/files/apis/files.dto';
 import { DeleteDialog, NameDialog } from '@/domain/files/components/FileDialogs';
 import FileRow from '@/domain/files/components/FileRow';
+import useFileDrag from '@/domain/files/hooks/useFileDrag';
 import type { FilePaneState } from '@/domain/files/hooks/useFilePane';
+import type { Side } from '@/domain/files/store/files.state';
 import { FOCUS_RING } from '@/shared/components/form/Field';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
 import Button from '@/shared/components/settings/Button';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
+import { useStore } from '@/shared/store/rootStore';
 import { errorMessage } from '@/utils/errorMessage';
 import type { FileSort } from '@/utils/fileList';
 import { isMac } from '@/utils/platform';
@@ -17,9 +20,12 @@ import { moveSelection, select, selectAll } from '@/utils/selection';
 import cx from 'classnames';
 
 interface FilePaneProps {
+  side: Side;
   label: string;
   title: React.ReactNode;
   pane: FilePaneState;
+  /** Files of this pane were dropped on the other one. */
+  onDragOut: (sources: string[]) => void;
   /** Instead of the files, while there is no connection. */
   children?: React.ReactNode;
 }
@@ -32,16 +38,20 @@ const COLUMNS: { id: FileSort; className: string }[] = [
 
 type Dialog = { kind: 'create' } | { kind: 'rename'; entry: FileEntry } | { kind: 'delete'; entries: FileEntry[] };
 
-export default function FilePane({ label, title, pane, children }: FilePaneProps) {
+export default function FilePane({ side, label, title, pane, onDragOut, children }: FilePaneProps) {
   // ref
   const list = useRef<HTMLDivElement>(null);
 
   // state
   const [dialog, setDialog] = useState<Dialog>();
 
+  // store
+  const drop = useStore((s) => (s.fileDrag?.over === side ? s.fileDrag : undefined));
+
   // hooks
   const { t } = useI18n();
   const id = useId();
+  const { handlePointerDown } = useFileDrag(side, pane, onDragOut);
 
   // useEffect
   const { folder, entries, paths, selection, setSelection } = pane;
@@ -116,6 +126,8 @@ export default function FilePane({ label, title, pane, children }: FilePaneProps
   return (
     <section
       aria-label={label}
+      // Only a real folder takes files.
+      data-drop-side={canCreate ? side : undefined}
       className="bg-card relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl"
     >
       <div className="flex h-11 flex-none items-center gap-0.5 pr-2 pl-3">
@@ -184,7 +196,7 @@ export default function FilePane({ label, title, pane, children }: FilePaneProps
                       : undefined
                   }
                   className={cx(
-                    'hover:text-base-content flex cursor-pointer items-center gap-1 truncate',
+                    'hover:text-base-content flex cursor-pointer items-center gap-1 truncate rounded-md',
                     isSorted && 'text-base-content font-semibold',
                     column.className,
                   )}
@@ -216,7 +228,8 @@ export default function FilePane({ label, title, pane, children }: FilePaneProps
             aria-busy={pane.isLoading}
             aria-activedescendant={focused >= 0 ? `${id}-${focused}` : undefined}
             tabIndex={0}
-            className="group/list min-h-0 flex-1 overflow-y-auto px-1.5 pb-1.5 -outline-offset-2"
+            className="group/list mx-1 mb-1 min-h-0 flex-1 overflow-y-auto rounded-xl p-0.5 -outline-offset-2"
+            onPointerDown={handlePointerDown}
             onClick={handleClick}
             onDoubleClick={(e) => openEntry(pathAt(e))}
             onKeyDown={handleKeyDown}
@@ -260,6 +273,12 @@ export default function FilePane({ label, title, pane, children }: FilePaneProps
             )}
           </div>
         </>
+      )}
+      {drop && folder && (
+        <div className="border-primary bg-card/90 pointer-events-none absolute inset-1 grid place-content-center gap-1 rounded-[10px] border-2 border-dashed p-6 text-center">
+          <p className="font-semibold">{side === 'remote' ? t.files.dropToUpload : t.files.dropToDownload}</p>
+          <p className="text-muted text-xs break-all">{t.files.dropDetail(drop.count, folder.shown)}</p>
+        </div>
       )}
       {folder && (dialog?.kind === 'create' || dialog?.kind === 'rename') && (
         <NameDialog

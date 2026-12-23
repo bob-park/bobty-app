@@ -3,6 +3,7 @@ import HostPicker from '@/domain/files/components/HostPicker';
 import useFileLink from '@/domain/files/hooks/useFileLink';
 import type { FilePaneState } from '@/domain/files/hooks/useFilePane';
 import useFilePane from '@/domain/files/hooks/useFilePane';
+import useFinderDrop from '@/domain/files/hooks/useFinderDrop';
 import { useTransferStart } from '@/domain/files/queries/transfers';
 import PaneClosed from '@/domain/ssh/components/PaneClosed';
 import PromptDialog from '@/domain/ssh/components/PromptDialog';
@@ -16,6 +17,7 @@ import { useStore } from '@/shared/store/rootStore';
 export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
   // store
   const chosen = useStore((s) => s.sftpHostId);
+  const drag = useStore((s) => s.fileDrag);
   const chooseSftpHost = useStore((s) => s.chooseSftpHost);
 
   // hooks
@@ -30,18 +32,20 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
   const link = useFileLink(host?.id);
   const local = useFilePane(undefined, true);
   const remote = useFilePane(host?.id, !!host && link.status === 'connected');
-  const send = (from: FilePaneState, to: FilePaneState) => {
+  const send = (from: FilePaneState, to: FilePaneState, sources = from.selection.paths) => {
     if (host && to.folder?.path) {
       startTransfer({
         hostId: host.id,
         direction: from === local ? 'upload' : 'download',
-        sources: from.selection.paths,
+        sources,
         folder: to.folder.path,
       });
     }
   };
   const canSend = (from: FilePaneState, to: FilePaneState) =>
     !!from.folder?.path && !!to.folder?.path && from.selection.paths.length > 0;
+
+  useFinderDrop(isVisible && !!remote.folder, (sources) => send(local, remote, sources));
 
   let notice: React.ReactNode;
 
@@ -80,6 +84,7 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
     <div className="flex h-full flex-col gap-2 px-2 pb-2">
       <div className="flex min-h-0 flex-1 gap-1">
         <FilePane
+          side="local"
           label={t.files.computer}
           title={
             <>
@@ -88,6 +93,7 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
             </>
           }
           pane={local}
+          onDragOut={(sources) => send(local, remote, sources)}
         />
         <div className="flex flex-none flex-col justify-center gap-2">
           <IconButton
@@ -104,6 +110,7 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
           />
         </div>
         <FilePane
+          side="remote"
           label={host?.name ?? t.files.server}
           title={
             <>
@@ -112,10 +119,19 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
             </>
           }
           pane={remote}
+          onDragOut={(sources) => send(remote, local, sources)}
         >
           {notice}
         </FilePane>
       </div>
+      {drag?.at && (
+        <span
+          className="bg-primary text-primary-content pointer-events-none fixed z-20 rounded-lg px-2 py-1 text-xs"
+          style={{ left: drag.at.x + 12, top: drag.at.y + 12 }}
+        >
+          {t.files.items(drag.count)}
+        </span>
+      )}
     </div>
   );
 }

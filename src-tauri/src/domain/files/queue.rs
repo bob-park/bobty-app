@@ -66,12 +66,20 @@ impl Job {
         let mut view = self.view.clone();
         view.question = self.waiting.first().map(|(q, _)| q.clone());
         if !view.status.is_over() {
-            let recent = self.recent.iter().filter(|(t, _)| t.elapsed() < SPEED_OVER);
-            let bytes: u64 = recent.map(|(_, n)| n).sum();
-            view.bytes_per_second = bytes / SPEED_OVER.as_secs();
+            view.bytes_per_second = speed(&self.recent);
         }
         view
     }
+}
+
+/// Bytes per second over the last `SPEED_OVER`, or less at the start.
+fn speed(recent: &VecDeque<(Instant, u64)>) -> u64 {
+    let recent = || recent.iter().filter(|(t, _)| t.elapsed() < SPEED_OVER);
+    let bytes: u64 = recent().map(|(_, n)| n).sum();
+    let since = recent()
+        .next()
+        .map_or(0.0, |(t, _)| t.elapsed().as_secs_f64());
+    (bytes as f64 / since.max(1.0)) as u64
 }
 
 /// Nobody else writes to this file while it exists.
@@ -266,9 +274,10 @@ impl Queue {
         }
     }
 
-    pub fn clear_finished(&self) {
+    /// Forgets these transfers, except the ones that aren't over.
+    pub fn clear(&self, ids: &[u64]) {
         let mut jobs = self.0.jobs.lock().unwrap();
-        jobs.retain(|_, j| !j.view.status.is_over());
+        jobs.retain(|id, j| !(ids.contains(id) && j.view.status.is_over()));
         drop(jobs);
         self.0.changed.notify_one();
     }

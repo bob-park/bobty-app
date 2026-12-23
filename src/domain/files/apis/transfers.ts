@@ -28,8 +28,9 @@ export async function retryTransfer(id: number) {
   return call<void>('retry_transfer', { id });
 }
 
-export async function clearTransfers() {
-  return call<void>('clear_transfers');
+/** Only the ones that are over. */
+export async function clearTransfers(ids: number[]) {
+  return call<void>('clear_transfers', { ids });
 }
 
 export async function showInFinder(id: number) {

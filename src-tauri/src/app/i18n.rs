@@ -11,10 +11,6 @@ pub struct Labels {
     pub check_update: &'static str,
     pub restart_update: &'static str,
     pub quit: &'static str,
-    pub cancel: &'static str,
-    pub stop_transfers: &'static str,
-    pub transfers_running: fn(usize) -> String,
-    pub stop_and_quit: &'static str,
 }
 
 /// Same rule as the frontend `resolveLocale`: "system" follows the OS language.
@@ -40,14 +36,6 @@ pub fn labels(locale: &str) -> Labels {
             check_update: "업데이트 확인",
             restart_update: "업데이트 후 재시작",
             quit: "종료",
-            cancel: "취소",
-            stop_transfers: "전송을 중단할까요?",
-            transfers_running: |n| {
-                format!(
-                    "전송 {n}개가 진행 중이에요. 지금 종료하면 중단되고, 이어서 보낼 수 없어요."
-                )
-            },
-            stop_and_quit: "중단하고 종료",
         }
     } else {
         Labels {
@@ -57,17 +45,6 @@ pub fn labels(locale: &str) -> Labels {
             check_update: "Check for Updates",
             restart_update: "Restart to Update",
             quit: "Quit",
-            cancel: "Cancel",
-            stop_transfers: "Stop transfers?",
-            transfers_running: |n| {
-                let are = if n == 1 {
-                    "transfer is"
-                } else {
-                    "transfers are"
-                };
-                format!("{n} {are} still running. Quitting stops them, and they can't be resumed.")
-            },
-            stop_and_quit: "Stop and Quit",
         }
     }
 }

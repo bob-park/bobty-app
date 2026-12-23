@@ -1,4 +1,17 @@
+export type Side = 'local' | 'remote';
+
+/** Files on their way over the panes, from the other pane or from Finder. */
+export interface FileDrag {
+  count: number;
+  /** The pane that would take them. */
+  over?: Side;
+  /** Of the pointer. Finder draws its own. */
+  at?: { x: number; y: number };
+}
+
 export interface FilesState {
+  fileDrag?: FileDrag;
+  setFileDrag: (drag?: FileDrag) => void;
   /** The server of the right pane. */
   sftpHostId?: string;
   /** The last folder of each server, and of this computer as `local`. Missing: its home. */

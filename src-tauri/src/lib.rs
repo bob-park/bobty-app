@@ -66,6 +66,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app::window::open_settings,
             app::window::hide_window,
+            app::quit::answer_quit,
             app::autostart::get_autostart,
             app::autostart::set_autostart,
             app::updater::check_update,

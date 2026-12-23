@@ -18,6 +18,7 @@ const PATHS = {
   down: <path d="m6 9 6 6 6-6" />,
   download: <path d="M12 4v11M7 10l5 5 5-5M4 16v4h16v-4" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
+  expand: <path d="m6 15 6-6 6 6" />,
   eye: (
     <>
       <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />

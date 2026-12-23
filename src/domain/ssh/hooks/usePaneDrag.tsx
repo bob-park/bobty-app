@@ -1,9 +1,7 @@
 import type { DragOver } from '@/domain/ssh/store/ssh.state';
 import { useStore } from '@/shared/store/rootStore';
+import { startPointerDrag } from '@/utils/pointerDrag';
 import { dropEdge } from '@/utils/splitTree';
-
-/** A pointer that moved less is a click. */
-const THRESHOLD = 6;
 
 function targetAt(x: number, y: number, kind: 'tab' | 'pane'): DragOver | undefined {
   const element = document.elementFromPoint(x, y);
@@ -24,10 +22,7 @@ function targetAt(x: number, y: number, kind: 'tab' | 'pane'): DragOver | undefi
   return edge && { paneId: pane.dataset.paneId!, edge };
 }
 
-/**
- * Drags a tab onto a pane edge, or a pane header onto the top bar. Pointer events, because Tauri's
- * file drop turns HTML5 drag and drop off on Windows.
- */
+/** Drags a tab onto a pane edge, or a pane header onto the top bar. */
 export default function usePaneDrag(source: { kind: 'tab' | 'pane'; id: string }) {
   // store
   const setDrag = useStore((s) => s.setDrag);
@@ -40,56 +35,22 @@ export default function usePaneDrag(source: { kind: 'tab' | 'pane'; id: string }
       return;
     }
 
-    const listeners = new AbortController();
-    const { signal } = listeners;
     let over: DragOver | undefined;
-    let isDragging = false;
-    const handleEnd = () => {
-      listeners.abort();
-      setDrag(undefined);
-    };
 
-    window.addEventListener(
-      'pointermove',
-      (e) => {
-        isDragging ||= Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > THRESHOLD;
-
-        if (isDragging) {
-          over = targetAt(e.clientX, e.clientY, source.kind);
-          setDrag({ ...source, over });
-        }
+    startPointerDrag(down, {
+      onMove: (e) => {
+        over = targetAt(e.clientX, e.clientY, source.kind);
+        setDrag({ ...source, over });
       },
-      { signal },
-    );
-    window.addEventListener(
-      'pointerup',
-      () => {
-        handleEnd();
-
-        if (!isDragging || !over) {
-          return;
-        }
-
-        if (over.topBar) {
+      onDrop: () => {
+        if (over?.topBar) {
           detachPane(source.id);
-        } else if (over.paneId && over.edge) {
+        } else if (over?.paneId && over.edge) {
           moveTab(source.id, over.paneId, over.edge);
         }
       },
-      { signal },
-    );
-    window.addEventListener('pointercancel', handleEnd, { signal });
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          handleEnd();
-        }
-      },
-      { signal, capture: true },
-    );
+      onEnd: () => setDrag(undefined),
+    });
   };
 
   return { handlePointerDown };

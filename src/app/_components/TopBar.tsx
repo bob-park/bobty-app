@@ -1,3 +1,4 @@
+import { useTransfers } from '@/domain/files/queries/transfers';
 import StatusDot from '@/domain/ssh/components/StatusDot';
 import usePaneDrag from '@/domain/ssh/hooks/usePaneDrag';
 import { useHosts } from '@/domain/vault/queries/hosts';
@@ -7,6 +8,7 @@ import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
 import { isMac } from '@/utils/platform';
+import { badge } from '@/utils/transfers';
 import type { Tab } from '@/utils/workspace';
 
 import cx from 'classnames';
@@ -75,7 +77,11 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
   // hooks
   const { t } = useI18n();
 
+  // queries
+  const { transfers } = useTransfers();
+
   // handle
+  const { running, asking } = badge(transfers);
   const active = tabs.find((tab) => tab.id === activeTab);
 
   return (
@@ -106,6 +112,24 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
         >
           <Icon name="folder" />
           {t.main.sftp}
+          {running > 0 && (
+            <span
+              className="bg-primary text-primary-content rounded-md px-1.5 text-[11px] leading-4.5"
+              title={t.files.runningTransfers(running)}
+            >
+              {running}
+            </span>
+          )}
+          {asking && (
+            <span
+              role="img"
+              aria-label={t.files.asking}
+              title={t.files.asking}
+              className="bg-warning text-warning-content rounded-md px-1.5 text-[11px] leading-4.5 font-semibold"
+            >
+              !
+            </span>
+          )}
         </button>
         {tabs.length > 0 && <span className="bg-base-300 mx-1 h-4.5 w-px flex-none" />}
         <div className="flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto">

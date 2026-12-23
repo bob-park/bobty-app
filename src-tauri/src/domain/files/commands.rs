@@ -166,8 +166,8 @@ pub fn retry_transfer(queue: State<Queue>, id: u64) {
 }
 
 #[tauri::command]
-pub fn clear_transfers(queue: State<Queue>) {
-    queue.clear_finished();
+pub fn clear_transfers(queue: State<Queue>, ids: Vec<u64>) {
+    queue.clear(&ids);
 }
 
 #[tauri::command]

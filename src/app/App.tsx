@@ -1,8 +1,10 @@
 import { useState } from 'react';
 
 import CommandPalette from '@/app/_components/CommandPalette';
+import QuitDialog from '@/app/_components/QuitDialog';
 import TopBar from '@/app/_components/TopBar';
 import SftpScreen from '@/domain/files/components/SftpScreen';
+import TransferToasts from '@/domain/files/components/TransferToasts';
 import { useTransfersListener } from '@/domain/files/queries/transfers';
 import TerminalLayer from '@/domain/ssh/components/TerminalLayer';
 import { terminals } from '@/domain/ssh/hooks/terminals';
@@ -107,7 +109,9 @@ export default function App() {
           <SftpScreen isVisible={isSftp} />
         </div>
         <TerminalLayer />
+        <TransferToasts />
       </main>
+      <QuitDialog />
       {isSearching && <CommandPalette onClose={() => setIsSearching(false)} />}
     </div>
   );

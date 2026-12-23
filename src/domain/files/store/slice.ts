@@ -4,6 +4,15 @@ import type { BoundState } from '@/shared/store/rootStore';
 import type { SlicePattern } from 'zustand';
 
 const createFilesSlice: SlicePattern<FilesState, BoundState> = (set) => ({
+  fileDrag: undefined,
+  setFileDrag: (drag) =>
+    set(
+      (state) => {
+        state.fileDrag = drag;
+      },
+      false,
+      'files/setFileDrag',
+    ),
   sftpHostId: undefined,
   openFolders: {},
   chooseSftpHost: (hostId) =>

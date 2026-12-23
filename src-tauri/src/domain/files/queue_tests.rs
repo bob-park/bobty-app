@@ -151,7 +151,10 @@ async fn the_page_hears_the_end() {
     c.end().await;
     let heard = || c.heard.lock().unwrap().last().map(|t| t.status);
     c.until("event", |_| heard() == Some(Status::Done)).await;
-    c.queue.clear_finished();
+    let id = c.queue.list()[0].id;
+    c.queue.clear(&[id + 1]);
+    assert_eq!(c.queue.list().len(), 1);
+    c.queue.clear(&[id]);
     assert!(c.queue.list().is_empty());
     c.until("event", |_| heard().is_none()).await;
 }
@@ -460,4 +463,14 @@ async fn lost_connection_fails_with_a_code() {
         (8 * MB as u64, 8 * MB as u64)
     );
     assert_eq!(leftovers(c.files.at("")), 0);
+}
+
+#[test]
+fn speed_counts_from_the_first_bytes() {
+    let ago = |ms| Instant::now() - Duration::from_millis(ms);
+    assert_eq!(speed(&VecDeque::new()), 0);
+    assert_eq!(speed(&[(ago(200), 900)].into()), 900);
+    let half = speed(&[(ago(2000), 500), (ago(10), 500)].into());
+    assert!((495..=500).contains(&half), "{half}");
+    assert_eq!(speed(&[(ago(4000), 900)].into()), 0);
 }
