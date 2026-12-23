@@ -3,7 +3,7 @@ mod domain;
 mod shared;
 
 use app::state::AppState;
-use domain::settings;
+use domain::{settings, vault};
 use std::sync::Mutex;
 use tauri::Manager;
 
@@ -30,6 +30,7 @@ pub fn run() {
             let conn = shared::db::open(&app.path().app_data_dir()?.join("app.db"))?;
             app.manage(AppState {
                 db: Mutex::new(conn),
+                key_store: Box::new(shared::local_key::OsKeyStore),
             });
             // After manage(): menu labels read the stored language.
             #[cfg(target_os = "macos")]
@@ -56,6 +57,14 @@ pub fn run() {
             settings::commands::set_locale,
             settings::commands::get_auto_update,
             settings::commands::set_auto_update,
+            vault::commands::get_hosts,
+            vault::commands::save_host,
+            vault::commands::duplicate_host,
+            vault::commands::delete_host,
+            vault::commands::get_groups,
+            vault::commands::save_group,
+            vault::commands::delete_group,
+            vault::commands::reset_secrets,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
