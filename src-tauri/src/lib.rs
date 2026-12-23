@@ -73,6 +73,8 @@ pub fn run() {
             app::updater::get_update_status,
             app::updater::install_update_and_restart,
             files::commands::list_local,
+            files::commands::find_local_folder,
+            files::commands::find_remote_folder,
             files::commands::create_local_folder,
             files::commands::rename_local,
             files::commands::list_remote,

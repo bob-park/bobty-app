@@ -4,7 +4,7 @@
 - Preconditions: as 08-vault, with the test server saved. A local folder with a file of about 500 MB, a small text file, a file with a Korean name, and a folder of 1,000 small files that also holds a symbolic link.
 
 ## Steps
-1. SFTP tab: choose the server. Go through folders by double-click, `return`, `cmd+up` and the parent button. Click the first row of a list that scrolls. Sort by each column, search, show hidden files.
+1. SFTP tab: choose the server. Go through folders by double-click, `return`, `cmd+up` and the parent button. Click the first row of a list that scrolls. Sort by each column, search, show hidden files. In both panes type `~`, `..`, an absolute path and a missing one into `files.path`, each with `return`; press `escape` during another.
 2. Right pane: make a folder with a Korean name and a space, try the same name again, rename it, delete it.
 3. Open a folder without permission, then go back.
 4. Select all on the left, upload. While it runs, open a terminal and type, close its tab, hide the window, show it again.
@@ -16,7 +16,7 @@
 10. Quit during a transfer (01-launch-quit, step 6).
 
 ## Expected
-- Step 1: the clicked row is selected and the list doesn't jump.
+- Step 1: the clicked row is selected and the list doesn't jump. A typed path opens and the list has the focus; a missing one shows `files.noSuchPath` under the field and the folder stays; `escape` brings the shown path back. Selected rows next to each other stay apart.
 - Step 2: the taken name shows `errors.ALREADY_EXISTS` in the dialog; deleting asks first.
 - Step 4: cards at the bottom right on every tab; the terminal answers at once; the transfer goes on. Plain successes leave after 5 s, the folder stays with `files.skippedLinks`.
 - Step 5: the original stays until the new file is complete.

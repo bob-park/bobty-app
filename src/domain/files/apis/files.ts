@@ -20,6 +20,13 @@ export async function listFolder(hostId?: string, path?: string) {
   return hostId ? call<Folder>('list_remote', { hostId, path }) : call<Folder>('list_local', { path });
 }
 
+/** The path to open for what the user typed while `folder` was shown. */
+export async function findFolder({ hostId, folder, text }: { hostId?: string; folder: string; text: string }) {
+  return hostId
+    ? call<string>('find_remote_folder', { hostId, folder, text })
+    : call<string>('find_local_folder', { folder, text });
+}
+
 export async function createFolder({ hostId, folder, name }: { hostId?: string; folder: string; name: string }) {
   return hostId
     ? call<void>('create_remote_folder', { hostId, folder, name })

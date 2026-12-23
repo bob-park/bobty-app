@@ -146,6 +146,8 @@ export const en = {
     noServers: 'Add a server in the Vault first.',
     up: 'Parent folder',
     home: 'Home folder',
+    path: 'Path',
+    noSuchPath: 'There is no such folder.',
     drives: 'Drives',
     search: 'Search names',
     newFolder: 'New folder',
@@ -289,6 +291,8 @@ export const en = {
     NO_SPACE: 'There is not enough disk space.',
     BAD_NAME: "This name can't be used here.",
     SOURCE_CHANGED: 'The file changed while it was being copied. Try again.',
+    REPLACE_INTERRUPTED:
+      'Replacing stopped halfway. The old file may be there as “.bobty-….old”. Try again to put it back.',
     REMOTE_FAILED: 'The server refused. Check its free disk space and your permissions there.',
     CANCELLED: 'Connecting was cancelled.',
     UNKNOWN: 'Something went wrong.',

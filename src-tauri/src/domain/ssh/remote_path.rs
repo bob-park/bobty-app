@@ -59,6 +59,23 @@ impl RemotePath {
         Self(path)
     }
 
+    /// Where a typed path leads from here. By name like `cd`, without looking at links.
+    pub fn go(&self, to: &[u8]) -> Self {
+        let start: &[u8] = if to.starts_with(b"/") { b"" } else { &self.0 };
+        let mut parts: Vec<&[u8]> = vec![];
+        for part in start.split(|b| *b == b'/').chain(to.split(|b| *b == b'/')) {
+            match part {
+                b"" | b"." => {}
+                b".." => {
+                    parts.pop();
+                }
+                part => parts.push(part),
+            }
+        }
+        let root = Self::new("/");
+        parts.into_iter().fold(root, |path, part| path.join(part))
+    }
+
     /// `None` for the root.
     pub fn parent(&self) -> Option<Self> {
         let path = self.trimmed();
@@ -119,6 +136,18 @@ mod tests {
                 Err(AppError::InvalidInput(_))
             ));
         }
+    }
+
+    #[test]
+    fn goes_where_a_typed_path_leads() {
+        let go = |from: &str, to: &str| RemotePath::new(from).go(to.as_bytes()).display();
+        assert_eq!(go("/a", "b/c"), "/a/b/c");
+        assert_eq!(go("/a", "/x//y/"), "/x/y");
+        assert_eq!(go("/a/b", "../.././c"), "/c");
+        assert_eq!(go("/a", "../../.."), "/");
+        assert_eq!(go("/a", ""), "/a");
+        let raw = RemotePath::new([0x2f, 0xc7]).go(b"b");
+        assert_eq!(raw.as_bytes(), [0x2f, 0xc7, b'/', b'b']);
     }
 
     #[test]

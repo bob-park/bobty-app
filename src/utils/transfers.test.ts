@@ -3,7 +3,7 @@ import type { Transfer } from '@/domain/files/apis/transfers.dto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { badge, dropPane, isBrief, percent, progressText, shownTransfers } from './transfers.ts';
+import { badge, dropPane, isBrief, nextQuestion, percent, progressText, shownTransfers } from './transfers.ts';
 
 const texts = {
   waiting: 'waiting',
@@ -79,6 +79,19 @@ void test('isBrief: only what the user has nothing to learn from goes away by it
   assert.equal(isBrief(transfer({ status: 'done', skippedLinks: 1 })), false);
   assert.equal(isBrief(transfer({ status: 'failed' })), false);
   assert.equal(isBrief(transfer()), false);
+});
+
+void test('nextQuestion: the one asked for, else the first that was not put off', () => {
+  const asks = (id: number) => transfer({ id, question: { kind: 'unsafe', id: id * 10, path: '/a' } });
+  const list = [transfer({ id: 1 }), asks(2), asks(3)];
+
+  assert.equal(nextQuestion(list, [], undefined)?.id, 2);
+  assert.equal(nextQuestion(list, [20], undefined)?.id, 3);
+  assert.equal(nextQuestion(list, [20, 30], undefined), undefined);
+  assert.equal(nextQuestion(list, [], 3)?.id, 3);
+  assert.equal(nextQuestion(list, [20, 30], 2)?.id, 2);
+  // Answered meanwhile.
+  assert.equal(nextQuestion(list, [20], 1)?.id, 3);
 });
 
 void test('dropPane finds the pane under a physical position', () => {

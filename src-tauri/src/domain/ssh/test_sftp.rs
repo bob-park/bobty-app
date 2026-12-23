@@ -31,8 +31,8 @@ pub struct SftpOptions {
     pub foreign_owner: bool,
     /// The connection breaks after this many bytes were written.
     pub fail_after_bytes: Option<usize>,
-    /// The next plain rename to a name without `.bobty-` fails, once.
-    pub fail_swap: Arc<Mutex<bool>>,
+    /// So many plain renames to a name without `.bobty-` fail.
+    pub fail_swap: Arc<Mutex<usize>>,
     /// Raw names added to every listing, as files with the content "bad".
     pub extra_names: Vec<Vec<u8>>,
     /// Files open for writing or reading right now, and the most there were.
@@ -376,9 +376,12 @@ impl russh_sftp::server::Handler for Sftp {
         to: SftpString,
     ) -> Result<Status, StatusCode> {
         let swap = !to.to_string_lossy().contains(".bobty-");
-        if swap && std::mem::take(&mut *self.options.fail_swap.lock().unwrap()) {
+        let mut failing = self.options.fail_swap.lock().unwrap();
+        if swap && *failing > 0 {
+            *failing -= 1;
             return Err(StatusCode::Failure);
         }
+        drop(failing);
         if fs::symlink_metadata(at(&to)).is_ok() {
             return Err(StatusCode::Failure);
         }

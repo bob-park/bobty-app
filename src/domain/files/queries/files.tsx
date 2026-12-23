@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { createFolder, deleteRemote, listFolder, renameFile } from '@/domain/files/apis/files';
+import { createFolder, deleteRemote, findFolder, listFolder, renameFile } from '@/domain/files/apis/files';
 import type { Folder } from '@/domain/files/apis/files.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import type { QueryMutationHandle } from '@/shared/queries';
@@ -19,6 +19,17 @@ export function useFolder(hostId: string | undefined, path: string | undefined, 
   });
 
   return { folder: data, error: error ?? undefined, isLoading: isFetching, refetch };
+}
+
+export function useFolderFind(hostId: string | undefined, { onSuccess }: QueryMutationHandle<string>) {
+  const { mutate, isPending, error, reset } = useMutation<string, AppError, { folder: string; text: string }>({
+    mutationKey: ['files', 'findFolder'],
+    mutationFn: async (typed) => findFolder({ hostId, ...typed }),
+    meta: { inlineError: true },
+    onSuccess: (path) => onSuccess?.(path),
+  });
+
+  return { findFolder: mutate, isLoading: isPending, error: error ?? undefined, reset };
 }
 
 interface FileMutation<V> extends QueryMutationHandle<void> {

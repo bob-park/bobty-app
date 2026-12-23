@@ -97,13 +97,13 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
         />
         <div className="flex flex-none flex-col justify-center gap-2">
           <IconButton
-            icon="upload"
+            icon="right"
             label={t.files.upload}
             disabled={!canSend(local, remote)}
             onClick={() => send(local, remote)}
           />
           <IconButton
-            icon="download"
+            icon="left"
             label={t.files.download}
             disabled={!canSend(remote, local)}
             onClick={() => send(remote, local)}

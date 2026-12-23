@@ -29,6 +29,11 @@ pub enum Work {
         node: Node,
         folder: Side,
     },
+    /// Has no usable name on the other side, however often it is tried.
+    Refused {
+        path: String,
+        code: &'static str,
+    },
 }
 
 #[derive(Clone)]
@@ -40,8 +45,8 @@ pub struct Node {
     /// Keeps the same unfinished file when trying again.
     job: Uuid,
     children: Vec<Node>,
-    /// Entries that couldn't be looked at: source, shown path and why.
-    broken: Vec<(Side, String, &'static str)>,
+    /// Entries that couldn't be looked at: source, shown path and why. No source: a refused name.
+    broken: Vec<(Option<Side>, String, &'static str)>,
 }
 
 impl Node {
@@ -109,6 +114,9 @@ impl Run {
                     self.add(&node);
                     todo.push_back((node, folder, false));
                 }
+                Work::Refused { path, code } => {
+                    self.fail(path.clone(), code, Work::Refused { path, code });
+                }
                 Work::Scan { from, folder } => match self.start_scan(&from).await {
                     Ok(node) => todo.push_back((node, folder, false)),
                     Err(AppError::Cancelled) => return,
@@ -123,8 +131,17 @@ impl Run {
                 match self.folder(&node, &folder, waited).await {
                     Ok(Some(folder)) => {
                         for (from, path, code) in node.broken {
-                            let folder = folder.clone();
-                            self.fail(path, code, Work::Scan { from, folder });
+                            let again = match from {
+                                Some(from) => Work::Scan {
+                                    from,
+                                    folder: folder.clone(),
+                                },
+                                None => Work::Refused {
+                                    path: path.clone(),
+                                    code,
+                                },
+                            };
+                            self.fail(path, code, again);
                         }
                         // In front, so the list of open folders stays short.
                         for child in node.children.into_iter().rev() {
@@ -210,17 +227,18 @@ impl Run {
                     }
                     EntryKind::File | EntryKind::Folder => {}
                 }
-                let result = match name {
-                    Ok(name) => self.scan(from.clone(), name, found, depth + 1).await,
-                    Err(e) => Err(e),
+                let path = format!("{}/{shown}", node.from.display());
+                let name = match name {
+                    Ok(name) => name,
+                    Err(e) => {
+                        node.broken.push((None, path, e.code()));
+                        continue;
+                    }
                 };
-                match result {
+                match self.scan(from.clone(), name, found, depth + 1).await {
                     Ok(child) => node.children.push(child),
                     Err(AppError::Cancelled) => return Err(AppError::Cancelled),
-                    Err(e) => {
-                        let path = format!("{}/{shown}", node.from.display());
-                        node.broken.push((from, path, e.code()));
-                    }
+                    Err(e) => node.broken.push((Some(from), path, e.code())),
                 }
             }
             Ok(node)
@@ -275,8 +293,8 @@ impl Run {
                 }
                 None => match to.create_folder(&self.remote).await {
                     Ok(()) => break,
-                    // Another transfer was faster.
-                    Err(AppError::AlreadyExists)
+                    // Another transfer was faster. OpenSSH answers only "Failure" then.
+                    Err(AppError::AlreadyExists | AppError::Remote(_))
                         if to.look(&self.remote, true).await?.is_some() => {}
                     Err(e) => return Err(e),
                 },

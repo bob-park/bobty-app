@@ -113,6 +113,16 @@ pub async fn upload(
         Err(AppError::PermissionDenied) if old.is_some() => return Ok(Outcome::NeedsDirect),
         Err(AppError::Remote(_)) if r.lstat(&part).await?.is_some() => {
             again = true;
+            // The last try stopped between the two renames below. The old file comes back first,
+            // so that the user is asked again and its mode is known.
+            if how == Replace::No
+                && r.lstat(&target).await?.is_none()
+                && r.lstat(&aside).await?.is_some()
+            {
+                r.rename_new(&aside, &target).await?;
+                r.remove_file(&part).await?;
+                return Err(AppError::AlreadyExists);
+            }
             r.remove_file(&part).await?;
             r.create_new(&part, mode).await?
         }
@@ -139,10 +149,14 @@ pub async fn upload(
             r.set_mode(&part, mode).await?;
         }
         if !r.rename_over(&part, &target).await? {
-            r.rename_new(&target, &aside).await?;
+            match r.rename_new(&target, &aside).await {
+                // It may have happened all the same.
+                Err(AppError::Disconnected) => return Err(AppError::ReplaceInterrupted),
+                moved => moved?,
+            }
             if let Err(e) = r.rename_new(&part, &target).await {
-                r.rename_new(&aside, &target).await?;
-                return Err(e);
+                let back = r.rename_new(&aside, &target).await;
+                return Err(back.map_or(AppError::ReplaceInterrupted, |()| e));
             }
             again = true;
         }
@@ -153,7 +167,10 @@ pub async fn upload(
         if again && let Err(e) = r.remove_file(&aside).await {
             log::info!("no old file removed: {e}");
         }
-    } else if let Err(e) = r.remove_file(&part).await {
+    } else if !matches!(result, Err(AppError::ReplaceInterrupted))
+        // Otherwise the next try needs it, to see what happened.
+        && let Err(e) = r.remove_file(&part).await
+    {
         log::warn!("an unfinished file stays on the server: {e}");
     }
     result
@@ -531,7 +548,7 @@ mod tests {
             posix_rename: false,
             ..Default::default()
         };
-        *options.fail_swap.lock().unwrap() = true;
+        *options.fail_swap.lock().unwrap() = 1;
         let c = Case::new(options).await;
         c.write(b"new", b"old");
         assert_eq!(c.up(Replace::Safely).await, Err("REMOTE_FAILED"));

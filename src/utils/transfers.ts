@@ -49,6 +49,13 @@ export function badge(transfers: Transfer[]) {
   return { running: transfers.filter((t) => !isOver(t)).length, asking: transfers.some((t) => t.question) };
 }
 
+/** The transfer whose question is shown: the one the user `asked` for, else the first not put off. */
+export function nextQuestion(transfers: Transfer[], putOff: number[], asked?: number) {
+  const waiting = transfers.filter((t) => t.question);
+
+  return waiting.find((t) => t.id === asked) ?? waiting.find((t) => t.question && !putOff.includes(t.question.id));
+}
+
 const ORDER = { running: 1, scanning: 1, waiting: 2, failed: 3, cancelled: 4, done: 4 };
 
 /** What needs attention first, then the newest of what is over. */

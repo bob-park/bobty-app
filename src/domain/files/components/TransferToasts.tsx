@@ -6,7 +6,7 @@ import { useTransferActions, useTransfers } from '@/domain/files/queries/transfe
 import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
-import { badge, isBrief, isOver, shownTransfers } from '@/utils/transfers';
+import { badge, isBrief, isOver, nextQuestion, shownTransfers } from '@/utils/transfers';
 
 import cx from 'classnames';
 
@@ -22,7 +22,10 @@ export default function TransferToasts() {
   const endedAt = useRef(new Map<number, number>());
 
   // state
-  const [putOff, setPutOff] = useState<number>();
+  /** Questions the user closed without an answer. */
+  const [putOff, setPutOff] = useState<number[]>([]);
+  /** The transfer whose "Answer" was pressed. */
+  const [asked, setAsked] = useState<number>();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   // store
@@ -69,12 +72,12 @@ export default function TransferToasts() {
   }, [hasBrief, clear]);
 
   // handle
-  const asking = transfers.find((transfer) => transfer.question);
+  const asking = nextQuestion(transfers, putOff, asked);
   const question = asking?.question;
   const { running } = badge(transfers);
   const over = transfers.filter(isOver);
-  const handleAsk = () => {
-    setPutOff(undefined);
+  const handleAsk = (id: number) => {
+    setAsked(id);
     showTab('sftp');
   };
 
@@ -103,7 +106,7 @@ export default function TransferToasts() {
                 onCancel={() => cancel(transfer.id)}
                 onRetry={() => retry(transfer.id)}
                 onReveal={() => reveal(transfer.id)}
-                onAsk={handleAsk}
+                onAsk={() => handleAsk(transfer.id)}
                 onDismiss={() => clear([transfer.id])}
               />
             ))}
@@ -139,14 +142,17 @@ export default function TransferToasts() {
         </div>
       </section>
       {/* Outside the section: a modal inherits `pointer-events` from it. */}
-      {isSftp && asking && question && question.id !== putOff && (
+      {isSftp && asking && question && (
         <TransferQuestion
           key={question.id}
           transfer={asking}
           question={question}
           hasMore={asking.isFolder || running > 1}
           onAnswer={(choice, forAll) => answer({ id: asking.id, questionId: question.id, choice, forAll })}
-          onClose={() => setPutOff(question.id)}
+          onClose={() => {
+            setPutOff([...putOff, question.id]);
+            setAsked(undefined);
+          }}
         />
       )}
     </>

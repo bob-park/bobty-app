@@ -7,7 +7,7 @@ use super::side::Found;
 use crate::domain::ssh::EntryKind;
 use crate::shared::error::{AppError, AppResult};
 use std::fs::{self, Metadata};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 pub fn list(path: &Path) -> AppResult<Folder> {
     #[cfg(windows)]
@@ -50,6 +50,40 @@ pub fn list(path: &Path) -> AppResult<Folder> {
         parent,
         entries,
     })
+}
+
+/// The folder a typed path leads to, seen from `folder`. `~` is `home`; a file leads to its folder.
+pub fn find_folder(home: &Path, folder: &Path, text: &str) -> AppResult<String> {
+    let text = text.trim();
+    let typed = match text.strip_prefix('~') {
+        Some("") => home.to_path_buf(),
+        Some(rest) if rest.starts_with(std::path::is_separator) => {
+            home.join(rest.trim_start_matches(std::path::is_separator))
+        }
+        _ => folder.join(text),
+    };
+    // By name like `cd`, so ".." after a link leads back to where the link is.
+    let mut path = PathBuf::new();
+    for part in typed.components() {
+        match part {
+            Component::ParentDir => {
+                path.pop();
+            }
+            Component::Prefix(_) => {
+                path.push(part);
+                // "C:" alone would mean a hidden "current folder" of that drive.
+                path.push(std::path::MAIN_SEPARATOR_STR);
+            }
+            part => path.push(part),
+        }
+    }
+    if !path.is_absolute() {
+        return Err(AppError::NotFound);
+    }
+    if !fs::metadata(&path).map_err(io_error)?.is_dir() {
+        path.pop();
+    }
+    Ok(super::local::text(&path))
 }
 
 #[cfg(windows)]
@@ -155,6 +189,39 @@ mod tests {
         assert_eq!((short[4].1, short[4].2), (EntryKind::Link, false));
         assert!(folder.entries[1].modified.unwrap() > 1_700_000_000_000);
         assert_eq!(list(Path::new("/")).unwrap().parent, None);
+    }
+
+    #[test]
+    fn finds_the_folder_someone_typed() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("home");
+        let here = home.join("a");
+        fs::create_dir_all(here.join("b c")).unwrap();
+        fs::write(here.join("file"), "").unwrap();
+        let found = |text: &str| find_folder(&home, &here, text).map_err(|e| e.code());
+        let is = |text: &str, expected: &Path| {
+            assert_eq!(
+                found(text).as_deref(),
+                Ok(expected.to_str().unwrap()),
+                "{text}"
+            );
+        };
+        is(" ~ ", &home);
+        is("~/a/", &here);
+        is("b c", &here.join("b c"));
+        is("./b c/../..", &home);
+        is(here.to_str().unwrap(), &here);
+        is(
+            "../../../../../../../../../../../../../../..",
+            Path::new("/"),
+        );
+        // A file: the folder it is in.
+        is("file", &here);
+        assert_eq!(found("no"), Err("NOT_FOUND"));
+        assert_eq!(found("~a"), Err("NOT_FOUND"));
+        // The list of drives has no folder to start from.
+        let nowhere = find_folder(&home, Path::new(""), "a");
+        assert_eq!(nowhere.unwrap_err().code(), "NOT_FOUND");
     }
 
     #[test]

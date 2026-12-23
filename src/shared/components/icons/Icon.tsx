@@ -51,7 +51,9 @@ const PATHS = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  left: <path d="M20 12H5M11 6l-6 6 6 6" />,
   redo: <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" />,
+  right: <path d="M4 12h15M13 6l6 6-6 6" />,
   rows: <path d="M4 6h16M4 12h16M4 18h16" />,
   search: (
     <>

@@ -204,6 +204,7 @@ impl Queue {
                     let path = match &work {
                         Work::Scan { from, .. } => from.display(),
                         Work::Copy { node, .. } => node.from.display(),
+                        Work::Refused { path, .. } => path.clone(),
                     };
                     inner.fail(id, Failure { path, code }, work);
                 }

@@ -52,6 +52,9 @@ pub enum AppError {
     BadName,
     #[error("the file changed while it was copied")]
     SourceChanged,
+    /// The old file may still have its temporary name. The next try gives it back its own.
+    #[error("replacing stopped halfway")]
+    ReplaceInterrupted,
     /// The server refused a file operation without a precise reason.
     #[error("the server refused: {0}")]
     Remote(String),
@@ -85,6 +88,7 @@ impl AppError {
             AppError::NoSpace => "NO_SPACE",
             AppError::BadName => "BAD_NAME",
             AppError::SourceChanged => "SOURCE_CHANGED",
+            AppError::ReplaceInterrupted => "REPLACE_INTERRUPTED",
             AppError::Remote(_) => "REMOTE_FAILED",
             AppError::Disconnected => "DISCONNECTED",
             AppError::Cancelled => "CANCELLED",

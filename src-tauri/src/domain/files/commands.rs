@@ -20,6 +20,13 @@ pub fn list_local(app: AppHandle, path: Option<String>) -> AppResult<Folder> {
     local::list(&path)
 }
 
+/// The path to open for what someone typed while `folder` was shown.
+#[tauri::command(async)]
+pub fn find_local_folder(app: AppHandle, folder: String, text: String) -> AppResult<String> {
+    let home = app.path().home_dir().map_err(|_| AppError::NotFound)?;
+    local::find_folder(&home, Path::new(&folder), &text)
+}
+
 #[tauri::command(async)]
 pub fn create_local_folder(folder: String, name: String) -> AppResult<()> {
     local::create_folder(Path::new(&folder), &name)
@@ -72,6 +79,19 @@ impl From<RemoteEntry> for FileEntry {
             modified: e.modified,
         }
     }
+}
+
+#[tauri::command]
+pub async fn find_remote_folder(
+    state: State<'_, AppState>,
+    links: State<'_, FileLinks>,
+    host_id: String,
+    folder: String,
+    text: String,
+) -> AppResult<RemotePath> {
+    let link = link(&state, &links, &host_id)?;
+    let folder = RemotePath::parse(&folder)?;
+    link.remote.find_folder(&folder, &text).await
 }
 
 #[tauri::command]

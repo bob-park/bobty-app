@@ -29,6 +29,7 @@ related:
 | `NotFound`, `PermissionDenied`, `AlreadyExists`, `NoSpace` | `NOT_FOUND`, `PERMISSION_DENIED`, `ALREADY_EXISTS`, `NO_SPACE` | file operations on either side |
 | `BadName` | `BAD_NAME` | the receiving computer can't have a file of this name |
 | `SourceChanged` | `SOURCE_CHANGED` | the file changed while it was copied |
+| `ReplaceInterrupted` | `REPLACE_INTERRUPTED` | the swap stopped between its two renames (servers without `posix-rename`); the next try undoes it |
 | `Remote(String)` | `REMOTE_FAILED` | the server refused without a precise reason |
 | `Disconnected`, `Cancelled` | `DISCONNECTED`, `CANCELLED` | the connection dropped; the user cancelled a prompt |
 

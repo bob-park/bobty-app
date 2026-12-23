@@ -145,6 +145,8 @@ export const ko: Dict = {
     noServers: '먼저 Vault에서 서버를 추가하세요.',
     up: '상위 폴더',
     home: '홈 폴더',
+    path: '경로',
+    noSuchPath: '그런 폴더가 없어요.',
     drives: '드라이브',
     search: '이름 검색',
     newFolder: '새 폴더',
@@ -286,6 +288,8 @@ export const ko: Dict = {
     NO_SPACE: '디스크 공간이 부족해요.',
     BAD_NAME: '여기서는 쓸 수 없는 이름이에요.',
     SOURCE_CHANGED: '보내는 동안 파일이 바뀌었어요. 다시 시도해 주세요.',
+    REPLACE_INTERRUPTED:
+      '덮어쓰다가 중간에 멈췄어요. 원래 파일이 “.bobty-….old”라는 이름으로 남아 있을 수 있어요. 다시 시도하면 되돌려요.',
     REMOTE_FAILED: '서버가 거부했어요. 서버의 남은 디스크 공간과 권한을 확인해 주세요.',
     CANCELLED: '접속을 취소했어요.',
     UNKNOWN: '문제가 발생했어요.',

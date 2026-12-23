@@ -121,6 +121,26 @@ impl Remote {
         self.resolve(&RemotePath::new(".")).await
     }
 
+    /// The folder a typed path leads to, seen from `folder`. A file leads to its folder.
+    pub async fn find_folder(&self, folder: &RemotePath, text: &str) -> AppResult<RemotePath> {
+        let text = text.trim();
+        if text.contains('\0') {
+            return Err(AppError::NotFound);
+        }
+        let path = match text.strip_prefix('~') {
+            Some(rest) if rest.is_empty() || rest.starts_with('/') => self
+                .home()
+                .await?
+                .go(rest.trim_start_matches('/').as_bytes()),
+            _ => folder.go(text.as_bytes()),
+        };
+        match self.stat(&path).await? {
+            None => Err(AppError::NotFound),
+            Some(found) if found.kind == EntryKind::Folder => Ok(path),
+            Some(_) => Ok(path.parent().unwrap_or(path)),
+        }
+    }
+
     /// Follows every link.
     pub async fn resolve(&self, p: &RemotePath) -> AppResult<RemotePath> {
         let path = self.0.sftp.canonicalize(p.as_bytes()).await;
@@ -128,8 +148,10 @@ impl Remote {
             .map_err(|e| self.error(e))
     }
 
+    /// For people. Without names no real file can have: a path made of them leads elsewhere.
     pub async fn list(&self, dir: &RemotePath) -> AppResult<Vec<RemoteEntry>> {
         let mut entries = self.list_plain(dir).await?;
+        entries.retain(|e| !e.name.is_empty() && !e.name.contains('/'));
         let mut links = JoinSet::new();
         for (i, entry) in entries.iter().enumerate() {
             if entry.kind == EntryKind::Link {
@@ -342,6 +364,32 @@ mod tests {
     use crate::domain::ssh::test_sftp::{SftpOptions, TestFiles};
     use std::fs;
     use std::os::unix::fs::symlink;
+
+    #[tokio::test]
+    async fn shows_no_names_that_cant_be_opened() {
+        let f = TestFiles::start(SftpOptions {
+            extra_names: vec![b"a/b".to_vec(), b"".to_vec(), b"ok".to_vec()],
+            ..Default::default()
+        })
+        .await;
+        let found = f.remote.list(&f.path("")).await.unwrap();
+        let names: Vec<_> = found.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["ok"]);
+    }
+
+    #[tokio::test]
+    async fn finds_the_folder_someone_typed() {
+        let f = TestFiles::start(SftpOptions::default()).await;
+        fs::create_dir(f.at("folder")).unwrap();
+        fs::write(f.at("folder/file"), "").unwrap();
+        let from = f.path("folder");
+        let find = async |text: &str| f.remote.find_folder(&from, text).await;
+        assert_eq!(find("~").await.unwrap(), f.path(""));
+        assert_eq!(find("~/folder").await.unwrap(), from);
+        assert_eq!(find(" .. ").await.unwrap(), f.path(""));
+        assert_eq!(find("file").await.unwrap(), from);
+        assert_eq!(find("no").await.unwrap_err().code(), "NOT_FOUND");
+    }
 
     #[tokio::test]
     async fn lists_kinds_sizes_and_link_targets() {

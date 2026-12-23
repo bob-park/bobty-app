@@ -409,6 +409,58 @@ async fn a_bad_server_name_fails_alone() {
     assert_eq!(fs::read_dir(inside.join("a")).unwrap().count(), 2);
     assert_eq!(fs::read_dir(c.here("")).unwrap().count(), 1);
     assert_eq!(fs::read_dir(c.here("chosen")).unwrap().count(), 1);
+
+    // Trying again must not forget that the names were refused.
+    c.queue.retry_failed(t.id);
+    let t = c.end().await;
+    assert_eq!((t.status, t.failed_files), (Status::Failed, 2));
+    assert!(t.failures.iter().all(|f| f.code == "BAD_NAME"), "{t:?}");
+    assert_eq!(fs::read_dir(inside.join("a")).unwrap().count(), 2);
+    assert_eq!(fs::read_dir(&inside).unwrap().count(), 1);
+}
+
+#[tokio::test]
+async fn an_interrupted_swap_is_undone_by_the_next_try() {
+    let options = SftpOptions {
+        posix_rename: false,
+        ..Default::default()
+    };
+    // The new file can't take the name, and the old one can't get it back.
+    *options.fail_swap.lock().unwrap() = 2;
+    let c = Case::new(options).await;
+    write(c.here("a"), "new");
+    write(c.files.at("a"), "old");
+    fs::set_permissions(c.files.at("a"), fs::Permissions::from_mode(0o600)).unwrap();
+    c.up(&["a"]);
+    c.answer(Choice::Replace, false).await;
+    let t = c.end().await;
+    assert_eq!(t.failures[0].code, "REPLACE_INTERRUPTED");
+    assert!(!c.files.at("a").exists());
+
+    c.queue.retry_failed(t.id);
+    let (_, question) = c.question().await;
+    assert!(matches!(question, Question::Exists { .. }));
+    assert_eq!(c.there("a"), "old");
+    c.answer(Choice::Replace, false).await;
+    assert_eq!(c.end().await.status, Status::Done);
+    assert_eq!(c.there("a"), "new");
+    let mode = fs::metadata(c.files.at("a")).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+    assert_eq!(leftovers(c.files.at("")), 0);
+}
+
+#[tokio::test]
+async fn two_transfers_make_the_same_folders() {
+    let c = Case::new(SftpOptions::default()).await;
+    for i in 0..20 {
+        write(c.here(&format!("x/a/{i}/x")), "x");
+        write(c.here(&format!("y/a/{i}/y")), "y");
+    }
+    c.up(&["x/a", "y/a"]);
+    c.end().await;
+    let list = c.queue.list();
+    assert!(list.iter().all(|t| t.status == Status::Done), "{list:#?}");
+    assert_eq!(c.there("a/7/x") + &c.there("a/7/y"), "xy");
 }
 
 #[tokio::test]

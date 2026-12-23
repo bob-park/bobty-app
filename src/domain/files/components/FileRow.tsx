@@ -26,7 +26,7 @@ export default memo(function FileRow({ id, entry, isSelected, isFocused }: FileR
       aria-selected={isSelected}
       data-path={entry.path}
       className={cx(
-        'flex h-7.5 items-center gap-2 rounded-lg px-2.5 [contain-intrinsic-size:auto_30px] [content-visibility:auto]',
+        'flex h-7.5 flex-none items-center gap-2 rounded-lg px-2.5 [contain-intrinsic-size:auto_30px] [content-visibility:auto]',
         isSelected ? 'bg-accent-subtle' : 'hover:bg-subtle',
         isFocused && 'group-focus-visible/list:outline-primary -outline-offset-2 group-focus-visible/list:outline-2',
       )}

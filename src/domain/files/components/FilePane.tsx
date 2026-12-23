@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { FileEntry } from '@/domain/files/apis/files.dto';
 import { DeleteDialog, NameDialog } from '@/domain/files/components/FileDialogs';
 import FileRow from '@/domain/files/components/FileRow';
+import PathField from '@/domain/files/components/PathField';
 import useFileDrag from '@/domain/files/hooks/useFileDrag';
 import type { FilePaneState } from '@/domain/files/hooks/useFilePane';
 import type { Side } from '@/domain/files/store/files.state';
@@ -164,12 +165,15 @@ export default function FilePane({ side, label, title, pane, onDragOut, children
               onClick={() => pane.open(folder?.parent)}
             />
             <IconButton icon="home" label={t.files.home} onClick={() => pane.open()} />
-            <span
-              className="text-muted min-w-0 flex-1 truncate px-1.5 font-mono text-xs select-text"
-              title={folder?.shown}
-            >
-              {folder && (folder.shown || t.files.drives)}
-            </span>
+            <PathField
+              key={pane.hostId}
+              hostId={pane.hostId}
+              folder={folder}
+              onOpen={(path) => {
+                pane.open(path);
+                list.current?.focus({ preventScroll: true });
+              }}
+            />
             <label
               className={cx(
                 'border-base-300 text-muted flex h-7.5 w-34 flex-none items-center gap-1.5 rounded-xl border px-2.5',
@@ -244,7 +248,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, children
           >
             {!pane.error && (
               // A new folder fades in. The list around it stays, and keeps the focus.
-              <div key={folder?.path} role="presentation" className="enter-fade">
+              <div key={folder?.path} role="presentation" className="enter-fade flex flex-col gap-0.5">
                 {entries.map((entry, i) => (
                   <FileRow
                     key={entry.path}
