@@ -91,6 +91,13 @@ export default function FilePane({ side, label, title, pane, onDragOut, children
     }
   };
   const pathAt = (e: React.MouseEvent) => (e.target as HTMLElement).closest<HTMLElement>('[data-path]')?.dataset.path;
+  /** WebKit scrolls a list that gets the focus by mouse, so the click would end on another row. */
+  const handleMouseDown = (e: React.MouseEvent<HTMLElement>) => {
+    if (pathAt(e) !== undefined) {
+      e.preventDefault();
+      e.currentTarget.focus({ preventScroll: true });
+    }
+  };
   const handleClick = (e: React.MouseEvent) => {
     const path = pathAt(e);
     const mode = e.shiftKey ? 'range' : (isMac ? e.metaKey : e.ctrlKey) ? 'toggle' : 'one';
@@ -230,6 +237,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, children
             tabIndex={0}
             className="group/list mx-1 mb-1 min-h-0 flex-1 overflow-y-auto rounded-xl p-0.5 -outline-offset-2"
             onPointerDown={handlePointerDown}
+            onMouseDown={handleMouseDown}
             onClick={handleClick}
             onDoubleClick={(e) => openEntry(pathAt(e))}
             onKeyDown={handleKeyDown}
