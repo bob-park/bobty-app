@@ -47,6 +47,8 @@ pub enum AppError {
     AlreadyExists,
     #[error("no space left")]
     NoSpace,
+    #[error("the file changed while it was copied")]
+    SourceChanged,
     /// The server refused a file operation without a precise reason.
     #[error("the server refused: {0}")]
     Remote(String),
@@ -78,6 +80,7 @@ impl AppError {
             AppError::PermissionDenied => "PERMISSION_DENIED",
             AppError::AlreadyExists => "ALREADY_EXISTS",
             AppError::NoSpace => "NO_SPACE",
+            AppError::SourceChanged => "SOURCE_CHANGED",
             AppError::Remote(_) => "REMOTE_FAILED",
             AppError::Disconnected => "DISCONNECTED",
             AppError::Cancelled => "CANCELLED",

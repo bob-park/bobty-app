@@ -206,6 +206,7 @@ export const ko: Dict = {
     PERMISSION_DENIED: '권한이 없어요.',
     ALREADY_EXISTS: '이미 있는 이름이에요. 다른 이름을 써 주세요.',
     NO_SPACE: '디스크 공간이 부족해요.',
+    SOURCE_CHANGED: '보내는 동안 파일이 바뀌었어요. 다시 시도해 주세요.',
     REMOTE_FAILED: '서버가 거부했어요. 서버의 남은 디스크 공간과 권한을 확인해 주세요.',
     CANCELLED: '접속을 취소했어요.',
     UNKNOWN: '문제가 발생했어요.',

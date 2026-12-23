@@ -207,6 +207,7 @@ export const en = {
     PERMISSION_DENIED: "You don't have permission for this.",
     ALREADY_EXISTS: 'That name is already taken. Choose another one.',
     NO_SPACE: 'There is not enough disk space.',
+    SOURCE_CHANGED: 'The file changed while it was being copied. Try again.',
     REMOTE_FAILED: 'The server refused. Check its free disk space and your permissions there.',
     CANCELLED: 'Connecting was cancelled.',
     UNKNOWN: 'Something went wrong.',
