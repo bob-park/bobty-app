@@ -9,12 +9,6 @@ pub use model::{LocalePref, Theme};
 use crate::shared::error::{AppError, AppResult};
 use rusqlite::Connection;
 
-const DEFAULT_GREETING: &str = "Hello, world";
-
-pub fn greeting(conn: &Connection) -> AppResult<String> {
-    Ok(repository::get(conn, "greeting")?.unwrap_or_else(|| DEFAULT_GREETING.into()))
-}
-
 /// A missing or unknown stored value means the user never picked one: follow the OS.
 pub fn theme(conn: &Connection) -> AppResult<Theme> {
     Ok(repository::get(conn, "theme")?
@@ -62,7 +56,6 @@ mod tests {
     #[test]
     fn seeds_defaults() {
         let conn = db::open_in_memory().unwrap();
-        assert_eq!(greeting(&conn).unwrap(), "Hello, world");
         assert_eq!(theme(&conn).unwrap(), Theme::System);
     }
 

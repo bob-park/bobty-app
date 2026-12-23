@@ -1,5 +1,6 @@
 /** Base dictionary. Every other locale is typed `Dict`, so a missing key fails `yarn typecheck`. */
 export const en = {
+  app: { name: 'Bobty' },
   settings: {
     title: 'Settings',
     tabs: { general: 'General', updates: 'Updates' },

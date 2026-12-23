@@ -1,6 +1,7 @@
 import type { Dict } from '@/shared/i18n/en';
 
 export const ko: Dict = {
+  app: { name: 'Bobty' },
   settings: {
     title: '설정',
     tabs: { general: '일반', updates: '업데이트' },

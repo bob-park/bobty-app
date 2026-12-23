@@ -9,11 +9,6 @@ pub const THEME_CHANGED: &str = "settings://theme-changed";
 pub const LOCALE_CHANGED: &str = "settings://locale-changed";
 
 #[tauri::command]
-pub fn get_greeting(state: State<AppState>) -> AppResult<String> {
-    super::greeting(&state.db.lock().unwrap())
-}
-
-#[tauri::command]
 pub fn get_theme(state: State<AppState>) -> AppResult<Theme> {
     super::theme(&state.db.lock().unwrap())
 }

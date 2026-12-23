@@ -50,7 +50,6 @@ pub fn run() {
             app::updater::check_update,
             app::updater::get_update_status,
             app::updater::install_update_and_restart,
-            settings::commands::get_greeting,
             settings::commands::get_theme,
             settings::commands::set_theme,
             settings::commands::get_locale,
