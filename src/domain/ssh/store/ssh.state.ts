@@ -1,7 +1,22 @@
 import type { Edge } from '@/utils/splitTree';
 import type { Pane, Workspace } from '@/utils/workspace';
 
+/** Where a drag would drop: next to a pane, or on the top bar. */
+export interface DragOver {
+  paneId?: string;
+  edge?: Edge;
+  topBar?: boolean;
+}
+
+export interface Drag {
+  kind: 'tab' | 'pane';
+  id: string;
+  over?: DragOver;
+}
+
 export interface SshState extends Workspace {
+  drag?: Drag;
+  setDrag: (drag?: Drag) => void;
   showTab: (tabId: string) => void;
   openTab: (hostId: string) => void;
   closeTab: (tabId: string) => void;

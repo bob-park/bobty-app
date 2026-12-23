@@ -13,6 +13,15 @@ const createSshSlice: SlicePattern<SshState, BoundState> = (set) => {
     activeTab: 'vault',
     tabs: [],
     panes: {},
+    drag: undefined,
+    setDrag: (drag) =>
+      set(
+        (state) => {
+          state.drag = drag;
+        },
+        false,
+        'ssh/setDrag',
+      ),
     showTab: (tabId) =>
       change('showTab', (w) => {
         w.activeTab = tabId;

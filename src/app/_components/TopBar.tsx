@@ -1,3 +1,4 @@
+import usePaneDrag from '@/domain/ssh/hooks/usePaneDrag';
 import { useHosts } from '@/domain/vault/queries/hosts';
 import call from '@/shared/api';
 import Icon from '@/shared/components/icons/Icon';
@@ -5,36 +6,86 @@ import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
 import { isMac } from '@/utils/platform';
-import type { Pane } from '@/utils/workspace';
+import type { Tab } from '@/utils/workspace';
 
 import cx from 'classnames';
 
 const TAB = 'flex h-7.5 cursor-pointer items-center gap-2 rounded-lg px-3 whitespace-nowrap';
+
+function TabButton({ tab }: { tab: Tab }) {
+  // store
+  const isActive = useStore((s) => s.activeTab === tab.id);
+  const pane = useStore((s) => s.panes[tab.activePaneId]);
+  const showTab = useStore((s) => s.showTab);
+  const closeTab = useStore((s) => s.closeTab);
+
+  // hooks
+  const { t } = useI18n();
+  const { handlePointerDown } = usePaneDrag({ kind: 'tab', id: tab.id });
+
+  // queries
+  const { hosts } = useHosts();
+
+  // handle
+  const name = hosts.find((h) => h.id === pane.hostId)?.name ?? t.terminal.deletedHost;
+
+  return (
+    <div
+      className={cx(
+        'flex max-w-52 min-w-24 items-center rounded-lg',
+        isActive ? 'bg-accent-subtle font-semibold' : 'hover:bg-subtle',
+      )}
+      onPointerDown={handlePointerDown}
+    >
+      <button
+        type="button"
+        aria-current={isActive ? 'page' : undefined}
+        className={cx(TAB, 'min-w-0 flex-1 pr-1')}
+        title={name}
+        onClick={() => showTab(tab.id)}
+      >
+        <span
+          className={cx('size-1.75 flex-none rounded-full', pane.status === 'connected' ? 'bg-success' : 'bg-muted')}
+        />
+        <span className="truncate">{name}</span>
+      </button>
+      <button
+        type="button"
+        data-no-drag
+        aria-label={t.main.closeTab(name)}
+        className="text-muted hover:text-base-content mr-1 grid size-6 flex-none cursor-pointer place-items-center rounded-md"
+        onClick={() => closeTab(tab.id)}
+      >
+        <Icon name="close" />
+      </button>
+    </div>
+  );
+}
 
 /** Title bar of the main window: Vault, one tab per connection, and the split buttons. */
 export default function TopBar() {
   // store
   const activeTab = useStore((s) => s.activeTab);
   const tabs = useStore((s) => s.tabs);
-  const panes = useStore((s) => s.panes);
   const showTab = useStore((s) => s.showTab);
-  const closeTab = useStore((s) => s.closeTab);
   const splitPane = useStore((s) => s.splitPane);
+  const isDropTarget = useStore((s) => !!s.drag?.over?.topBar);
 
   // hooks
   const { t } = useI18n();
 
-  // queries
-  const { hosts } = useHosts();
-
   // handle
-  const nameOf = (pane: Pane) => hosts.find((h) => h.id === pane.hostId)?.name ?? t.terminal.deletedHost;
   const active = tabs.find((tab) => tab.id === activeTab);
 
   return (
     <header
       data-tauri-drag-region
-      className={cx('flex h-11 flex-none items-center gap-1.5 pr-2.5', isMac ? 'pl-22' : 'pl-2.5')}
+      data-top-bar
+      className={cx(
+        'flex h-11 flex-none items-center gap-1.5 pr-2.5',
+        isMac ? 'pl-22' : 'pl-2.5',
+        isDropTarget && 'bg-primary/20',
+      )}
     >
       <nav className="flex min-w-0 items-center gap-1.5" aria-label={t.main.tabs}>
         <button
@@ -48,46 +99,9 @@ export default function TopBar() {
         </button>
         {tabs.length > 0 && <span className="bg-base-300 mx-1 h-4.5 w-px flex-none" />}
         <div className="flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto">
-          {tabs.map((tab) => {
-            const pane = panes[tab.activePaneId];
-            const name = nameOf(pane);
-            const isActive = tab.id === activeTab;
-
-            return (
-              <div
-                key={tab.id}
-                data-tab-id={tab.id}
-                className={cx(
-                  'flex max-w-52 min-w-24 items-center rounded-lg',
-                  isActive ? 'bg-accent-subtle font-semibold' : 'hover:bg-subtle',
-                )}
-              >
-                <button
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cx(TAB, 'min-w-0 flex-1 pr-1')}
-                  title={name}
-                  onClick={() => showTab(tab.id)}
-                >
-                  <span
-                    className={cx(
-                      'size-1.75 flex-none rounded-full',
-                      pane.status === 'connected' ? 'bg-success' : 'bg-base-300',
-                    )}
-                  />
-                  <span className="truncate">{name}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={t.main.closeTab(name)}
-                  className="text-muted hover:text-base-content mr-1 grid size-6 flex-none cursor-pointer place-items-center rounded-md"
-                  onClick={() => closeTab(tab.id)}
-                >
-                  <Icon name="close" />
-                </button>
-              </div>
-            );
-          })}
+          {tabs.map((tab) => (
+            <TabButton key={tab.id} tab={tab} />
+          ))}
         </div>
       </nav>
       <span data-tauri-drag-region className="h-full min-w-6 flex-1" />

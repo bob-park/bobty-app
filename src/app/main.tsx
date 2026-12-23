@@ -4,6 +4,7 @@ import App from '@/app/App';
 import SettingsApp from '@/app/settings/SettingsApp';
 import { getLocale, getTheme } from '@/domain/settings/apis/settings';
 import { LOCALE_QUERY_KEY, THEME_QUERY_KEY } from '@/domain/settings/queries/settings';
+import { closeAllTerminals } from '@/domain/ssh/apis/terminal';
 import RQProvider, { queryClient } from '@/shared/components/queries/RQProvider';
 import I18nProvider from '@/shared/providers/i18n/I18nProvider';
 import ThemeProvider, { applyTheme } from '@/shared/providers/theme/ThemeProvider';
@@ -18,6 +19,11 @@ const SCREENS: Record<string, () => React.JSX.Element> = {
   main: App,
   settings: SettingsApp,
 };
+
+// A reloaded page can't reach its old sessions.
+if (getCurrentWindow().label === 'main') {
+  await closeAllTerminals();
+}
 
 const Screen = SCREENS[getCurrentWindow().label] ?? App;
 

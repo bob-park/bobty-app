@@ -103,6 +103,22 @@ export const ko: Dict = {
   },
   terminal: {
     deletedHost: '삭제된 서버',
+    connecting: (name) => `${name} 접속 중…`,
+    closePane: (name) => `${name} 칸 닫기`,
+    divider: '칸 크기 조절',
+    ended: '세션이 끝났어요.',
+    reconnect: '다시 연결',
+    hostKeyChanged:
+      '누군가 연결을 가로채고 있거나 서버를 다시 설치했을 수 있어요. 다시 설치한 게 확실하면 Vault → 알려진 호스트에서 지운 뒤 다시 접속하세요.',
+    newHost: '이 서버를 신뢰할까요?',
+    newHostBody: '처음 접속하는 서버예요. 지문이 서버의 것과 같은지 확인하세요.',
+    keyType: '키 종류',
+    fingerprint: '지문',
+    trust: '신뢰하고 접속',
+    enterPassword: '비밀번호 입력',
+    wrongPassword: '비밀번호가 맞지 않아요. 다시 입력해 주세요.',
+    serverAsks: '서버가 추가 정보를 물어봐요',
+    continue: '계속',
   },
   settings: {
     title: '설정',

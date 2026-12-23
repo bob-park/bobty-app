@@ -102,6 +102,22 @@ export const en = {
   },
   terminal: {
     deletedHost: 'Deleted server',
+    connecting: (name: string) => `Connecting to ${name}…`,
+    closePane: (name: string) => `Close the ${name} pane`,
+    divider: 'Resize panes',
+    ended: 'The session has ended.',
+    reconnect: 'Reconnect',
+    hostKeyChanged:
+      'Someone may be intercepting the connection, or the server was reinstalled. If you are sure it was reinstalled, delete it under Vault → Known hosts and connect again.',
+    newHost: 'Trust this server?',
+    newHostBody: 'This is the first connection. Check that the fingerprint matches the server.',
+    keyType: 'Key type',
+    fingerprint: 'Fingerprint',
+    trust: 'Trust and connect',
+    enterPassword: 'Enter password',
+    wrongPassword: "That password didn't work. Try again.",
+    serverAsks: 'The server has a question',
+    continue: 'Continue',
   },
   settings: {
     title: 'Settings',

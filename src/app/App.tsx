@@ -1,4 +1,5 @@
 import TopBar from '@/app/_components/TopBar';
+import TerminalLayer from '@/domain/ssh/components/TerminalLayer';
 import { useConnectionsListener } from '@/domain/ssh/queries/connections';
 import SecretResetBanner from '@/domain/vault/components/SecretResetBanner';
 import VaultScreen from '@/domain/vault/components/VaultScreen';
@@ -25,6 +26,7 @@ export default function App() {
         <div className={cx('absolute inset-0', !isVault && 'invisible')}>
           <VaultScreen />
         </div>
+        <TerminalLayer />
       </main>
     </div>
   );
