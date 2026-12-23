@@ -13,6 +13,7 @@ export interface HostItemProps {
   connection?: { latencyMs?: number };
   selected: boolean;
   onConnect: () => void;
+  onOpenFiles: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -60,6 +61,7 @@ export default function HostItem({
   connection,
   selected,
   onConnect,
+  onOpenFiles,
   onEdit,
   onDelete,
 }: HostItemProps & { view: 'grid' | 'list' }) {
@@ -78,6 +80,7 @@ export default function HostItem({
     <div className="relative flex">
       <IconButton icon="trash" label={t.vault.deleteItem(host.name)} onClick={onDelete} />
       <IconButton icon="edit" label={t.vault.editItem(host.name)} onClick={onEdit} />
+      <IconButton icon="folder" label={t.vault.openFiles(host.name)} onClick={onOpenFiles} />
     </div>
   );
   const ring = selected && 'outline-primary outline-2 -outline-offset-2';

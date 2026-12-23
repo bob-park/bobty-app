@@ -86,8 +86,10 @@ pub enum Question {
         path: String,
         source_size: u64,
         /// Milliseconds.
+        #[serde(skip_serializing_if = "Option::is_none")]
         source_modified: Option<i64>,
         target_size: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
         target_modified: Option<i64>,
         /// False when one is a folder and the other a file.
         can_replace: bool,
@@ -141,6 +143,7 @@ pub struct FileEntry {
     pub is_hidden: bool,
     pub size: u64,
     /// Milliseconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub modified: Option<i64>,
 }
 
@@ -151,6 +154,7 @@ pub struct Folder {
     pub path: String,
     /// `path` for people.
     pub shown: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
     pub entries: Vec<FileEntry>,
 }

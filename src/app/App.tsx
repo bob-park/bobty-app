@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 import CommandPalette from '@/app/_components/CommandPalette';
 import TopBar from '@/app/_components/TopBar';
+import SftpScreen from '@/domain/files/components/SftpScreen';
+import { useTransfersListener } from '@/domain/files/queries/transfers';
 import TerminalLayer from '@/domain/ssh/components/TerminalLayer';
 import { terminals } from '@/domain/ssh/hooks/terminals';
 import { useConnectionsListener } from '@/domain/ssh/queries/connections';
@@ -30,6 +32,7 @@ export default function App() {
 
   // store
   const isVault = useStore((s) => s.activeTab === 'vault');
+  const isSftp = useStore((s) => s.activeTab === 'sftp');
   const isUnreadable = useStore((s) => s.error?.code === 'SECRET_UNREADABLE');
 
   const { openTab, splitPane, closePane, detachPane, joinTab, focusStep, tabStep, toggleSidebar } = useStore.getState();
@@ -37,6 +40,7 @@ export default function App() {
   // hooks
   useSettingsShortcut();
   useConnectionsListener();
+  useTransfersListener();
 
   /** Leaves the key alone in the vault. */
   const inPane = (run: (pane: NonNullable<ReturnType<typeof activePane>>) => void) => () => {
@@ -98,6 +102,9 @@ export default function App() {
       <main className="relative min-h-0 flex-1">
         <div className={cx('absolute inset-0', !isVault && 'invisible')}>
           <VaultScreen />
+        </div>
+        <div className={cx('absolute inset-0', !isSftp && 'invisible')}>
+          <SftpScreen isVisible={isSftp} />
         </div>
         <TerminalLayer />
       </main>

@@ -89,13 +89,17 @@ void test('closing a pane of a hidden tab keeps the visible tab', () => {
   assert.equal(w.activeTab, w.tabs[0].id);
 });
 
-void test('tabStep goes round through the vault', () => {
+void test('tabStep goes round: vault, SFTP, servers', () => {
   const w = empty();
   openTab(w, 'h1');
   tabStep(w, 1);
   assert.equal(w.activeTab, 'vault');
-  tabStep(w, -1);
+  tabStep(w, 1);
+  assert.equal(w.activeTab, 'sftp');
+  tabStep(w, 1);
   assert.equal(w.activeTab, w.tabs[0].id);
+  tabStep(w, -1);
+  assert.equal(w.activeTab, 'sftp');
 });
 
 void test('joinTab puts the shown tab to the right of the previous one, the first tab next to the second', () => {

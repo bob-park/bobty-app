@@ -3,6 +3,12 @@ const PATHS = {
   back: <path d="M15 5l-7 7 7 7" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
+  computer: (
+    <>
+      <rect x="4" y="4" width="16" height="12" rx="2" />
+      <path d="M2 20h20" />
+    </>
+  ),
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" rx="2" />
@@ -10,7 +16,14 @@ const PATHS = {
     </>
   ),
   down: <path d="m6 9 6 6 6-6" />,
+  download: <path d="M12 4v11M7 10l5 5 5-5M4 16v4h16v-4" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
+  eye: (
+    <>
+      <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
   file: <path d="M6 3h8l4 4v14H6zM14 3v4h4" />,
   folder: <path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
   gear: (
@@ -28,6 +41,7 @@ const PATHS = {
       <rect x="14" y="14" width="6" height="6" rx="1" />
     </>
   ),
+  home: <path d="m3 11 9-8 9 8M5 9.500V20h5v-6h4v6h5V9.500" />,
   import: <path d="M12 4v12M7 11l5 5 5-5M5 20h14" />,
   key: (
     <>
@@ -78,6 +92,8 @@ const PATHS = {
     </>
   ),
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />,
+  up: <path d="M12 20V5M6 11l6-6 6 6" />,
+  upload: <path d="M12 15V4M7 9l5-5 5 5M4 16v4h16v-4" />,
 };
 
 export type IconName = keyof typeof PATHS;

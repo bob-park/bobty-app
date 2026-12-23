@@ -20,7 +20,7 @@ export interface Tab {
 
 /** Open tabs and panes. The functions below change it in place, so they also work on an immer draft. */
 export interface Workspace {
-  activeTab: 'vault' | (string & {});
+  activeTab: 'vault' | 'sftp' | (string & {});
   tabs: Tab[];
   panes: Record<string, Pane>;
 }
@@ -149,5 +149,5 @@ export function focusStep(w: Workspace, by: 1 | -1) {
 }
 
 export function tabStep(w: Workspace, by: 1 | -1) {
-  w.activeTab = step(['vault', ...w.tabs.map((t) => t.id)], w.activeTab, by);
+  w.activeTab = step(['vault', 'sftp', ...w.tabs.map((t) => t.id)], w.activeTab, by);
 }

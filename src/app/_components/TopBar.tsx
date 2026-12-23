@@ -61,7 +61,7 @@ function TabButton({ tab }: { tab: Tab }) {
   );
 }
 
-/** Title bar of the main window: Vault, one tab per connection, and the split buttons. */
+/** Title bar of the main window: Vault, SFTP, one tab per connection, and the split buttons. */
 export default function TopBar({ onSearch }: { onSearch: () => void }) {
   // store
   const activeTab = useStore((s) => s.activeTab);
@@ -97,6 +97,15 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
         >
           <Icon name="server" />
           {t.main.vault}
+        </button>
+        <button
+          type="button"
+          aria-current={activeTab === 'sftp' ? 'page' : undefined}
+          className={cx(TAB, activeTab === 'sftp' ? 'bg-accent-subtle font-semibold' : 'hover:bg-subtle')}
+          onClick={() => showTab('sftp')}
+        >
+          <Icon name="folder" />
+          {t.main.sftp}
         </button>
         {tabs.length > 0 && <span className="bg-base-300 mx-1 h-4.5 w-px flex-none" />}
         <div className="flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto">

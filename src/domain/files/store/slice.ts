@@ -1,0 +1,36 @@
+import type { FilesState } from '@/domain/files/store/files.state';
+import type { BoundState } from '@/shared/store/rootStore';
+
+import type { SlicePattern } from 'zustand';
+
+const createFilesSlice: SlicePattern<FilesState, BoundState> = (set) => ({
+  sftpHostId: undefined,
+  openFolders: {},
+  chooseSftpHost: (hostId) =>
+    set(
+      (state) => {
+        state.sftpHostId = hostId;
+      },
+      false,
+      'files/chooseSftpHost',
+    ),
+  openInSftp: (hostId) =>
+    set(
+      (state) => {
+        state.sftpHostId = hostId;
+        state.activeTab = 'sftp';
+      },
+      false,
+      'files/openInSftp',
+    ),
+  openFolder: (side, path) =>
+    set(
+      (state) => {
+        state.openFolders[side] = path;
+      },
+      false,
+      'files/openFolder',
+    ),
+});
+
+export default createFilesSlice;

@@ -36,6 +36,7 @@ export default function HostList() {
 
   // store
   const openTab = useStore((s) => s.openTab);
+  const openInSftp = useStore((s) => s.openInSftp);
 
   // hooks
   const { t } = useI18n();
@@ -213,6 +214,7 @@ export default function HostList() {
                       connection={connections.find((c) => c.hostId === host.id)}
                       selected={editing !== 'new' && editing?.id === host.id}
                       onConnect={() => openTab(host.id)}
+                      onOpenFiles={() => openInSftp(host.id)}
                       onEdit={() => open(host)}
                       onDelete={() => setDeleting(host)}
                     />

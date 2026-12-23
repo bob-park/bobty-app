@@ -1,3 +1,5 @@
+import type { FilesState } from '@/domain/files/store/files.state';
+import createFilesSlice from '@/domain/files/store/slice';
 import createSshSlice from '@/domain/ssh/store/slice';
 import type { SshState } from '@/domain/ssh/store/ssh.state';
 import createVaultSlice from '@/domain/vault/store/slice';
@@ -14,6 +16,7 @@ export const useStore = create<BoundState>()(
   devtools(
     immer((...a) => ({
       ...createErrorSlice(...a),
+      ...createFilesSlice(...a),
       ...createSshSlice(...a),
       ...createVaultSlice(...a),
     })),
@@ -21,4 +24,4 @@ export const useStore = create<BoundState>()(
   ),
 );
 
-export type BoundState = ErrorState & SshState & VaultState;
+export type BoundState = ErrorState & FilesState & SshState & VaultState;
