@@ -10,7 +10,7 @@ pub fn local_name(raw: &[u8], windows: bool) -> AppResult<String> {
     if is_plain && !(windows && is_refused_by_windows(&name)) {
         Ok(name)
     } else {
-        Err(AppError::InvalidInput("file name".into()))
+        Err(AppError::BadName)
     }
 }
 
@@ -67,7 +67,7 @@ mod tests {
             }
             name.map_err(|e| e.code())
         };
-        let bad = Err("INVALID_INPUT");
+        let bad = Err("BAD_NAME");
         for raw in ["", ".", "..", "a/b", "/etc/passwd", "../../.zshrc", "a\0b"] {
             for windows in [false, true] {
                 assert_eq!(ok(raw.as_bytes(), windows), bad, "{raw:?}");

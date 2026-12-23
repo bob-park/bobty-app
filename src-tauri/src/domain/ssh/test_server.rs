@@ -162,6 +162,11 @@ impl TestServer {
     /// Cuts every connection, like a server that lost power.
     pub fn kill(&self) {
         self.task.abort();
+        self.cut();
+    }
+
+    /// Like `kill`, but the next connection works.
+    pub fn cut(&self) {
         for c in self.connections.lock().unwrap().iter() {
             let _ = c.shutdown(std::net::Shutdown::Both);
         }

@@ -1,8 +1,10 @@
 //! An SFTP server over a temporary folder, for tests. Paths are the real ones on this computer.
 
 use super::connect::connect;
+use super::file_links::{FileLinks, LinkUse};
 use super::remote::Remote;
 use super::remote_path::RemotePath;
+use super::sessions::Sessions;
 use super::test_server::{Options, TestDelegate, TestServer};
 use crate::domain::vault::Credentials;
 use crate::shared::error::AppResult;
@@ -88,6 +90,19 @@ impl TestFiles {
             root,
             _folder: folder,
         })
+    }
+
+    pub fn links(&self, idle: std::time::Duration) -> FileLinks {
+        FileLinks::new(idle, Sessions::new(|_| {}))
+    }
+
+    pub async fn open(&self, links: &FileLinks) -> LinkUse {
+        let password = Credentials::Password(Zeroizing::new("right".into()));
+        let d = TestDelegate::answering(&[]);
+        links
+            .open(&self.server.target(), password, d)
+            .await
+            .unwrap()
     }
 
     pub fn at(&self, name: &str) -> PathBuf {

@@ -47,6 +47,9 @@ pub enum AppError {
     AlreadyExists,
     #[error("no space left")]
     NoSpace,
+    /// The other computer can't have a file of this name.
+    #[error("unusable file name")]
+    BadName,
     #[error("the file changed while it was copied")]
     SourceChanged,
     /// The server refused a file operation without a precise reason.
@@ -80,6 +83,7 @@ impl AppError {
             AppError::PermissionDenied => "PERMISSION_DENIED",
             AppError::AlreadyExists => "ALREADY_EXISTS",
             AppError::NoSpace => "NO_SPACE",
+            AppError::BadName => "BAD_NAME",
             AppError::SourceChanged => "SOURCE_CHANGED",
             AppError::Remote(_) => "REMOTE_FAILED",
             AppError::Disconnected => "DISCONNECTED",

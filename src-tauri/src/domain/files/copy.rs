@@ -27,7 +27,7 @@ impl CancelFlag {
     }
 
     /// Runs `work` unless cancelled meanwhile.
-    async fn guard<T>(&self, work: impl Future<Output = AppResult<T>>) -> AppResult<T> {
+    pub async fn guard<T>(&self, work: impl Future<Output = AppResult<T>>) -> AppResult<T> {
         let mut changes = self.0.subscribe();
         tokio::select! {
             biased;
