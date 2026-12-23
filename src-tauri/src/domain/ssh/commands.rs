@@ -12,11 +12,13 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::oneshot;
 use zeroize::Zeroizing;
 
 /// Payload: `ConnectionInfo[]`.
+/// Something other than the page changed a server.
+pub const HOSTS_CHANGED: &str = "vault://hosts";
 pub const CONNECTIONS: &str = "ssh://connections";
 
 /// Prompts waiting for an answer from the page.
@@ -89,6 +91,17 @@ impl Delegate for PageDelegate {
     fn trust_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<()> {
         let state = self.app.state::<AppState>();
         state.vault(|v| v.trust_host_key(address, port, key))
+    }
+
+    fn found_os(&self, host_id: &str, os: &str) {
+        let state = self.app.state::<AppState>();
+        match state.vault(|v| v.set_host_os(host_id, os)) {
+            Ok(true) => {
+                let _ = self.app.emit(HOSTS_CHANGED, ());
+            }
+            Ok(false) => {}
+            Err(e) => log::warn!("system of a server not saved: {e}"),
+        }
     }
 }
 

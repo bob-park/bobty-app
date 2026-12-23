@@ -19,6 +19,7 @@
 - Step 4: the key appears with its type and public key; the import shows `errors.KEY_PASSPHRASE_WRONG` next to the passphrase field.
 - Step 6: the SFTP tab opens with that server on the right. A dialog names the server; Cancel keeps it.
 - Step 7: the width follows, between 140 and 280 px; width and visibility survive the restart.
+- After the first connection, the server's icon is the logo of its system, everywhere the server is listed.
 - No `role="alert"` except in steps 1 and 4.
 
 ## UX checks

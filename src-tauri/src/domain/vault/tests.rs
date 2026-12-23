@@ -451,3 +451,33 @@ fn importing_a_lost_key_again_repairs_it() {
     // A key that isn't lost is not replaced.
     assert_ne!(v.import_key("copy", pem, None).unwrap().id, key.id);
 }
+
+#[test]
+fn the_system_of_a_host_is_kept_until_its_address_changes() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let host = v.save_host(input()).unwrap();
+    assert_eq!(host.os, None);
+    let updated = || -> i64 {
+        f.conn
+            .query_row("SELECT updated_at FROM vault_hosts", [], |r| r.get(0))
+            .unwrap()
+    };
+    let before = updated();
+    assert!(v.set_host_os(&host.id, "ubuntu").unwrap());
+    assert!(!v.set_host_os(&host.id, "ubuntu").unwrap(), "no news");
+    assert!(!v.set_host_os("gone", "ubuntu").unwrap());
+    assert_eq!(updated(), before, "not the user's edit, so nothing to sync");
+
+    let renamed = HostInput {
+        name: "other".into(),
+        ..edit(&host, SecretInput::Keep)
+    };
+    let os = v.save_host(renamed).unwrap().os;
+    assert_eq!(os.as_deref(), Some("ubuntu"));
+    let moved = HostInput {
+        address: "new.example.com".into(),
+        ..edit(&host, SecretInput::Keep)
+    };
+    assert_eq!(v.save_host(moved).unwrap().os, None);
+}

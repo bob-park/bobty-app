@@ -9,7 +9,7 @@ const MAX_TAG_CHARS: usize = 32;
 
 /// A folder that no longer exists (deleted on another device) reads as none.
 const SELECT: &str = "SELECT h.id, h.name, h.address, h.port, h.username, h.auth_kind,
-        h.password IS NOT NULL, h.key_id, g.id, h.tags, h.created_at
+        h.password IS NOT NULL, h.key_id, g.id, h.tags, h.created_at, h.os
     FROM vault_hosts h LEFT JOIN vault_groups g ON g.id = h.group_id AND g.deleted_at IS NULL
     WHERE h.deleted_at IS NULL";
 
@@ -26,6 +26,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Host> {
         group_id: r.get(8)?,
         tags: serde_json::from_str(&r.get::<_, String>(9)?).unwrap_or_default(),
         created_at: r.get(10)?,
+        os: r.get(11)?,
     })
 }
 
@@ -105,7 +106,8 @@ impl Vault<'_> {
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
              ON CONFLICT (id) DO UPDATE SET name = ?2, address = ?3, port = ?4, username = ?5,
                  auth_kind = ?6, password = CASE WHEN ?13 THEN password ELSE ?7 END, key_id = ?8,
-                 group_id = ?9, tags = ?10, updated_at = ?12",
+                 group_id = ?9, tags = ?10, updated_at = ?12,
+                 os = CASE WHEN address = ?3 AND port = ?4 THEN os END",
             params![
                 id,
                 name,
@@ -146,11 +148,20 @@ impl Vault<'_> {
         })
     }
 
+    /// False when nothing changed.
+    pub fn set_host_os(&self, id: &str, os: &str) -> AppResult<bool> {
+        let changed = self.conn.execute(
+            "UPDATE vault_hosts SET os = ?2 WHERE id = ?1 AND os IS NOT ?2 AND deleted_at IS NULL",
+            [id, os],
+        )?;
+        Ok(changed > 0)
+    }
+
     pub fn delete_host(&self, id: &str) -> AppResult<()> {
         let (id, _, updated) = self.stamp(TABLE, Some(id))?;
         self.conn.execute(
             "UPDATE vault_hosts SET name = '', address = '', username = '', password = NULL,
-                 key_id = NULL, group_id = NULL, tags = '[]', updated_at = ?2, deleted_at = ?2
+                 key_id = NULL, group_id = NULL, tags = '[]', os = NULL, updated_at = ?2, deleted_at = ?2
              WHERE id = ?1",
             params![id, updated],
         )?;

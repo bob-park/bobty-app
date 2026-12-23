@@ -96,6 +96,8 @@ Closing any window **hides** it (`window::hide_on_close`); the app lives in the 
 - Tray Quit, `Cmd+Q` and "Restart to Update" go through `quit::confirm`. With running transfers it shows the main window, emits `app://confirm-quit` and waits for `answer_quit`. After a yes it cancels the transfers and gives them up to 3 s to remove their unfinished files.
 - It can't catch Dock → Quit, a logout, a shutdown or a killed process: those stop transfers without a question. A `.bobty-*.part` may stay on the server then. The target file is whole, except on a server without `posix-rename` in the moment between two renames: then the old file is there as `.bobty-*.old`.
 - `app/notify.rs` sends one system notification for transfers that ended, or ask something, while the main window is hidden or not focused.
+- `app/notify_permission.rs` asks macOS for the notification permission and reads its state (the plugin always says "granted" on a desktop). It needs an app bundle with a real signature outside temporary folders; a dev run shows "unknown".
+- `ssh/os.rs` asks the server for its system in an extra channel after each login. The answer is `vault_hosts.os` (local, never synced), and `vault://hosts` tells the page.
 
 ## Updater
 

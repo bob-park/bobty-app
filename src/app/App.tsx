@@ -12,6 +12,7 @@ import { useConnectionsListener } from '@/domain/ssh/queries/connections';
 import { copyText, readClipboard } from '@/domain/vault/apis/keys';
 import SecretResetBanner from '@/domain/vault/components/SecretResetBanner';
 import VaultScreen from '@/domain/vault/components/VaultScreen';
+import { useHostsListener } from '@/domain/vault/queries/hosts';
 import call from '@/shared/api';
 import ErrorAlert from '@/shared/components/error/ErrorAlert';
 import useSettingsShortcut from '@/shared/hooks/useSettingsShortcut';
@@ -42,6 +43,7 @@ export default function App() {
   // hooks
   useSettingsShortcut();
   useConnectionsListener();
+  useHostsListener();
   useTransfersListener();
 
   /** Leaves the key alone in the vault. */

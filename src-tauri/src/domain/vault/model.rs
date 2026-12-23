@@ -49,6 +49,9 @@ pub struct Host {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_id: Option<String>,
     pub tags: Vec<String>,
+    /// Learned at the last login. This device only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub os: Option<String>,
     pub created_at: i64,
 }
 

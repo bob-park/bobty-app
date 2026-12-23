@@ -11,6 +11,8 @@ export interface Host {
   keyId?: string;
   groupId?: string;
   tags: string[];
+  /** ID of its system, e.g. `ubuntu`. Unknown before the first login. */
+  os?: string;
   createdAt: number;
 }
 

@@ -5,6 +5,7 @@ mod connect;
 mod file_links;
 pub mod key;
 mod model;
+mod os;
 mod remote;
 mod remote_path;
 mod sessions;

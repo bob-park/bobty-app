@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useConnections } from '@/domain/ssh/queries/connections';
+import HostIcon from '@/domain/vault/components/HostIcon';
 import { useGroups } from '@/domain/vault/queries/groups';
 import { useHosts } from '@/domain/vault/queries/hosts';
 import Icon from '@/shared/components/icons/Icon';
@@ -111,7 +112,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
               onPointerMove={() => setSelected(i)}
               onClick={() => handleOpen(host.id)}
             >
-              <Icon name="server" />
+              <HostIcon os={host.os} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 font-semibold">
                   <span className="truncate">{host.name}</span>

@@ -3,6 +3,7 @@
 
 use super::connect::connect;
 use super::model::{Delegate, Output, Reason, SessionEvent, Target};
+use super::os;
 use super::remote::Remote;
 use super::sessions::Sessions;
 use crate::domain::vault::Credentials;
@@ -105,8 +106,10 @@ impl FileLinks {
             credentials = used;
             reason = Some(Reason::Files);
         }
-        let (handle, credentials) = connect(target, &credentials, reason, delegate).await?;
-        let remote = Remote::open(Arc::new(handle)).await?;
+        let (handle, credentials) = connect(target, &credentials, reason, delegate.clone()).await?;
+        let handle = Arc::new(handle);
+        let remote = Remote::open(handle.clone()).await?;
+        os::detect(handle, target, delegate);
         let link = Arc::new(Link {
             remote,
             credentials,
@@ -245,6 +248,24 @@ mod tests {
         }
         assert_eq!(logins(&server), 1);
         assert_eq!(d.asked().len(), 2, "one host key, one password");
+    }
+
+    #[tokio::test]
+    async fn tells_which_system_the_server_runs() {
+        let server = TestServer::start(Options {
+            sftp: Some(SftpOptions::default()),
+            os: Some("Linux\n"),
+            ..Default::default()
+        })
+        .await;
+        let (links, _) = links(50);
+        let d = TestDelegate::answering(&["right"]);
+        let _open = links
+            .open(&server.target(), Credentials::Ask, d.clone())
+            .await
+            .unwrap();
+        until("system", || d.os.lock().unwrap().is_some()).await;
+        assert_eq!(d.os.lock().unwrap().as_ref().unwrap().1, "linux");
     }
 
     #[tokio::test]

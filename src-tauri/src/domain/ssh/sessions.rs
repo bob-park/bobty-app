@@ -2,6 +2,7 @@
 
 use super::connect::{Client, connect};
 use super::model::{ConnectionInfo, Delegate, Output, Reason, SessionEvent, Target};
+use super::os;
 use crate::domain::vault::Credentials;
 use crate::shared::error::{AppError, AppResult};
 use russh::client::{Handle, Msg};
@@ -221,7 +222,7 @@ impl Inner {
             credentials = link.credentials.clone();
         }
 
-        let (handle, credentials) = connect(target, &credentials, reason, delegate).await?;
+        let (handle, credentials) = connect(target, &credentials, reason, delegate.clone()).await?;
         let handle = Arc::new(handle);
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let info = ConnectionInfo {
@@ -240,6 +241,7 @@ impl Inner {
         let channel = timeout(CHANNEL_LIMIT, link.handle.channel_open_session())
             .await
             .map_err(|_| AppError::ConnectTimeout)??;
+        os::detect(link.handle.clone(), target, delegate);
         links.push(Arc::downgrade(&link));
         Ok((link, channel))
     }
@@ -439,6 +441,21 @@ mod tests {
         assert_eq!(server.log.lock().unwrap().logins, 1);
         assert_eq!(d.asked().len(), 2, "one host key, one password");
         assert_eq!(s.connections().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn tells_which_system_the_server_runs() {
+        let server = TestServer::start(Options {
+            os: Some("ID=debian\n"),
+            ..Default::default()
+        })
+        .await;
+        let s = sessions();
+        let d = TestDelegate::answering(&["right"]);
+        connected(&s, &server, d.clone()).await;
+        until("system", || d.os.lock().unwrap().is_some()).await;
+        let expected = (server.target().host_id, "debian".to_owned());
+        assert_eq!(*d.os.lock().unwrap(), Some(expected));
     }
 
     #[tokio::test]

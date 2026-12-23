@@ -9,11 +9,13 @@
 3. Updates tab: toggle `updates.auto` "Automatically check for updates" / "자동으로 업데이트 확인".
 4. Quit from the tray (`quit`), relaunch, open Settings.
 5. Restore the original values.
+6. macOS, in an app bundle signed with its identifier: look at the `settings.notifications` row.
 
 ## Expected
 - Step 2: the UI switches theme and language immediately, in both windows, the settings window title (`settings`), the tray labels (`open`, `settings`, `quit`), and the macOS app-menu item (`settings_menu` "Settings…" / "설정…"), all in `src-tauri/src/app/i18n.rs`.
 - Step 4: every value from steps 2–3 is unchanged after relaunch.
 - Launch-at-login state matches the OS (macOS Login Items / Windows startup) — verify with a screenshot of the OS setting only if the user allows touching it; otherwise `UNVERIFIED`.
+- Step 6: `requestNotifications` before the first question (macOS asks in a notification; leave the answer to the user), `notificationsGranted` once allowed, `openSystemSettings` when turned off. A dev run shows `notificationsUnknown`.
 - No `role="alert"`.
 
 ## UX checks

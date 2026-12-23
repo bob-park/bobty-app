@@ -1,9 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { deleteHost, duplicateHost, getHosts, resetSecrets, saveHost } from '@/domain/vault/apis/hosts';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
 import useVaultMutation from '@/domain/vault/queries/useVaultMutation';
 import type { QueryMutationHandle } from '@/shared/queries';
+
+import { listen } from '@tauri-apps/api/event';
 
 const EMPTY: Host[] = [];
 
@@ -14,6 +18,21 @@ export function useHosts() {
   });
 
   return { hosts: data ?? EMPTY, isLoading };
+}
+
+/** A login tells which system a server runs. Mount once. */
+export function useHostsListener() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const unlisten = listen('vault://hosts', () => {
+      void queryClient.invalidateQueries({ queryKey: ['vault', 'hosts'] });
+    });
+
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, [queryClient]);
 }
 
 export function useHostSave(handle: QueryMutationHandle<Host> = {}) {

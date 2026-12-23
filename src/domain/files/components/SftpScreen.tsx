@@ -7,6 +7,7 @@ import useFinderDrop from '@/domain/files/hooks/useFinderDrop';
 import { useTransferStart } from '@/domain/files/queries/transfers';
 import PaneClosed from '@/domain/ssh/components/PaneClosed';
 import PromptDialog from '@/domain/ssh/components/PromptDialog';
+import HostIcon from '@/domain/vault/components/HostIcon';
 import { useHosts } from '@/domain/vault/queries/hosts';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
@@ -114,7 +115,7 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
           label={host?.name ?? t.files.server}
           title={
             <>
-              <Icon name="server" />
+              <HostIcon os={host?.os} />
               <HostPicker hosts={hosts} value={host?.id} onChange={chooseSftpHost} />
             </>
           }

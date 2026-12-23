@@ -88,6 +88,8 @@ pub trait Delegate: Send + Sync + 'static {
     fn known_host(&self, address: &str, port: u16) -> AppResult<Option<KnownHost>>;
     fn check_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<HostKeyCheck>;
     fn trust_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<()>;
+    /// Some time after a login. `os` is an id like "ubuntu", "linux" or "windows".
+    fn found_os(&self, _host_id: &str, _os: &str) {}
 }
 
 /// Sent to a pane, in order with its output.

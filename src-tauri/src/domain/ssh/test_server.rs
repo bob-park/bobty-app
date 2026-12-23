@@ -42,6 +42,8 @@ pub struct Options {
     #[cfg(unix)]
     pub sftp: Option<super::test_sftp::SftpOptions>,
     pub max_sessions: usize,
+    /// What the server answers to the question about its system.
+    pub os: Option<&'static str>,
 }
 
 impl Default for Options {
@@ -58,6 +60,7 @@ impl Default for Options {
             #[cfg(unix)]
             sftp: None,
             max_sessions: 10,
+            os: None,
         }
     }
 }
@@ -330,6 +333,20 @@ impl Handler for Client {
         session.channel_failure(channel)
     }
 
+    async fn exec_request(
+        &mut self,
+        channel: ChannelId,
+        _: &[u8],
+        session: &mut Session,
+    ) -> Result<(), Self::Error> {
+        let Some(os) = self.options.os else {
+            return session.channel_failure(channel);
+        };
+        session.channel_success(channel)?;
+        session.data(channel, os)?;
+        session.close(channel)
+    }
+
     async fn shell_request(
         &mut self,
         channel: ChannelId,
@@ -403,6 +420,7 @@ pub struct TestDelegate {
     pub answers: Mutex<Vec<Answer>>,
     pub asked: Mutex<Vec<Prompt>>,
     pub trusted: Mutex<Option<String>>,
+    pub os: Mutex<Option<(String, String)>>,
 }
 
 impl TestDelegate {
@@ -439,6 +457,10 @@ impl Delegate for TestDelegate {
             _ => self.answers.lock().unwrap().pop().unwrap_or(Answer::Cancel),
         };
         Box::pin(async { answer })
+    }
+
+    fn found_os(&self, host_id: &str, os: &str) {
+        *self.os.lock().unwrap() = Some((host_id.into(), os.into()));
     }
 
     fn known_host(&self, address: &str, port: u16) -> AppResult<Option<KnownHost>> {

@@ -1,4 +1,5 @@
 import type { Host } from '@/domain/vault/apis/hosts.dto';
+import HostIcon from '@/domain/vault/components/HostIcon';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
@@ -96,7 +97,7 @@ export default function HostItem({
       >
         {connect}
         <span className="text-muted">
-          <Icon name="server" />
+          <HostIcon os={host.os} />
         </span>
         <b className="w-32 flex-none truncate font-semibold" title={host.name}>
           {host.name}
@@ -124,7 +125,7 @@ export default function HostItem({
       {connect}
       <div className="flex items-center gap-2.5">
         <span className="bg-subtle grid size-8.5 flex-none place-items-center rounded-[10px]">
-          <Icon name="server" />
+          <HostIcon os={host.os} />
         </span>
         <div className="min-w-0 flex-1">
           <b className="block truncate font-semibold" title={host.name}>
