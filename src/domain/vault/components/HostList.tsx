@@ -38,7 +38,7 @@ export default function HostList() {
 
   // hooks
   const { t } = useI18n();
-  const { editing, open, close, markDirty, discardDialog } = useEditor<Host>();
+  const { editing, form, open, leave, close, markDirty, discardDialog } = useEditor<Host>();
 
   // queries
   const { hosts, isLoading } = useHosts();
@@ -226,12 +226,13 @@ export default function HostList() {
       </div>
       {editing && (
         <HostEditor
-          key={editing === 'new' ? 'new' : editing.id}
+          key={form}
           host={editing === 'new' ? undefined : editing}
           groups={groups}
           folderId={folder?.id}
           tags={known}
           onDirty={markDirty}
+          onLeave={leave}
           onDelete={() => editing !== 'new' && setDeleting(editing)}
           onSaved={close}
           onClose={close}

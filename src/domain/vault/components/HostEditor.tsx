@@ -21,6 +21,8 @@ interface HostEditorProps {
   folderId?: string;
   tags: string[];
   onDirty: () => void;
+  /** Asks before losing unsaved edits. */
+  onLeave: (go: () => void) => void;
   onDelete: () => void;
   onSaved: (host: Host) => void;
   onClose: () => void;
@@ -33,6 +35,7 @@ export default function HostEditor({
   folderId,
   tags,
   onDirty,
+  onLeave,
   onDelete,
   onSaved,
   onClose,
@@ -113,7 +116,7 @@ export default function HostEditor({
               <IconButton
                 icon="copy"
                 label={t.vault.duplicate}
-                onClick={() => duplicateHost({ id: host.id, name: t.vault.copyName(host.name) })}
+                onClick={() => onLeave(() => duplicateHost({ id: host.id, name: t.vault.copyName(host.name) }))}
               />
             </>
           )}

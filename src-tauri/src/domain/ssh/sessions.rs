@@ -11,11 +11,14 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 use tokio::sync::{Notify, mpsc, oneshot};
+use tokio::time::timeout;
 
 /// Output the page hasn't drawn yet may grow to this. Above it the pane stops reading, which
 /// stops the server from sending to this channel only.
 const HIGH_WATER: usize = 256 * 1024;
 const CHUNK: usize = 32 * 1024;
+/// For opening a channel. russh itself notices a dead connection only after a minute.
+const CHANNEL_LIMIT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
 const PING_EVERY: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
@@ -193,19 +196,23 @@ impl Inner {
         let mut links = slot.lock().await;
         let mut credentials = credentials.clone();
         links.retain(|l| l.strong_count() > 0);
-        for link in links.iter().filter_map(Weak::upgrade) {
+        let mut extra = false;
+        for link in links.iter().filter_map(Weak::upgrade).collect::<Vec<_>>() {
             if link.handle.is_closed() {
                 continue;
             }
-            // Refused means the server's channel limit is reached: try the next connection.
-            if let Ok(channel) = link.handle.channel_open_session().await {
-                return Ok((link, channel));
+            match timeout(CHANNEL_LIMIT, link.handle.channel_open_session()).await {
+                Ok(Ok(channel)) => return Ok((link, channel)),
+                // The server's channel limit is reached: try the next connection.
+                Ok(Err(_)) => extra = true,
+                // Dead, e.g. after sleep. Its panes notice later; new ones don't wait for it.
+                Err(_) => links.retain(|l| l.as_ptr() != Arc::as_ptr(&link)),
             }
             // These worked, and may hold a password the user typed.
             credentials = link.credentials.clone();
         }
 
-        let (handle, credentials) = connect(target, &credentials, delegate).await?;
+        let (handle, credentials) = connect(target, &credentials, extra, delegate).await?;
         let handle = Arc::new(handle);
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let info = ConnectionInfo {
@@ -221,7 +228,9 @@ impl Inner {
             ping,
             inner: Arc::downgrade(self),
         });
-        let channel = link.handle.channel_open_session().await?;
+        let channel = timeout(CHANNEL_LIMIT, link.handle.channel_open_session())
+            .await
+            .map_err(|_| AppError::ConnectTimeout)??;
         links.push(Arc::downgrade(&link));
         Ok((link, channel))
     }
@@ -463,6 +472,99 @@ mod tests {
             assert_eq!(server.log.lock().unwrap().logins, logins);
         }
         assert_eq!(d.asked().len(), 2, "the typed password is reused");
+    }
+
+    /// Opens two panes on a server with room for one per connection.
+    async fn two_connections(
+        options: Options,
+        first: Credentials,
+        d: Arc<TestDelegate>,
+    ) -> TestServer {
+        let server = TestServer::start(Options {
+            max_sessions: 1,
+            ..options
+        })
+        .await;
+        let s = sessions();
+        for _ in 0..2 {
+            let page = Arc::new(Page::default());
+            s.open(
+                server.target(),
+                first.clone(),
+                (80, 24),
+                d.clone(),
+                page.clone(),
+            );
+            until("connected", || page.last() == Some(SessionEvent::Connected)).await;
+        }
+        server
+    }
+
+    #[tokio::test]
+    async fn another_connection_sends_the_key_and_the_typed_password() {
+        let pem = include_str!("fixtures/rsa_pem.pem");
+        let options = Options {
+            client_key: Some(host_key("rsa").public_key().clone()),
+            second: Some(russh::MethodKind::Password),
+            ..Default::default()
+        };
+        let key = Credentials::Key {
+            pem: Zeroizing::new(pem.into()),
+            passphrase: None,
+            password: None,
+        };
+        let d = TestDelegate::answering(&["right"]);
+        let server = two_connections(options, key, d.clone()).await;
+        let once = ["key:rsa-sha2-512", "password:right"];
+        assert_eq!(server.credentials(), [once, once].concat());
+        assert_eq!(d.asked().len(), 2, "host key and password, once");
+    }
+
+    #[tokio::test]
+    async fn another_connection_asks_for_a_new_code_and_says_why() {
+        let options = Options {
+            questions: vec![("Code: ", "123456")],
+            second: Some(russh::MethodKind::KeyboardInteractive),
+            ..Default::default()
+        };
+        let d = TestDelegate::answering(&["123456", "123456"]);
+        let server = two_connections(options, right(), d.clone()).await;
+        let once = ["password:right", "answer:123456"];
+        assert_eq!(server.credentials(), [once, once].concat());
+        let why: Vec<_> = d
+            .asked()
+            .into_iter()
+            .filter_map(|p| match p {
+                Prompt::Questions {
+                    username,
+                    address,
+                    extra,
+                    ..
+                } => Some((format!("{username}@{address}"), extra)),
+                _ => None,
+            })
+            .collect();
+        let who = "deploy@127.0.0.1".to_string();
+        assert_eq!(why, [(who.clone(), false), (who, true)]);
+    }
+
+    #[tokio::test]
+    async fn a_connection_that_stops_answering_is_replaced() {
+        let server = TestServer::start(Options {
+            first_stalls: true,
+            ..Default::default()
+        })
+        .await;
+        let s = sessions();
+        let d = TestDelegate::answering(&[]);
+        connected(&s, &server, d.clone()).await;
+        connected(&s, &server, d.clone()).await;
+        assert_eq!(server.log.lock().unwrap().logins, 2);
+        // The next pane doesn't wait for the dead one again.
+        let start = Instant::now();
+        connected(&s, &server, d).await;
+        assert!(start.elapsed() < CHANNEL_LIMIT);
+        assert_eq!(server.log.lock().unwrap().logins, 2);
     }
 
     #[tokio::test]

@@ -53,14 +53,26 @@ impl Vault<'_> {
         info: KeyInfo,
     ) -> AppResult<Key> {
         let name = required("key name", name)?;
-        let (id, created, updated) = self.stamp(TABLE, None)?;
+        // Fill a key that lost its secret, so the servers that use it work again.
+        let lost: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT id FROM vault_keys WHERE public_key = ?1 AND private_key IS NULL
+                     AND deleted_at IS NULL",
+                [&info.public_key],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let (id, created, updated) = self.stamp(TABLE, lost.as_deref())?;
         let private = self.seal(&private_aad(&id), pem)?;
         let passphrase = passphrase
             .map(|p| self.seal(&passphrase_aad(&id), p))
             .transpose()?;
         self.conn.execute(
             "INSERT INTO vault_keys (id, name, algorithm, public_key, private_key, passphrase,
-                 created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                 created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+             ON CONFLICT (id) DO UPDATE SET name = excluded.name, updated_at = excluded.updated_at,
+                 private_key = excluded.private_key, passphrase = excluded.passphrase",
             params![
                 id,
                 name,
@@ -132,6 +144,7 @@ impl Vault<'_> {
                 .unseal(&private_aad(id), Some(private))?
                 .ok_or(AppError::SecretUnreadable)?,
             passphrase: self.unseal(&passphrase_aad(id), passphrase)?,
+            password: None,
         })
     }
 }

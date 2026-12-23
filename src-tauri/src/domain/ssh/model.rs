@@ -35,6 +35,10 @@ pub enum Prompt {
     },
     /// Asked by the server (keyboard-interactive), e.g. a one-time code.
     Questions {
+        username: String,
+        address: String,
+        /// For one more connection to a server that is already connected.
+        extra: bool,
         name: String,
         instructions: String,
         questions: Vec<Question>,

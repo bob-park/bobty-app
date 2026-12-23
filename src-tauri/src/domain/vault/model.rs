@@ -119,6 +119,8 @@ pub enum Credentials {
     Key {
         pem: Zeroizing<String>,
         passphrase: Option<Zeroizing<String>>,
+        /// For servers that want both. Never saved: only kept from an earlier login.
+        password: Option<Zeroizing<String>>,
     },
     /// Nothing saved: ask when connecting.
     Ask,

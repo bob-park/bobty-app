@@ -8,7 +8,16 @@ export interface Question {
 export type Prompt =
   | { kind: 'hostKey'; address: string; port: number; algorithm: string; fingerprint: string }
   | { kind: 'password'; username: string; address: string; retry: boolean }
-  | { kind: 'questions'; name: string; instructions: string; questions: Question[] };
+  | {
+      kind: 'questions';
+      username: string;
+      address: string;
+      /** For one more connection to a server that is already connected. */
+      extra: boolean;
+      name: string;
+      instructions: string;
+      questions: Question[];
+    };
 
 export type SessionEvent =
   | { type: 'connecting' }

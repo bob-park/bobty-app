@@ -20,7 +20,7 @@ export default function KeyList() {
 
   // hooks
   const { t } = useI18n();
-  const { editing, open, close, markDirty, discardDialog } = useEditor<KeyEditorMode>();
+  const { editing, form, open, close, markDirty, discardDialog } = useEditor<KeyEditorMode>();
 
   // queries
   const { keys, isLoading } = useKeys();
@@ -83,14 +83,7 @@ export default function KeyList() {
           </ul>
         </div>
       </div>
-      {mode && (
-        <KeyEditor
-          key={mode.kind === 'rename' ? mode.key.id : mode.kind}
-          mode={mode}
-          onDirty={markDirty}
-          onClose={close}
-        />
-      )}
+      {mode && <KeyEditor key={form} mode={mode} onDirty={markDirty} onClose={close} />}
       {discardDialog}
       {deleting && (
         <ConfirmDialog

@@ -40,6 +40,8 @@ impl From<russh::Error> for AppError {
 
 /// Asks the user, and remembers that it is doing so.
 struct Asker {
+    target: Target,
+    extra: bool,
     delegate: Arc<dyn Delegate>,
     asking: AtomicBool,
 }
@@ -58,7 +60,6 @@ impl Asker {
 }
 
 pub struct Client {
-    target: Target,
     asker: Arc<Asker>,
 }
 
@@ -71,7 +72,7 @@ impl client::Handler for Client {
             return Err(AppError::UnsupportedServer("host certificate".into()));
         };
         let info = key::info(key)?;
-        let (address, port) = (&self.target.address, self.target.port);
+        let (address, port) = (&self.asker.target.address, self.asker.target.port);
         let delegate = &self.asker.delegate;
         match delegate.check_host_key(address, port, &info.public_key)? {
             HostKeyCheck::Known => {}
@@ -94,18 +95,21 @@ impl client::Handler for Client {
 }
 
 /// Returns the credentials that worked, so another connection needn't ask for a typed password.
+/// `extra`: the user already has a connection to this server, which can't take another pane.
 pub async fn connect(
     target: &Target,
     credentials: &Credentials,
+    extra: bool,
     delegate: Arc<dyn Delegate>,
 ) -> AppResult<(Handle<Client>, Credentials)> {
-    connect_within(CONNECT_LIMIT, target, credentials, delegate).await
+    connect_within(CONNECT_LIMIT, target, credentials, extra, delegate).await
 }
 
 async fn connect_within(
     limit: Duration,
     target: &Target,
     credentials: &Credentials,
+    extra: bool,
     delegate: Arc<dyn Delegate>,
 ) -> AppResult<(Handle<Client>, Credentials)> {
     let stored = delegate.known_host(&target.address, target.port)?;
@@ -115,11 +119,12 @@ async fn connect_within(
     config.keepalive_max = 3;
     config.nodelay = true;
     let asker = Arc::new(Asker {
+        target: target.clone(),
+        extra,
         delegate,
         asking: AtomicBool::new(false),
     });
     let client = Client {
-        target: target.clone(),
         asker: asker.clone(),
     };
     let address = (target.address.as_str(), target.port);
@@ -129,7 +134,7 @@ async fn connect_within(
         client::connect(Arc::new(config), address, client),
     )
     .await?;
-    let used = login(&mut handle, target, credentials, &asker).await?;
+    let used = login(&mut handle, credentials, &asker).await?;
     Ok((handle, used))
 }
 
@@ -171,14 +176,15 @@ fn host_key_order(stored: Option<&str>) -> Vec<Algorithm> {
 
 async fn login(
     handle: &mut Handle<Client>,
-    target: &Target,
     credentials: &Credentials,
     asker: &Asker,
 ) -> AppResult<Credentials> {
-    let user = target.username.as_str();
+    let user = asker.target.username.as_str();
     let mut used = credentials.clone();
     let first = match credentials {
-        Credentials::Key { pem, passphrase } => {
+        Credentials::Key {
+            pem, passphrase, ..
+        } => {
             let key = key::decode(pem, passphrase.as_ref().map(|p| p.as_str()))?;
             let hash = match key.algorithm() {
                 Algorithm::Rsa { .. } => match step(handle.best_supported_rsa_hash()).await? {
@@ -201,7 +207,7 @@ async fn login(
     };
     let AuthResult::Failure {
         remaining_methods: mut methods,
-        ..
+        partial_success: key_accepted,
     } = first
     else {
         return Ok(used);
@@ -209,8 +215,16 @@ async fn login(
 
     let mut saved = match credentials {
         Credentials::Password(p) => Some(p.clone()),
-        _ => None,
+        Credentials::Key { password, .. } => password.clone(),
+        Credentials::Ask => None,
     };
+    // An accepted key stays: the server wants both.
+    let mut remember = |typed: Zeroizing<String>| match &mut used {
+        Credentials::Key { password, .. } if key_accepted => *password = Some(typed),
+        used => *used = Credentials::Password(typed),
+    };
+    // What follows an accepted password is a one-time code, not the password.
+    let mut password_accepted = false;
     let mut failed = 0;
     // Some servers only take the same password through keyboard-interactive.
     let mut try_interactive = true;
@@ -221,7 +235,7 @@ async fn login(
                 None => {
                     let prompt = Prompt::Password {
                         username: user.into(),
-                        address: target.address.clone(),
+                        address: asker.target.address.clone(),
                         retry: failed > 0,
                     };
                     let mut texts = asker.ask(prompt).await?;
@@ -234,10 +248,12 @@ async fn login(
                 partial_success,
             } = result
             else {
-                return Ok(Credentials::Password(password));
+                remember(password);
+                return Ok(used);
             };
             if partial_success {
-                used = Credentials::Password(password);
+                remember(password);
+                password_accepted = true;
                 methods = remaining_methods;
                 continue;
             }
@@ -245,18 +261,18 @@ async fn login(
             if interactive && std::mem::take(&mut try_interactive) {
                 let password = Some(password);
                 if let Interactive::Success(typed) = answer(handle, user, password, asker).await? {
-                    return Ok(typed.map_or(used, Credentials::Password));
+                    typed.into_iter().for_each(remember);
+                    return Ok(used);
                 }
             }
             failed += 1;
         } else if methods.contains(&MethodKind::KeyboardInteractive) {
             match answer(handle, user, saved.take(), asker).await? {
                 Interactive::Success(typed) => {
-                    let first_factor = !matches!(used, Credentials::Key { .. });
-                    return Ok(match typed {
-                        Some(p) if first_factor => Credentials::Password(p),
-                        _ => used,
-                    });
+                    if !key_accepted && !password_accepted {
+                        typed.into_iter().for_each(remember);
+                    }
+                    return Ok(used);
                 }
                 Interactive::Partial(remaining) => methods = remaining,
                 Interactive::Failure => failed += 1,
@@ -312,6 +328,9 @@ async fn answer(
                         echo: p.echo,
                     });
                     let prompt = Prompt::Questions {
+                        username: user.into(),
+                        address: asker.target.address.clone(),
+                        extra: asker.extra,
                         name,
                         instructions,
                         questions: questions.collect(),
@@ -354,6 +373,7 @@ mod tests {
         Credentials::Key {
             pem: Zeroizing::new(pem.into()),
             passphrase: passphrase.map(|p| Zeroizing::new(p.into())),
+            password: None,
         }
     }
 
@@ -362,7 +382,7 @@ mod tests {
     }
 
     async fn code(server: &TestServer, c: Credentials, d: Arc<TestDelegate>) -> &'static str {
-        match connect(&server.target(), &c, d).await {
+        match connect(&server.target(), &c, false, d).await {
             Ok(_) => "OK",
             Err(e) => e.code(),
         }
@@ -435,7 +455,7 @@ mod tests {
         let server = TestServer::start(Options {
             password: None,
             client_key: public(RSA, None),
-            key_then_questions: true,
+            second: Some(MethodKind::KeyboardInteractive),
             questions: vec![("Code: ", "123456")],
             ..Default::default()
         })
@@ -449,7 +469,7 @@ mod tests {
     async fn typed_password_is_returned_for_later_connections() {
         let server = TestServer::start(Options::default()).await;
         let d = TestDelegate::answering(&["right"]);
-        let (_, used) = connect(&server.target(), &Credentials::Ask, d.clone())
+        let (_, used) = connect(&server.target(), &Credentials::Ask, false, d.clone())
             .await
             .unwrap();
         assert!(matches!(used, Credentials::Password(p) if p.as_str() == "right"));
@@ -501,7 +521,7 @@ mod tests {
     async fn unknown_host_key_asks_before_any_credential() {
         let server = TestServer::start(Options::default()).await;
         let d = Arc::new(Refusing(TestDelegate::default()));
-        let r = connect(&server.target(), &password("right"), d.clone()).await;
+        let r = connect(&server.target(), &password("right"), false, d.clone()).await;
         assert_eq!(r.err().unwrap().code(), "CANCELLED");
         assert!(server.credentials().is_empty());
         assert!(d.0.trusted.lock().unwrap().is_none());
@@ -578,11 +598,11 @@ mod tests {
         };
         let d = TestDelegate::answering(&[]);
         let limit = Duration::from_millis(200);
-        let r = connect_within(limit, &target, &Credentials::Ask, d.clone()).await;
+        let r = connect_within(limit, &target, &Credentials::Ask, false, d.clone()).await;
         assert_eq!(r.err().unwrap().code(), "CONNECT_TIMEOUT");
 
         drop(listener);
-        let r = connect(&target, &Credentials::Ask, d).await;
+        let r = connect(&target, &Credentials::Ask, false, d).await;
         assert_eq!(r.err().unwrap().code(), "CONNECT_FAILED");
     }
 
@@ -610,7 +630,7 @@ mod tests {
         let server = TestServer::start(Options::default()).await;
         let d = Arc::new(Slow(TestDelegate::answering(&[])));
         let limit = Duration::from_millis(600);
-        let r = connect_within(limit, &server.target(), &password("right"), d).await;
+        let r = connect_within(limit, &server.target(), &password("right"), false, d).await;
         assert!(r.is_ok(), "{:?}", r.err());
     }
 }

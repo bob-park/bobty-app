@@ -122,6 +122,7 @@ export const en = {
     enterPassword: 'Enter password',
     wrongPassword: "That password didn't work. Try again.",
     serverAsks: 'The server has a question',
+    extraConnection: 'The open connection has no room for another pane, so this pane signs in again.',
     continue: 'Continue',
   },
   settings: {

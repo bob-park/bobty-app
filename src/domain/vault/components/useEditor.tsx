@@ -3,14 +3,15 @@ import { useRef, useState } from 'react';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 
-/** The item open in an `EditorPanel`. Opening another one with unsaved edits asks first. */
+/** The item open in an `EditorPanel`. Leaving unsaved edits for something else asks first. */
 export default function useEditor<T extends object>() {
   // ref
   const dirty = useRef(false);
 
   // state
   const [editing, setEditing] = useState<{ item: T | 'new' }>();
-  const [next, setNext] = useState<{ item: T | 'new' }>();
+  const [form, setForm] = useState(0);
+  const [next, setNext] = useState<{ go: () => void }>();
 
   // hooks
   const { t } = useI18n();
@@ -19,13 +20,18 @@ export default function useEditor<T extends object>() {
   const handleShow = (value?: { item: T | 'new' }) => {
     dirty.current = false;
     setNext(undefined);
+    setForm((n) => n + 1);
     setEditing(value);
   };
-  const handleOpen = (item: T | 'new') => (dirty.current ? setNext({ item }) : handleShow({ item }));
+  const handleLeave = (go: () => void) => (dirty.current ? setNext({ go }) : go());
 
   return {
     editing: editing?.item,
-    open: handleOpen,
+    /** The editor's `key`: a new form each time, even for the same item. */
+    form,
+    open: (item: T | 'new') => handleLeave(() => handleShow({ item })),
+    /** Runs `go` now, or after the user agrees to lose the edits. */
+    leave: handleLeave,
     close: () => handleShow(),
     markDirty: () => {
       dirty.current = true;
@@ -35,7 +41,10 @@ export default function useEditor<T extends object>() {
         title={t.vault.discardTitle}
         confirmLabel={t.vault.discard}
         danger
-        onConfirm={() => handleShow(next)}
+        onConfirm={() => {
+          setNext(undefined);
+          next.go();
+        }}
         onClose={() => setNext(undefined)}
       />
     ),

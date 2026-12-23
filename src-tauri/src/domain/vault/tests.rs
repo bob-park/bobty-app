@@ -305,7 +305,9 @@ fn imported_key_logs_in_with_its_passphrase() {
         })
         .unwrap();
     match v.credentials(&host.id).unwrap().1 {
-        Credentials::Key { pem, passphrase } => {
+        Credentials::Key {
+            pem, passphrase, ..
+        } => {
             assert_eq!(pem.as_str(), ED25519);
             assert_eq!(passphrase.unwrap().as_str(), "secret");
         }
@@ -428,4 +430,24 @@ fn host_key_is_unknown_then_known_then_changed() {
     v.delete_known_host(&known.id).unwrap();
     assert_eq!(check("web.example.com", 22, RSA_PUB), HostKeyCheck::Unknown);
     v.trust_host_key("web.example.com", 22, RSA_PUB).unwrap();
+}
+
+#[test]
+fn importing_a_lost_key_again_repairs_it() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let pem = include_str!("../ssh/fixtures/rsa_pem.pem");
+    let key = v.import_key("work", pem, None).unwrap();
+    v.reset_secrets().unwrap();
+    assert!(!v.keys().unwrap()[0].has_private_key);
+
+    let again = v.import_key("work again", pem, None).unwrap();
+    assert_eq!(again.id, key.id, "servers still point at the key");
+    let keys = v.keys().unwrap();
+    assert_eq!(keys.len(), 1);
+    assert!(keys[0].has_private_key);
+    assert_eq!(keys[0].name, "work again");
+
+    // A key that isn't lost is not replaced.
+    assert_ne!(v.import_key("copy", pem, None).unwrap().id, key.id);
 }

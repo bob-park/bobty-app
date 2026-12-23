@@ -32,8 +32,10 @@ pub struct Options {
     /// Question and right answer, asked one round at a time.
     pub questions: Vec<(&'static str, &'static str)>,
     pub client_key: Option<PublicKey>,
-    /// The key alone is not enough: the questions follow.
-    pub key_then_questions: bool,
+    /// The first method alone is not enough: this one follows.
+    pub second: Option<MethodKind>,
+    /// The first connection answers no more channel requests after its first channel.
+    pub first_stalls: bool,
     pub max_sessions: usize,
 }
 
@@ -45,7 +47,8 @@ impl Default for Options {
             password: Some("right"),
             questions: vec![],
             client_key: None,
-            key_then_questions: false,
+            second: None,
+            first_stalls: false,
             max_sessions: 10,
         }
     }
@@ -75,10 +78,11 @@ impl TestServer {
         if options.client_key.is_some() {
             methods.push(MethodKind::PublicKey);
         }
-        if options.password.is_some() {
+        if options.password.is_some() && options.second != Some(MethodKind::Password) {
             methods.push(MethodKind::Password);
         }
-        if !options.questions.is_empty() && !options.key_then_questions {
+        if !options.questions.is_empty() && options.second != Some(MethodKind::KeyboardInteractive)
+        {
             methods.push(MethodKind::KeyboardInteractive);
         }
         let mut config = server::Config::default();
@@ -187,6 +191,19 @@ impl Client {
         }
     }
 
+    /// The method that just worked is enough, or the second one follows.
+    fn accept(&mut self) -> Auth {
+        let Some(second) = self.options.second.take() else {
+            return Auth::Accept;
+        };
+        self.methods = MethodSet::empty();
+        self.methods.push(second);
+        Auth::Reject {
+            proceed_with_methods: Some(self.methods.clone()),
+            partial_success: true,
+        }
+    }
+
     fn question(&self) -> Auth {
         Auth::Partial {
             name: "".into(),
@@ -201,8 +218,9 @@ impl Handler for Client {
 
     async fn auth_password(&mut self, _: &str, password: &str) -> Result<Auth, Self::Error> {
         self.saw(format!("password:{password}"));
-        Ok(if self.options.password == Some(password) {
-            Auth::Accept
+        let offered = self.methods.contains(&MethodKind::Password);
+        Ok(if offered && self.options.password == Some(password) {
+            self.accept()
         } else {
             self.reject()
         })
@@ -218,15 +236,7 @@ impl Handler for Client {
         if known.map(|k| k.key_data()) != Some(key.public_key.key_data()) {
             return Ok(self.reject());
         }
-        if !self.options.key_then_questions {
-            return Ok(Auth::Accept);
-        }
-        let mut methods = MethodSet::empty();
-        methods.push(MethodKind::KeyboardInteractive);
-        Ok(Auth::Reject {
-            proceed_with_methods: Some(methods),
-            partial_success: true,
-        })
+        Ok(self.accept())
     }
 
     async fn auth_keyboard_interactive<'a>(
@@ -264,6 +274,9 @@ impl Handler for Client {
         reply: server::ChannelOpenHandle,
         _: &mut Session,
     ) -> Result<(), Self::Error> {
+        if self.options.first_stalls && self.sessions > 0 && self.log.lock().unwrap().logins == 1 {
+            std::future::pending::<()>().await;
+        }
         if self.sessions >= self.options.max_sessions {
             // Dropping the reply refuses the channel.
             return Ok(());
