@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { paneIds } from './splitTree.ts';
 import type { Workspace } from './workspace.ts';
-import { closePane, detachPane, focusStep, moveTab, openTab, splitPane, tabStep } from './workspace.ts';
+import { closePane, detachPane, focusStep, joinTab, moveTab, openTab, splitPane, tabStep } from './workspace.ts';
 
 const empty = (): Workspace => ({ activeTab: 'vault', tabs: [], panes: {} });
 
@@ -96,4 +96,30 @@ void test('tabStep goes round through the vault', () => {
   assert.equal(w.activeTab, 'vault');
   tabStep(w, -1);
   assert.equal(w.activeTab, w.tabs[0].id);
+});
+
+void test('joinTab puts the shown tab to the right of the previous one, the first tab next to the second', () => {
+  const w = empty();
+  openTab(w, 'h1');
+  const before = structuredClone(w);
+  joinTab(w);
+  assert.deepEqual(w, before, 'nothing to join');
+
+  openTab(w, 'h2');
+  const [a, b] = w.tabs.map((t) => t.activePaneId);
+  joinTab(w);
+  assert.equal(w.tabs.length, 1);
+  assert.deepEqual(paneIds(w.tabs[0].layout), [a, b]);
+  assert.equal(w.tabs[0].activePaneId, b);
+
+  detachPane(w, b);
+  w.activeTab = w.tabs[0].id;
+  joinTab(w);
+  assert.deepEqual(paneIds(w.tabs[0].layout), [b, a]);
+  assert.equal(w.activeTab, w.tabs[0].id);
+
+  w.activeTab = 'vault';
+  const inVault = structuredClone(w);
+  joinTab(w);
+  assert.deepEqual(w, inVault);
 });

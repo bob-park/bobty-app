@@ -110,6 +110,16 @@ export function moveTab(w: Workspace, tabId: string, paneId: string, edge: Edge)
   w.activeTab = target.id;
 }
 
+/** Moves the shown tab to the right of the previous tab, or the first tab next to the second. */
+export function joinTab(w: Workspace) {
+  const index = w.tabs.findIndex((t) => t.id === w.activeTab);
+  const target = index > 0 ? w.tabs[index - 1] : w.tabs[1];
+
+  if (index >= 0 && target) {
+    moveTab(w, w.activeTab, target.activePaneId, 'right');
+  }
+}
+
 /** Turns a pane of a split into its own tab. */
 export function detachPane(w: Workspace, paneId: string) {
   const tab = tabOf(w, paneId);

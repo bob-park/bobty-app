@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import PaneClosed from '@/domain/ssh/components/PaneClosed';
 import PromptDialog from '@/domain/ssh/components/PromptDialog';
+import StatusDot from '@/domain/ssh/components/StatusDot';
 import { terminals } from '@/domain/ssh/hooks/terminals';
 import usePaneDrag from '@/domain/ssh/hooks/usePaneDrag';
 import useTerminal from '@/domain/ssh/hooks/useTerminal';
@@ -79,12 +80,7 @@ export default function TerminalPane({ paneId, name, rect, isVisible, isActive, 
             className="border-divider flex h-8.5 flex-none cursor-grab items-center gap-2 border-b pr-1 pl-3.5 text-xs"
             onPointerDown={handlePointerDown}
           >
-            <span
-              className={cx(
-                'size-1.75 flex-none rounded-full',
-                pane.status === 'connected' ? 'bg-success' : 'bg-muted',
-              )}
-            />
+            <StatusDot status={pane.status} />
             <span className="min-w-0 flex-1 truncate">{name}</span>
             <IconButton
               data-no-drag

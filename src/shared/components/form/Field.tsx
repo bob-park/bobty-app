@@ -26,3 +26,7 @@ export default function Field({ id, label, hint, error, className, children }: F
 
 export const CONTROL =
   'border-base-300 bg-card text-base-content placeholder:text-muted w-full rounded-xl border px-3 aria-invalid:border-error';
+
+/** For a box around a borderless input: shows the usual focus ring on the box. */
+export const FOCUS_RING =
+  'has-[input:focus-visible]:outline-primary has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-3';

@@ -65,13 +65,13 @@ export default function PromptDialog({ promptId, prompt, autoFocus, onAnswered }
           <>
             <p className="text-muted">{t.terminal.newHostBody}</p>
             <dl className="bg-subtle grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl p-3 text-xs">
-              <dt className="text-muted">{t.vault.address}</dt>
+              <dt>{t.vault.address}</dt>
               <dd className="font-mono break-all select-text">
                 {prompt.address}:{prompt.port}
               </dd>
-              <dt className="text-muted">{t.terminal.keyType}</dt>
+              <dt>{t.terminal.keyType}</dt>
               <dd className="font-mono">{prompt.algorithm}</dd>
-              <dt className="text-muted">{t.terminal.fingerprint}</dt>
+              <dt>{t.terminal.fingerprint}</dt>
               <dd className="font-mono break-all select-text">{prompt.fingerprint}</dd>
             </dl>
           </>

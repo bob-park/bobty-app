@@ -9,6 +9,7 @@ import useEditor from '@/domain/vault/components/useEditor';
 import { useGroupDelete, useGroupSave, useGroups } from '@/domain/vault/queries/groups';
 import { useHostDelete, useHosts } from '@/domain/vault/queries/hosts';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
+import { FOCUS_RING } from '@/shared/components/form/Field';
 import TextField from '@/shared/components/form/TextField';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
@@ -82,7 +83,12 @@ export default function HostList() {
     <>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-none flex-wrap items-center gap-2 px-3 pt-1 pb-2">
-          <label className="border-base-300 bg-card text-muted flex h-8 max-w-75 min-w-45 flex-1 items-center gap-2 rounded-xl border px-3">
+          <label
+            className={cx(
+              'border-base-300 bg-card text-muted flex h-8 max-w-75 min-w-45 flex-1 items-center gap-2 rounded-xl border px-3',
+              FOCUS_RING,
+            )}
+          >
             <Icon name="search" />
             <input
               type="search"

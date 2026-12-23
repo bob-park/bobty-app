@@ -1,3 +1,4 @@
+import StatusDot from '@/domain/ssh/components/StatusDot';
 import usePaneDrag from '@/domain/ssh/hooks/usePaneDrag';
 import { useHosts } from '@/domain/vault/queries/hosts';
 import call from '@/shared/api';
@@ -44,9 +45,7 @@ function TabButton({ tab }: { tab: Tab }) {
         title={name}
         onClick={() => showTab(tab.id)}
       >
-        <span
-          className={cx('size-1.75 flex-none rounded-full', pane.status === 'connected' ? 'bg-success' : 'bg-muted')}
-        />
+        <StatusDot status={pane.status} />
         <span className="truncate">{name}</span>
       </button>
       <button

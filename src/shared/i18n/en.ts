@@ -110,6 +110,7 @@ export const en = {
     connecting: (name: string) => `Connecting to ${name}…`,
     closePane: (name: string) => `Close the ${name} pane`,
     divider: 'Resize panes',
+    status: { connecting: 'Connecting', connected: 'Connected', closed: 'Disconnected' },
     ended: 'The session has ended.',
     reconnect: 'Reconnect',
     hostKeyChanged:
@@ -160,6 +161,8 @@ export const en = {
       splitDown: 'Split down',
       nextPane: 'Next pane',
       prevPane: 'Previous pane',
+      detachPane: 'Move pane to a new tab',
+      joinTab: 'Move tab next to the neighboring tab',
       closePane: 'Close pane',
     },
   },

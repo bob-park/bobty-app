@@ -10,6 +10,8 @@ export const ACTIONS = [
   'splitDown',
   'nextPane',
   'prevPane',
+  'detachPane',
+  'joinTab',
   'closePane',
 ] as const;
 
@@ -35,6 +37,8 @@ const DEFAULTS: Record<Platform, Record<ActionId, Combo>> = {
     splitDown: 'Shift+Meta+KeyD',
     nextPane: 'Meta+BracketRight',
     prevPane: 'Meta+BracketLeft',
+    detachPane: 'Shift+Meta+KeyO',
+    joinTab: 'Shift+Meta+KeyJ',
     closePane: 'Meta+KeyW',
   },
   windows: {
@@ -49,6 +53,8 @@ const DEFAULTS: Record<Platform, Record<ActionId, Combo>> = {
     splitDown: 'Ctrl+Shift+KeyE',
     nextPane: 'Alt+Shift+BracketRight',
     prevPane: 'Alt+Shift+BracketLeft',
+    detachPane: 'Ctrl+Shift+KeyO',
+    joinTab: 'Ctrl+Shift+KeyJ',
     closePane: 'Ctrl+Shift+KeyW',
   },
 };

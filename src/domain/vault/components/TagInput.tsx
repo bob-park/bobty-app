@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 
-import Field, { CONTROL } from '@/shared/components/form/Field';
+import Field, { CONTROL, FOCUS_RING } from '@/shared/components/form/Field';
 import Icon from '@/shared/components/icons/Icon';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 
@@ -55,7 +55,7 @@ export default function TagInput({ value, suggestions, onChange }: TagInputProps
 
   return (
     <Field id={id} label={t.vault.tags} hint={t.vault.tagsHint}>
-      <div className={cx(CONTROL, 'flex min-h-8 flex-wrap items-center gap-1 py-1 pr-2 pl-1.5')}>
+      <div className={cx(CONTROL, FOCUS_RING, 'flex min-h-8 flex-wrap items-center gap-1 py-1 pr-2 pl-1.5')}>
         {value.map((tag) => (
           <span
             key={tag}

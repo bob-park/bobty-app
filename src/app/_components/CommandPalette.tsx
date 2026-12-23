@@ -123,12 +123,14 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                     />
                   )}
                 </span>
-                <span className="text-muted block truncate text-xs">
+                <span className={cx('block truncate text-xs', i !== selected && 'text-muted')}>
                   {host.username}@{host.address}
                 </span>
               </span>
               {folder && (
-                <span className="text-muted flex max-w-40 min-w-0 items-center gap-1.5 text-xs">
+                <span
+                  className={cx('flex max-w-40 min-w-0 items-center gap-1.5 text-xs', i !== selected && 'text-muted')}
+                >
                   <Icon name="folder" />
                   <span className="truncate">{folder}</span>
                 </span>

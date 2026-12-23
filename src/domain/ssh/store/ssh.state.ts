@@ -26,6 +26,7 @@ export interface SshState extends Workspace {
   updatePane: (paneId: string, change: Partial<Pick<Pane, 'sessionId' | 'status' | 'code'>>) => void;
   moveTab: (tabId: string, paneId: string, edge: Edge) => void;
   detachPane: (paneId: string) => void;
+  joinTab: () => void;
   focusStep: (by: 1 | -1) => void;
   tabStep: (by: 1 | -1) => void;
   setSplitRatio: (splitId: string, ratio: number) => void;

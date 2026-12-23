@@ -110,6 +110,7 @@ export const ko: Dict = {
     connecting: (name) => `${name} 접속 중…`,
     closePane: (name) => `${name} 칸 닫기`,
     divider: '칸 크기 조절',
+    status: { connecting: '접속 중', connected: '연결됨', closed: '연결 끊김' },
     ended: '세션이 끝났어요.',
     reconnect: '다시 연결',
     hostKeyChanged:
@@ -160,6 +161,8 @@ export const ko: Dict = {
       splitDown: '아래로 분할',
       nextPane: '다음 칸',
       prevPane: '이전 칸',
+      detachPane: '칸을 새 탭으로 옮기기',
+      joinTab: '탭을 옆 탭의 칸으로 옮기기',
       closePane: '칸 닫기',
     },
   },

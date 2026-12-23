@@ -26,6 +26,8 @@ void test('defaults follow the design doc', () => {
     splitDown: 'Shift+Meta+KeyD',
     nextPane: 'Meta+BracketRight',
     prevPane: 'Meta+BracketLeft',
+    detachPane: 'Shift+Meta+KeyO',
+    joinTab: 'Shift+Meta+KeyJ',
     closePane: 'Meta+KeyW',
   });
   assert.deepEqual(resolveShortcuts('windows', {}), {
@@ -40,6 +42,8 @@ void test('defaults follow the design doc', () => {
     splitDown: 'Ctrl+Shift+KeyE',
     nextPane: 'Alt+Shift+BracketRight',
     prevPane: 'Alt+Shift+BracketLeft',
+    detachPane: 'Ctrl+Shift+KeyO',
+    joinTab: 'Ctrl+Shift+KeyJ',
     closePane: 'Ctrl+Shift+KeyW',
   });
 });

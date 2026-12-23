@@ -5,7 +5,7 @@
 
 ## Steps
 1. `cmd+k` / `ctrl+shift+k`: type `test`, `return`.
-2. Try each default from the design spec: split, next and previous pane and tab, clear, new tab, close pane.
+2. Try each default from the design spec: split, next and previous pane and tab, pane to a new tab, tab next to its neighbor, clear, new tab, close pane.
 3. Settings → Shortcuts: record `cmd+t` / `ctrl+shift+t` for `shortcuts.actions.clear`, then cancel. Record `cmd+l` / `ctrl+shift+p` instead.
 4. Use the new key in the open main window.
 5. Record `ctrl+d` for copy, then `shortcuts.resetAll`.

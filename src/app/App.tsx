@@ -32,7 +32,7 @@ export default function App() {
   const isVault = useStore((s) => s.activeTab === 'vault');
   const isUnreadable = useStore((s) => s.error?.code === 'SECRET_UNREADABLE');
 
-  const { openTab, splitPane, closePane, focusStep, tabStep } = useStore.getState();
+  const { openTab, splitPane, closePane, detachPane, joinTab, focusStep, tabStep } = useStore.getState();
 
   // hooks
   useSettingsShortcut();
@@ -73,6 +73,8 @@ export default function App() {
     splitDown: inPane(({ id }) => splitPane(id, 'bottom')),
     nextPane: inPane(() => focusStep(1)),
     prevPane: inPane(() => focusStep(-1)),
+    detachPane: inPane(({ id }) => detachPane(id)),
+    joinTab: inPane(() => joinTab()),
     closePane: () => {
       const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
       const pane = activePane();

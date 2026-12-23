@@ -51,6 +51,7 @@ const createSshSlice: SlicePattern<SshState, BoundState> = (set) => {
       }),
     moveTab: (tabId, paneId, edge) => change('moveTab', (w) => workspace.moveTab(w, tabId, paneId, edge)),
     detachPane: (paneId) => change('detachPane', (w) => workspace.detachPane(w, paneId)),
+    joinTab: () => change('joinTab', (w) => workspace.joinTab(w)),
     focusStep: (by) => change('focusStep', (w) => workspace.focusStep(w, by)),
     tabStep: (by) => change('tabStep', (w) => workspace.tabStep(w, by)),
     setSplitRatio: (splitId, ratio) =>

@@ -130,6 +130,7 @@ SSH 연결을 무엇으로 처리할지 세 가지를 비교했다.
 | 다음 / 이전 탭 | `⇧⌘]` / `⇧⌘[` | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 | 오른쪽 / 아래 분할 | `⌘D` / `⇧⌘D` | `Ctrl+Shift+D` / `Ctrl+Shift+E` |
 | 다음 / 이전 칸 | `⌘]` / `⌘[` | `Alt+Shift+]` / `Alt+Shift+[` |
+| 칸을 새 탭으로 옮기기 / 탭을 옆 탭의 칸으로 옮기기 | `⇧⌘O` / `⇧⌘J` | `Ctrl+Shift+O` / `Ctrl+Shift+J` |
 | 칸 닫기 | `⌘W` | `Ctrl+Shift+W` |
 | 사이드바 열기·닫기 | `⌘B` | `Ctrl+Shift+B` |
 
