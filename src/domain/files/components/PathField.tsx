@@ -58,7 +58,7 @@ export default function PathField({ hostId, folder, onOpen }: PathFieldProps) {
         autoCapitalize="off"
         spellCheck={false}
         className={cx(
-          'hover:bg-subtle focus:bg-subtle focus:text-base-content placeholder:text-muted h-7.5 w-full truncate rounded-xl px-1.5 font-mono text-xs transition-colors duration-175',
+          'hover:bg-subtle hover:text-base-content focus:bg-subtle focus:text-base-content placeholder:text-muted h-7.5 w-full truncate rounded-xl px-1.5 font-mono text-xs transition-colors duration-175',
           draft === undefined && 'text-muted',
         )}
         onMouseDown={(e) => {

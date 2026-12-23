@@ -93,7 +93,8 @@ export default function HostItem({
       <li
         data-hover
         className={cx(
-          'border-divider hover:bg-subtle relative flex items-center gap-3 border-b px-3 py-1.5 last:border-b-0',
+          // Muted text is too faint on the hover color of the dark theme.
+          'border-divider hover:bg-subtle relative flex items-center gap-3 border-b px-3 py-1.5 last:border-b-0 hover:[--vee-muted:var(--color-base-content)]',
           ring,
         )}
       >
