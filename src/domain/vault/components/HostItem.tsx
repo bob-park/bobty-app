@@ -132,7 +132,7 @@ export default function HostItem({
         <Latency connection={connection} />
       </div>
       <div className="absolute bottom-2 left-2">{actions}</div>
-      <span className="bg-base-200 pointer-events-none absolute right-0 bottom-0 max-w-[62%] truncate rounded-tl-[10px] px-3 py-2 font-mono text-[11px]">
+      <span className="bg-base-200 pointer-events-none absolute right-0 bottom-0 w-[62%] truncate rounded-tl-[10px] px-3 py-2 text-center font-mono text-[11px]">
         <span className="text-success">{host.username}</span>@{host.address}
       </span>
     </li>
