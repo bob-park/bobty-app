@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 /// What to do with a stored secret when saving. The webview never receives the current value.
 #[derive(Deserialize)]
@@ -70,4 +71,53 @@ pub struct HostInput {
 pub struct Group {
     pub id: String,
     pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Key {
+    pub id: String,
+    pub name: String,
+    pub algorithm: String,
+    pub public_key: String,
+    pub fingerprint: String,
+    /// False after `reset_secrets`: the key has to be imported again.
+    pub has_private_key: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Snippet {
+    pub id: String,
+    pub name: String,
+    pub command: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KnownHost {
+    pub id: String,
+    pub address: String,
+    pub port: u16,
+    pub algorithm: String,
+    pub public_key: String,
+    pub fingerprint: String,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum HostKeyCheck {
+    Known,
+    Unknown,
+    Changed { expected_fingerprint: String },
+}
+
+/// What a host logs in with. Has no `Debug`, so it can't end up in a log.
+#[derive(Clone)]
+pub enum Credentials {
+    Password(Zeroizing<String>),
+    Key {
+        pem: Zeroizing<String>,
+        passphrase: Option<Zeroizing<String>>,
+    },
+    /// Nothing saved: ask when connecting.
+    Ask,
 }

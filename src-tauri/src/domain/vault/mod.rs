@@ -4,9 +4,15 @@
 pub mod commands;
 mod groups;
 mod hosts;
+mod keys;
+mod known_hosts;
 mod model;
+mod snippets;
 
-pub use model::{AuthKind, Group, Host, HostInput, SecretInput};
+pub use model::{
+    AuthKind, Credentials, Group, Host, HostInput, HostKeyCheck, Key, KnownHost, SecretInput,
+    Snippet,
+};
 
 use crate::shared::crypto::{self, SecretKey};
 use crate::shared::error::{AppError, AppResult};

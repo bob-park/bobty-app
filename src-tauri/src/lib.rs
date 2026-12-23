@@ -23,6 +23,8 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .manage(app::updater::UpdateState::default())
         .setup(|app| {
             // ponytail: a DB open failure aborts setup; add an error dialog (tauri-plugin-dialog,
@@ -65,6 +67,18 @@ pub fn run() {
             vault::commands::save_group,
             vault::commands::delete_group,
             vault::commands::reset_secrets,
+            vault::commands::get_keys,
+            vault::commands::import_key,
+            vault::commands::pick_key_file,
+            vault::commands::import_key_file,
+            vault::commands::generate_key,
+            vault::commands::rename_key,
+            vault::commands::delete_key,
+            vault::commands::get_snippets,
+            vault::commands::save_snippet,
+            vault::commands::delete_snippet,
+            vault::commands::get_known_hosts,
+            vault::commands::delete_known_host,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

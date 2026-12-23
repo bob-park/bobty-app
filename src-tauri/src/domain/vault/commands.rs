@@ -1,10 +1,15 @@
 //! Thin Tauri adapters over the vault API. Commands that may open the keychain are `async`, so an
 //! OS prompt never blocks the main thread.
 
-use super::{Group, Host, HostInput};
+use super::{Group, Host, HostInput, Key, KnownHost, Snippet};
 use crate::app::state::AppState;
-use crate::shared::error::AppResult;
-use tauri::State;
+use crate::shared::error::{AppError, AppResult};
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
+use zeroize::Zeroizing;
+
+/// Far above any real key file.
+const MAX_KEY_FILE: u64 = 64 * 1024;
 
 #[tauri::command]
 pub fn get_hosts(state: State<AppState>) -> AppResult<Vec<Host>> {
@@ -44,4 +49,91 @@ pub fn delete_group(state: State<AppState>, id: String) -> AppResult<()> {
 #[tauri::command(async)]
 pub fn reset_secrets(state: State<AppState>) -> AppResult<()> {
     state.vault(|v| v.reset_secrets())
+}
+
+#[tauri::command]
+pub fn get_keys(state: State<AppState>) -> AppResult<Vec<Key>> {
+    state.vault(|v| v.keys())
+}
+
+#[tauri::command(async)]
+pub fn import_key(
+    state: State<AppState>,
+    name: String,
+    pem: String,
+    passphrase: Option<String>,
+) -> AppResult<Key> {
+    let pem = Zeroizing::new(pem);
+    state.vault(|v| v.import_key(&name, &pem, passphrase.as_deref()))
+}
+
+/// Picks and reads the file in Rust, so its content never reaches the webview. `None` = cancelled.
+/// Returns the path too, so a retry with a passphrase doesn't open the dialog again.
+#[tauri::command(async)]
+pub fn pick_key_file(app: AppHandle) -> Option<String> {
+    let mut dialog = app.dialog().file();
+    if let Ok(home) = app.path().home_dir() {
+        dialog = dialog.set_directory(home.join(".ssh"));
+    }
+    Some(dialog.blocking_pick_file()?.to_string())
+}
+
+#[tauri::command(async)]
+pub fn import_key_file(
+    state: State<AppState>,
+    name: String,
+    path: String,
+    passphrase: Option<String>,
+) -> AppResult<Key> {
+    if std::fs::metadata(&path)?.len() > MAX_KEY_FILE {
+        return Err(AppError::KeyInvalid);
+    }
+    let pem = String::from_utf8(std::fs::read(&path)?).map_err(|_| AppError::KeyInvalid)?;
+    let pem = Zeroizing::new(pem);
+    state.vault(|v| v.import_key(&name, &pem, passphrase.as_deref()))
+}
+
+#[tauri::command(async)]
+pub fn generate_key(state: State<AppState>, name: String) -> AppResult<Key> {
+    state.vault(|v| v.generate_key(&name))
+}
+
+#[tauri::command]
+pub fn rename_key(state: State<AppState>, id: String, name: String) -> AppResult<()> {
+    state.vault(|v| v.rename_key(&id, &name))
+}
+
+#[tauri::command]
+pub fn delete_key(state: State<AppState>, id: String) -> AppResult<()> {
+    state.vault(|v| v.delete_key(&id))
+}
+
+#[tauri::command]
+pub fn get_snippets(state: State<AppState>) -> AppResult<Vec<Snippet>> {
+    state.vault(|v| v.snippets())
+}
+
+#[tauri::command]
+pub fn save_snippet(
+    state: State<AppState>,
+    id: Option<String>,
+    name: String,
+    command: String,
+) -> AppResult<Snippet> {
+    state.vault(|v| v.save_snippet(id.as_deref(), &name, &command))
+}
+
+#[tauri::command]
+pub fn delete_snippet(state: State<AppState>, id: String) -> AppResult<()> {
+    state.vault(|v| v.delete_snippet(&id))
+}
+
+#[tauri::command]
+pub fn get_known_hosts(state: State<AppState>) -> AppResult<Vec<KnownHost>> {
+    state.vault(|v| v.known_hosts())
+}
+
+#[tauri::command]
+pub fn delete_known_host(state: State<AppState>, id: String) -> AppResult<()> {
+    state.vault(|v| v.delete_known_host(&id))
 }

@@ -19,6 +19,15 @@ pub enum AppError {
     /// A stored secret can't be decrypted, e.g. the local key is gone.
     #[error("a stored secret can't be read")]
     SecretUnreadable,
+    #[error("not a private key this app can read")]
+    KeyInvalid,
+    #[error("the key needs a passphrase")]
+    KeyPassphraseRequired,
+    #[error("wrong passphrase for the key")]
+    KeyPassphraseWrong,
+    /// The server's key differs from the trusted one: possibly someone in the middle.
+    #[error("the host key of {0} changed")]
+    HostKeyChanged(String),
 }
 
 impl AppError {
@@ -30,6 +39,10 @@ impl AppError {
             AppError::SchemaTooNew { .. } => "SCHEMA_TOO_NEW",
             AppError::Keychain(_) => "KEYCHAIN",
             AppError::SecretUnreadable => "SECRET_UNREADABLE",
+            AppError::KeyInvalid => "KEY_INVALID",
+            AppError::KeyPassphraseRequired => "KEY_PASSPHRASE_REQUIRED",
+            AppError::KeyPassphraseWrong => "KEY_PASSPHRASE_WRONG",
+            AppError::HostKeyChanged(_) => "HOST_KEY_CHANGED",
         }
     }
 }

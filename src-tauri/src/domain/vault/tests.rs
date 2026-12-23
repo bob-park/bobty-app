@@ -284,3 +284,148 @@ fn hosts_without_secrets_never_touch_the_keychain() {
     f.vault().save_host(input()).unwrap();
     assert_eq!(f.vault().hosts().unwrap().len(), 1);
 }
+
+const ED25519: &str = include_str!("../ssh/fixtures/ed25519_encrypted.pem");
+const ECDSA: &str = include_str!("../ssh/fixtures/ecdsa.pem");
+const ECDSA_PUB: &str = include_str!("../ssh/fixtures/ecdsa.pem.pub");
+const RSA_PUB: &str = include_str!("../ssh/fixtures/rsa_pem.pem.pub");
+
+#[test]
+fn imported_key_logs_in_with_its_passphrase() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let key = v.import_key("deploy", ED25519, Some("secret")).unwrap();
+    assert_eq!(v.keys().unwrap(), vec![key.clone()]);
+    assert!(!serde_json::to_string(&key).unwrap().contains("PRIVATE"));
+    let host = v
+        .save_host(HostInput {
+            auth_kind: AuthKind::Key,
+            key_id: Some(key.id.clone()),
+            ..input()
+        })
+        .unwrap();
+    match v.credentials(&host.id).unwrap().1 {
+        Credentials::Key { pem, passphrase } => {
+            assert_eq!(pem.as_str(), ED25519);
+            assert_eq!(passphrase.unwrap().as_str(), "secret");
+        }
+        _ => panic!("expected a key"),
+    }
+    v.rename_key(&key.id, "deploy-2").unwrap();
+    assert_eq!(v.keys().unwrap()[0].name, "deploy-2");
+}
+
+#[test]
+fn failed_import_saves_nothing() {
+    let f = Fixture::new();
+    let v = f.vault();
+    assert!(matches!(
+        v.import_key("k", ED25519, None),
+        Err(AppError::KeyPassphraseRequired)
+    ));
+    assert!(matches!(
+        v.import_key("k", "nope", None),
+        Err(AppError::KeyInvalid)
+    ));
+    invalid(v.import_key(" ", ECDSA, None));
+    assert!(v.keys().unwrap().is_empty());
+}
+
+#[test]
+fn a_passphrase_is_not_stored_for_an_open_key() {
+    let f = Fixture::new();
+    f.vault().import_key("k", ECDSA, Some("typo")).unwrap();
+    let stored: Option<Vec<u8>> = f
+        .conn
+        .query_row("SELECT passphrase FROM vault_keys", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(stored, None);
+}
+
+#[test]
+fn credentials_for_a_deleted_key_ask() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let key = v.generate_key("k").unwrap();
+    let host = v
+        .save_host(HostInput {
+            auth_kind: AuthKind::Key,
+            key_id: Some(key.id.clone()),
+            ..input()
+        })
+        .unwrap();
+    assert!(matches!(
+        v.credentials(&host.id).unwrap().1,
+        Credentials::Key { .. }
+    ));
+    v.delete_key(&key.id).unwrap();
+    assert!(matches!(
+        v.credentials(&host.id).unwrap().1,
+        Credentials::Ask
+    ));
+    assert!(!v.has_secrets().unwrap());
+
+    let no_password = v.save_host(input()).unwrap();
+    assert!(matches!(
+        v.credentials(&no_password.id).unwrap().1,
+        Credentials::Ask
+    ));
+    let saved = v.save_host(with_password("pw")).unwrap();
+    assert!(
+        matches!(v.credentials(&saved.id).unwrap().1, Credentials::Password(p) if p.as_str() == "pw")
+    );
+}
+
+#[test]
+fn snippets_round_trip() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let s = v
+        .save_snippet(None, " logs ", "tail -f a\ntail -f b\n")
+        .unwrap();
+    assert_eq!(
+        (s.name.as_str(), s.command.as_str()),
+        ("logs", "tail -f a\ntail -f b\n")
+    );
+    v.save_snippet(Some(&s.id), "logs", "ls").unwrap();
+    assert_eq!(v.snippets().unwrap()[0].command, "ls");
+    invalid(v.save_snippet(None, "x", " \n"));
+    v.delete_snippet(&s.id).unwrap();
+    assert!(v.snippets().unwrap().is_empty());
+}
+
+#[test]
+fn host_key_is_unknown_then_known_then_changed() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let check = |a: &str, p, k| v.check_host_key(a, p, k).unwrap();
+    assert_eq!(
+        check("Web.example.com", 22, ECDSA_PUB),
+        HostKeyCheck::Unknown
+    );
+    v.trust_host_key("Web.example.com", 22, ECDSA_PUB).unwrap();
+    v.trust_host_key("web.example.com", 22, ECDSA_PUB).unwrap();
+    assert_eq!(check("web.EXAMPLE.com", 22, ECDSA_PUB), HostKeyCheck::Known);
+    // Another port is another server.
+    assert_eq!(
+        check("web.example.com", 2222, ECDSA_PUB),
+        HostKeyCheck::Unknown
+    );
+    let known = v.known_host("web.example.com", 22).unwrap().unwrap();
+    assert_eq!(known.algorithm, "ecdsa-sha2-nistp256");
+    assert_eq!(
+        check("web.example.com", 22, RSA_PUB),
+        HostKeyCheck::Changed {
+            expected_fingerprint: known.fingerprint.clone()
+        }
+    );
+    assert!(matches!(
+        v.trust_host_key("web.example.com", 22, RSA_PUB),
+        Err(AppError::HostKeyChanged(_))
+    ));
+    assert_eq!(v.known_hosts().unwrap(), vec![known.clone()]);
+
+    v.delete_known_host(&known.id).unwrap();
+    assert_eq!(check("web.example.com", 22, RSA_PUB), HostKeyCheck::Unknown);
+    v.trust_host_key("web.example.com", 22, RSA_PUB).unwrap();
+}
