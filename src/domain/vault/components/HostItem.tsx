@@ -73,6 +73,8 @@ export default function HostItem({
     <button
       type="button"
       aria-label={t.vault.connectTo(host.name)}
+      // It lies on top of the texts, which may be cut off.
+      title={`${host.name}\n${host.username}@${host.address}`}
       className="absolute inset-0 cursor-pointer rounded-[inherit]"
       onClick={onConnect}
     />

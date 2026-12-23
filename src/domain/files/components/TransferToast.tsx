@@ -26,6 +26,7 @@ export default function TransferToast({ transfer, onCancel, onRetry, onReveal, o
   // handle
   const { name, hostName, status, failures, failedFiles, skippedFiles, skippedLinks } = transfer;
   const isUpload = transfer.direction === 'upload';
+  const progress = transfer.question ? t.files.needsAnswer : progressText(transfer, locale, t.files);
   const reason = (code: string) => errorMessage({ code, message: '' }, t.errors);
   const notes = [
     skippedFiles > 0 && t.files.skippedFiles(skippedFiles),
@@ -42,7 +43,9 @@ export default function TransferToast({ transfer, onCancel, onRetry, onReveal, o
           <b className="block truncate font-semibold" title={name}>
             {name}
           </b>
-          <span className="text-muted block truncate text-xs">{hostName}</span>
+          <span className="text-muted block truncate text-xs" title={hostName}>
+            {hostName}
+          </span>
         </div>
         {status === 'done' && transfer.localPath !== undefined && (
           <IconButton icon="folder" label={t.files.reveal(name)} onClick={onReveal} />
@@ -74,8 +77,8 @@ export default function TransferToast({ transfer, onCancel, onRetry, onReveal, o
             {notes.length > 0 && <span className="text-muted"> · {notes.join(', ')}</span>}
           </p>
         ) : (
-          <p className="min-w-0 flex-1 truncate tabular-nums">
-            {transfer.question ? t.files.needsAnswer : progressText(transfer, locale, t.files)}
+          <p className="min-w-0 flex-1 truncate tabular-nums" title={progress}>
+            {progress}
           </p>
         )}
         {transfer.question && (
