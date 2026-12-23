@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+@plugin 'daisyui' {
+  themes: false;
+}
+
+/*
+ * Colors live here only. Astryx tokens — source: docs/design/astryx-design.md.
+ * Layout metrics follow vee-app (the reference UI).
+ */
+@plugin 'daisyui/theme' {
+  name: 'light';
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f1f1f1;
+  --color-base-300: #d4d4d4;
+  --color-base-content: #000000;
+  --color-primary: #1b1b1b;
+  --color-primary-content: #ffffff;
+  --color-secondary: #d4d4d4;
+  --color-secondary-content: #111111;
+  --color-neutral: #474747;
+  --color-neutral-content: #ffffff;
+  --color-info: #0074e2;
+  --color-info-content: #ffffff;
+  --color-success: #198100;
+  --color-success-content: #ffffff;
+  --color-warning: #ffce2f;
+  --color-warning-content: #111111;
+  --color-error: #c9303a;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin 'daisyui/theme' {
+  name: 'dark';
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: #262626;
+  --color-base-200: #1b1b1b;
+  --color-base-300: #525252;
+  --color-base-content: #ffffff;
+  --color-primary: #f1f1f1;
+  --color-primary-content: #111111;
+  --color-secondary: #474747;
+  --color-secondary-content: #ffffff;
+  --color-neutral: #9e9e9e;
+  --color-neutral-content: #111111;
+  --color-info: #6d9cfe;
+  --color-info-content: #111111;
+  --color-success: #64af4c;
+  --color-success-content: #111111;
+  --color-warning: #ffce2f;
+  --color-warning-content: #111111;
+  --color-error: #ff705d;
+  --color-error-content: #111111;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Tokens daisyUI has no slot for (Astryx values, vee-app names). Use as bg-card, text-muted, border-divider, … */
+[data-theme='light'] {
+  --vee-card: #ffffff;
+  --vee-divider: #00000014;
+  --vee-subtle: #0000000f;
+  --vee-muted: #474747;
+  --vee-accent-subtle: #d4d4d4;
+}
+
+[data-theme='dark'] {
+  --vee-card: #262626;
+  --vee-divider: #ffffff1a;
+  --vee-subtle: #ffffff1a;
+  --vee-muted: #9e9e9e;
+  --vee-accent-subtle: #474747;
+}
+
+/* Theme picker tiles: the look of each theme, the same whichever theme the app is in. */
+@theme {
+  --color-preview-light: #f1f1f1;
+  --color-preview-dark: #1b1b1b;
+  --color-preview-ink: #919191;
+  --color-preview-accent: #1b1b1b;
+  --shadow-seg: 0 1px 4px rgba(16, 24, 40, 0.08);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@theme inline {
+  --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --color-card: var(--vee-card);
+  --color-divider: var(--vee-divider);
+  --color-subtle: var(--vee-subtle);
+  --color-muted: var(--vee-muted);
+  --color-accent-subtle: var(--vee-accent-subtle);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    @apply bg-base-200 text-base-content;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+}
