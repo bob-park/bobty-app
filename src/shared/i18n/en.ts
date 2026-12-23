@@ -1,6 +1,16 @@
 /** Base dictionary. Every other locale is typed `Dict`, so a missing key fails `yarn typecheck`. */
 export const en = {
   app: { name: 'Bobty' },
+  main: {
+    vault: 'Vault',
+    tabs: 'Tabs',
+    closeTab: (name: string) => `Close ${name}`,
+    splitRight: 'Split right',
+    splitDown: 'Split down',
+  },
+  terminal: {
+    deletedHost: 'Deleted server',
+  },
   settings: {
     title: 'Settings',
     tabs: { general: 'General', updates: 'Updates' },

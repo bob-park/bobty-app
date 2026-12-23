@@ -2,6 +2,16 @@ import type { Dict } from '@/shared/i18n/en';
 
 export const ko: Dict = {
   app: { name: 'Bobty' },
+  main: {
+    vault: 'Vault',
+    tabs: '탭',
+    closeTab: (name) => `${name} 닫기`,
+    splitRight: '오른쪽으로 분할',
+    splitDown: '아래로 분할',
+  },
+  terminal: {
+    deletedHost: '삭제된 서버',
+  },
   settings: {
     title: '설정',
     tabs: { general: '일반', updates: '업데이트' },

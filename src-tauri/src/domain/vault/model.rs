@@ -44,7 +44,9 @@ pub struct Host {
     pub username: String,
     pub auth_kind: AuthKind,
     pub has_password: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub key_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub group_id: Option<String>,
     pub tags: Vec<String>,
     pub created_at: i64,

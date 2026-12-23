@@ -52,6 +52,12 @@ pub fn hide_on_close(window: &Window, event: &WindowEvent) {
     }
 }
 
+/// Cmd+W with nothing left to close.
+#[tauri::command]
+pub fn hide_window(window: Window) {
+    let _ = window.hide();
+}
+
 #[tauri::command]
 pub fn open_settings(app: AppHandle) {
     show_settings(&app);

@@ -1,3 +1,5 @@
+import createSshSlice from '@/domain/ssh/store/slice';
+import type { SshState } from '@/domain/ssh/store/ssh.state';
 import type { ErrorState } from '@/shared/store/error/error.state';
 import createErrorSlice from '@/shared/store/error/slice';
 
@@ -10,9 +12,10 @@ export const useStore = create<BoundState>()(
   devtools(
     immer((...a) => ({
       ...createErrorSlice(...a),
+      ...createSshSlice(...a),
     })),
     { name: 'bobty', enabled: import.meta.env.DEV },
   ),
 );
 
-export type BoundState = ErrorState;
+export type BoundState = ErrorState & SshState;

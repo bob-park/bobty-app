@@ -53,6 +53,7 @@ pub fn run() {
         .on_window_event(app::window::hide_on_close)
         .invoke_handler(tauri::generate_handler![
             app::window::open_settings,
+            app::window::hide_window,
             app::autostart::get_autostart,
             app::autostart::set_autostart,
             app::updater::check_update,

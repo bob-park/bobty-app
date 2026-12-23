@@ -80,6 +80,7 @@ pub enum SessionEvent {
     Connected,
     /// `code` is an `AppError` code, or `None` when the shell exited by itself.
     Closed {
+        #[serde(skip_serializing_if = "Option::is_none")]
         code: Option<&'static str>,
     },
 }
@@ -94,5 +95,6 @@ pub trait Output: Send + Sync + 'static {
 #[serde(rename_all = "camelCase")]
 pub struct ConnectionInfo {
     pub host_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub latency_ms: Option<u32>,
 }

@@ -1,0 +1,143 @@
+import type { Edge, Layout } from './splitTree.ts';
+import { insertAt, paneIds, removePane } from './splitTree.ts';
+
+export type PaneStatus = 'connecting' | 'connected' | 'closed';
+
+export interface Pane {
+  id: string;
+  hostId: string;
+  sessionId?: number;
+  status: PaneStatus;
+  /** Why it closed, as an `AppError` code. Empty when the shell exited. */
+  code?: string;
+}
+
+export interface Tab {
+  id: string;
+  layout: Layout;
+  activePaneId: string;
+}
+
+/** Open tabs and panes. The functions below change it in place, so they also work on an immer draft. */
+export interface Workspace {
+  activeTab: 'vault' | (string & {});
+  tabs: Tab[];
+  panes: Record<string, Pane>;
+}
+
+function addPane(w: Workspace, hostId: string): Pane {
+  const pane: Pane = { id: crypto.randomUUID(), hostId, status: 'connecting' };
+
+  w.panes[pane.id] = pane;
+
+  return pane;
+}
+
+export function tabOf(w: Workspace, paneId: string) {
+  return w.tabs.find((t) => paneIds(t.layout).includes(paneId));
+}
+
+export function openTab(w: Workspace, hostId: string) {
+  const { id } = addPane(w, hostId);
+  const tab: Tab = { id: crypto.randomUUID(), layout: { type: 'pane', id }, activePaneId: id };
+
+  w.tabs.push(tab);
+  w.activeTab = tab.id;
+}
+
+/** Opens another terminal on the pane's host. */
+export function splitPane(w: Workspace, paneId: string, edge: Edge) {
+  const tab = tabOf(w, paneId);
+
+  if (!tab) {
+    return;
+  }
+
+  const { id } = addPane(w, w.panes[paneId].hostId);
+
+  tab.layout = insertAt(tab.layout, paneId, edge, { type: 'pane', id }, crypto.randomUUID());
+  tab.activePaneId = id;
+}
+
+/** Takes a pane out of its tab. The tab goes with its last pane. */
+function takeOut(w: Workspace, paneId: string) {
+  const index = w.tabs.findIndex((t) => paneIds(t.layout).includes(paneId));
+
+  if (index < 0) {
+    return;
+  }
+
+  const tab = w.tabs[index];
+  const order = paneIds(tab.layout);
+  const layout = removePane(tab.layout, paneId);
+
+  if (!layout) {
+    w.tabs.splice(index, 1);
+
+    if (w.activeTab === tab.id) {
+      w.activeTab = (w.tabs[index] ?? w.tabs[index - 1])?.id ?? 'vault';
+    }
+
+    return;
+  }
+
+  tab.layout = layout;
+
+  if (tab.activePaneId === paneId) {
+    const at = order.indexOf(paneId);
+
+    tab.activePaneId = order[at - 1] ?? order[at + 1];
+  }
+}
+
+export function closePane(w: Workspace, paneId: string) {
+  takeOut(w, paneId);
+  delete w.panes[paneId];
+}
+
+/** Moves a whole tab next to a pane of another tab. */
+export function moveTab(w: Workspace, tabId: string, paneId: string, edge: Edge) {
+  const source = w.tabs.find((t) => t.id === tabId);
+  const target = tabOf(w, paneId);
+
+  if (!source || !target || source.id === target.id) {
+    return;
+  }
+
+  target.layout = insertAt(target.layout, paneId, edge, source.layout, crypto.randomUUID());
+  target.activePaneId = source.activePaneId;
+  w.tabs = w.tabs.filter((t) => t.id !== tabId);
+  w.activeTab = target.id;
+}
+
+/** Turns a pane of a split into its own tab. */
+export function detachPane(w: Workspace, paneId: string) {
+  const tab = tabOf(w, paneId);
+
+  if (!tab || tab.layout.type === 'pane') {
+    return;
+  }
+
+  takeOut(w, paneId);
+
+  const added: Tab = { id: crypto.randomUUID(), layout: { type: 'pane', id: paneId }, activePaneId: paneId };
+
+  w.tabs.splice(w.tabs.indexOf(tab) + 1, 0, added);
+  w.activeTab = added.id;
+}
+
+function step<T>(list: T[], current: T, by: 1 | -1) {
+  return list[(list.indexOf(current) + by + list.length) % list.length];
+}
+
+export function focusStep(w: Workspace, by: 1 | -1) {
+  const tab = w.tabs.find((t) => t.id === w.activeTab);
+
+  if (tab) {
+    tab.activePaneId = step(paneIds(tab.layout), tab.activePaneId, by);
+  }
+}
+
+export function tabStep(w: Workspace, by: 1 | -1) {
+  w.activeTab = step(['vault', ...w.tabs.map((t) => t.id)], w.activeTab, by);
+}

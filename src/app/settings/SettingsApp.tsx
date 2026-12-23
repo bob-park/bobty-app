@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import AutostartSwitch from '@/app/settings/_components/AutostartSwitch';
 import Tabs, { type SettingsTab } from '@/app/settings/_components/Tabs';
 import UpdateSection from '@/domain/updater/components/UpdateSection';
+import call from '@/shared/api';
 import ErrorAlert from '@/shared/components/error/ErrorAlert';
 import LanguageSwitcher from '@/shared/components/i18n/LanguageSwitcher';
 import SettingRow from '@/shared/components/settings/SettingRow';
 import SettingSection from '@/shared/components/settings/SettingSection';
 import ThemeSwitcher from '@/shared/components/theme/ThemeSwitcher';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
+import { isMac } from '@/utils/platform';
 
 import { listen } from '@tauri-apps/api/event';
 
@@ -27,6 +29,19 @@ export default function SettingsApp() {
     return () => {
       void unlisten.then((fn) => fn());
     };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((isMac ? e.metaKey : e.ctrlKey) && e.key === 'w') {
+        e.preventDefault();
+        call('hide_window');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   return (
