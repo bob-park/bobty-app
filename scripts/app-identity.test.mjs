@@ -65,3 +65,10 @@ test("icons use the prompt B mark and the tray image is a transparent template",
   assert.equal(png.readUInt32BE(20), 44); // height
   assert.equal(png[25], 6); // colour type RGBA
 });
+
+test("the project is licensed under Apache 2.0", () => {
+  assert.match(read("LICENSE"), /Apache License\s+Version 2\.0, January 2004/);
+  assert.match(read("LICENSE"), /END OF TERMS AND CONDITIONS/);
+  assert.equal(JSON.parse(read("package.json")).license, "Apache-2.0");
+  assert.match(read("src-tauri/Cargo.toml"), /^license = "Apache-2\.0"$/m);
+});

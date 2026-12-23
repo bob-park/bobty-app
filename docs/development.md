@@ -15,6 +15,7 @@ OS별 추가 준비:
 - **Windows**:
   - [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)의 "C++를 사용한 데스크톱 개발" 워크로드
   - WebView2 런타임 (Windows 10/11에는 기본 설치)
+  - SSH 기능(2단계)부터 `aws-lc-rs`를 함께 빌드한다. 위의 C++ 빌드 도구가 필요하고, 환경 변수 `AWS_LC_SYS_PREBUILT_NASM=1`을 설정하면 NASM은 설치하지 않아도 된다. CMake와 Go는 필요 없다([공식 문서](https://aws.github.io/aws-lc-rs/requirements/windows.html)). Windows PC에서는 아직 확인하지 않았다.
 
 ## 처음 한 번
 

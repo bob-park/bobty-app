@@ -17,10 +17,10 @@ related:
 | Field | Notes |
 | ----- | ----- |
 | `version` | source of truth for the app version — changed only by `bump-version-up.sh` ([versioning](./workflow/versioning.md)) |
-| `productName`, `identifier` | placeholders `Bobty` / `com.bobpark.bobty`; release scripts depend on `productName` for file names |
+| `productName`, `identifier` | `Bobty` / `com.bobpark.bobty`; release scripts depend on `productName` for file names |
 | `app.windows` | `main` and `settings`, both `create: false` (built in `setup` after state exists) |
 | `bundle.createUpdaterArtifacts` | `true` — full builds need the signing key |
-| `plugins.updater.pubkey` | public half of the updater key; empty in the template, filled per app with the same text as `src-tauri/updater.key.pub` ([release](../release.md)) |
+| `plugins.updater.pubkey` | public half of the updater key, the same text as `src-tauri/updater.key.pub` ([release](../release.md)) |
 | `plugins.updater.endpoints` | `…/releases/latest/download/latest.json` of this repo |
 
 ## Capabilities

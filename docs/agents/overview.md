@@ -1,7 +1,7 @@
 ---
 title: Project Overview
 scope: "**"
-applies_to: onboarding, deciding whether a change fits the template
+applies_to: onboarding, deciding whether a change fits Bobty
 related:
   - ./tech-stack.md
   - ./architecture.md
@@ -10,21 +10,22 @@ related:
 
 # Project Overview
 
-> Tauri 2 desktop-app template (Rust + React). It ships a runnable skeleton — main window, settings window, tray, SQLite, auto-update, i18n — plus release/versioning scripts. New apps are built by adding domains on top of it.
+> Bobty is a Tauri 2 SSH client (Rust + React) in the spirit of Termius: terminal, SFTP, a server sidebar, and encrypted sync through a GitHub Gist. It is built in five stages; the [design spec](../superpowers/specs/2026-12-23-bobty-design.md) says what each stage adds.
 
 ## What it is
 
-- A **template repository**: clone it, rename the placeholders (README → "새 앱으로 만들 때 바꿀 것"), then build features.
-- The skeleton is intentionally minimal but complete end to end. Every layer has one working example to copy:
-  - frontend → command → domain → SQLite: `settings` (greeting, theme, language, auto-update)
+- A desktop app. Everything runs on the user's machine; nothing is installed on the servers.
+- Built on a small app skeleton. Copy its patterns when adding a layer:
+  - frontend → command → domain → SQLite: `settings` (theme, language, auto-update)
   - app shell: window lifecycle, app menu, tray, updater, launch at login
   - release: `scripts/release-macos.sh`, `scripts/release-windows.ps1`, `scripts/latest-json.mjs`
   - versioning: `bump-version-up.sh` + `.github/workflows/bump-version.yml`
 
 ## What it is not
 
-- Not a component library. UI pieces exist only where the skeleton needs them (`src/shared/components/settings/*`).
-- No HTTP backend. The "backend" is the Rust side of the same app, reached through Tauri commands.
+- No jump hosts, remote or SOCKS port forwarding, or ssh-agent. The full non-goal list is in section 1 of the spec.
+- Not a component library. UI pieces exist only where the app needs them (`src/shared/components/settings/*`).
+- No HTTP backend of its own. The "backend" is the Rust side of the same app, reached through Tauri commands.
 - No CI build. Releases are built, signed and uploaded from personal machines ([release](./workflow/release.md)).
 
 ## Platforms
@@ -32,6 +33,6 @@ related:
 - macOS: Apple Silicon only, Developer ID signed and notarized (App Store Connect API key).
 - Windows: x64 (NSIS installer). No code signing; only the updater `.sig`.
 
-## Placeholder names
+## Names
 
-`Bobty` (productName) · `com.bobpark.bobty` (identifier) · `bobty` / `bobty_lib` (crate) · `bob-park/bobty-app` (repo). The full rename checklist is in [README.md](../../README.md).
+`Bobty` (productName) · `com.bobpark.bobty` (identifier) · `bobty` / `bobty_lib` (crate) · `bob-park/bobty-app` (repo) · `tauri-updater-bobty` (updater key item). `scripts/app-identity.test.mjs` fails when they disagree.

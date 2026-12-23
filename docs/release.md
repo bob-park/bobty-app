@@ -9,9 +9,9 @@
 
 ## 처음 한 번
 
-### 업데이터 서명 키 (새 앱마다 한 번)
+### 업데이터 서명 키
 
-먼저 `scripts/load-updater-key-macos.sh`의 `APP_NAME`과 `scripts/load-updater-key-windows.ps1`의 `$AppName`을 앱 이름으로 바꾼다. 아래 `<앱>`은 그 값이다.
+Bobty의 키는 이미 만들었다. 공개키는 저장소에, 개인키는 빌드 배포 장비에만 있다. 새 장비에는 "macOS 장비"·"Windows PC"의 저장 절차만 따르면 된다. 아래 `<앱>`은 `bobty`다. 다음은 키를 잃어버려 새로 만들 때의 절차다.
 
 ```bash
 yarn tauri signer generate -w <경로>   # 암호를 물어본다(-p로 지정, 이미 있으면 -f)

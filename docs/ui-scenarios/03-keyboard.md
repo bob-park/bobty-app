@@ -15,7 +15,7 @@
 - Step 2: every control is reachable and has a name in the tree: tabs `settings.tabs.general` "General" / "일반", `settings.tabs.updates` "Updates" / "업데이트"; rows `settings.theme`, `settings.language`, `settings.launchAtLogin`.
 - Step 3 changes the selected tab (`aria-selected`) and the `tabpanel`.
 - Step 4 changes take effect without a mouse.
-- Step 5: `escape` has no handler in the template; record whether it does anything (known gap, not a FAIL). `cmd+w` / close button hides the settings window.
+- Step 5: `escape` has no handler in the app; record whether it does anything (known gap, not a FAIL). `cmd+w` / close button hides the settings window.
 
 ## UX checks
 - Is the focus ring visible in both themes?
