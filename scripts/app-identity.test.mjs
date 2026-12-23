@@ -54,3 +54,14 @@ test("no template names are left", () => {
   const stale = /template[-_]rust[-_]app|com\.bobpark\.app|\bApp_|\bApp\.app|"App /;
   assert.deepEqual(files.filter((f) => stale.test(read(f))), []);
 });
+
+test("icons use the prompt B mark and the tray image is a transparent template", () => {
+  const mark = "M344 272V752M344 272H480L640 392L480 512H344M480 512L680 632L480 752H344";
+  assert.ok(read("app-icon.svg").includes(mark));
+  assert.ok(read("src-tauri/icons/tray.svg").includes(mark));
+  assert.ok(!read("src-tauri/icons/tray.svg").includes("<rect"));
+  const png = readFileSync(new URL("../src-tauri/icons/tray.png", import.meta.url));
+  assert.equal(png.readUInt32BE(16), 44); // width
+  assert.equal(png.readUInt32BE(20), 44); // height
+  assert.equal(png[25], 6); // colour type RGBA
+});
