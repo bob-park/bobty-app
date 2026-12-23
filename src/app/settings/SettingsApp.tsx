@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import AutostartSwitch from '@/app/settings/_components/AutostartSwitch';
+import ShortcutSection from '@/app/settings/_components/ShortcutSection';
 import Tabs, { type SettingsTab } from '@/app/settings/_components/Tabs';
 import UpdateSection from '@/domain/updater/components/UpdateSection';
 import call from '@/shared/api';
@@ -9,8 +10,8 @@ import LanguageSwitcher from '@/shared/components/i18n/LanguageSwitcher';
 import SettingRow from '@/shared/components/settings/SettingRow';
 import SettingSection from '@/shared/components/settings/SettingSection';
 import ThemeSwitcher from '@/shared/components/theme/ThemeSwitcher';
+import useShortcuts from '@/shared/hooks/useShortcuts';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
-import { isMac } from '@/utils/platform';
 
 import { listen } from '@tauri-apps/api/event';
 
@@ -21,6 +22,8 @@ export default function SettingsApp() {
   // hooks
   const { t } = useI18n();
 
+  useShortcuts({ closePane: () => call('hide_window') });
+
   // useEffect
   useEffect(() => {
     // The window is hidden, not destroyed, on close; every open starts on the general tab.
@@ -29,19 +32,6 @@ export default function SettingsApp() {
     return () => {
       void unlisten.then((fn) => fn());
     };
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((isMac ? e.metaKey : e.ctrlKey) && e.key === 'w') {
-        e.preventDefault();
-        void call('hide_window');
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   return (
@@ -67,6 +57,7 @@ export default function SettingsApp() {
             </SettingRow>
           </SettingSection>
         )}
+        {tab === 'shortcuts' && <ShortcutSection />}
         {tab === 'updates' && (
           <SettingSection>
             <UpdateSection />

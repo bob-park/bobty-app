@@ -1,5 +1,6 @@
 import type { LocalePref, ThemePref } from '@/domain/settings/apis/settings.dto';
 import call from '@/shared/api';
+import type { Overrides } from '@/utils/shortcuts';
 
 export async function getTheme() {
   return call<ThemePref>('get_theme');
@@ -31,4 +32,12 @@ export async function getAutostart() {
 
 export async function setAutostart(enabled: boolean) {
   return call<boolean>('set_autostart', { enabled });
+}
+
+export async function getShortcuts() {
+  return call<Overrides>('get_shortcuts');
+}
+
+export async function setShortcuts(shortcuts: Overrides) {
+  return call<Overrides>('set_shortcuts', { shortcuts });
 }

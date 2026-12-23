@@ -1,12 +1,13 @@
 //! Thin Tauri adapters over the settings domain API.
 
-use super::{LocalePref, Theme};
+use super::{LocalePref, Shortcuts, Theme};
 use crate::app::state::AppState;
 use crate::shared::error::AppResult;
 use tauri::{AppHandle, Emitter, State};
 
 pub const THEME_CHANGED: &str = "settings://theme-changed";
 pub const LOCALE_CHANGED: &str = "settings://locale-changed";
+pub const SHORTCUTS_CHANGED: &str = "settings://shortcuts-changed";
 
 #[tauri::command]
 pub fn get_theme(state: State<AppState>) -> AppResult<Theme> {
@@ -45,4 +46,20 @@ pub fn set_locale(app: AppHandle, state: State<AppState>, locale: String) -> App
     crate::app::window::refresh_titles(&app);
     let _ = app.emit(LOCALE_CHANGED, locale);
     Ok(locale)
+}
+
+#[tauri::command]
+pub fn get_shortcuts(state: State<AppState>) -> AppResult<Shortcuts> {
+    super::shortcuts(&state.db.lock().unwrap())
+}
+
+#[tauri::command]
+pub fn set_shortcuts(
+    app: AppHandle,
+    state: State<AppState>,
+    shortcuts: Shortcuts,
+) -> AppResult<Shortcuts> {
+    super::set_shortcuts(&state.db.lock().unwrap(), &shortcuts)?;
+    let _ = app.emit(SHORTCUTS_CHANGED, &shortcuts);
+    Ok(shortcuts)
 }

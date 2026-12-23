@@ -1,3 +1,5 @@
+import { isMac } from '@/utils/platform';
+
 /** Base dictionary. Every other locale is typed `Dict`, so a missing key fails `yarn typecheck`. */
 export const en = {
   app: { name: 'Bobty' },
@@ -94,6 +96,9 @@ export const en = {
     resetConfirm: 'Servers, folders and snippets stay. You will have to enter passwords and import keys again.',
   },
   main: {
+    search: 'Search servers',
+    connected: 'Connected',
+    noServers: 'No servers yet. Add one in the Vault.',
     vault: 'Vault',
     tabs: 'Tabs',
     closeTab: (name: string) => `Close ${name}`,
@@ -121,13 +126,41 @@ export const en = {
   },
   settings: {
     title: 'Settings',
-    tabs: { general: 'General', updates: 'Updates' },
+    tabs: { general: 'General', shortcuts: 'Shortcuts', updates: 'Updates' },
     theme: 'Theme',
     language: 'Language',
     launchAtLogin: 'Launch at login',
     system: 'System',
     light: 'Light',
     dark: 'Dark',
+  },
+  shortcuts: {
+    hint: 'Click a shortcut, then press the new keys. Esc cancels.',
+    press: 'Press keys…',
+    none: 'None',
+    move: 'Move it here',
+    resetAll: 'Reset all',
+    reset: (action: string) => `Reset ${action}`,
+    remove: (action: string) => `Remove the shortcut for ${action}`,
+    conflict: (keys: string, other: string) => `${keys} is already used for ${other}.`,
+    noModifier: (keys: string) =>
+      `${keys} on its own is needed for typing. Add ${isMac ? '⌘, ⌃ or ⌥' : 'Ctrl or Alt'}.`,
+    reserved: (keys: string) => `${keys} belongs to the system or the app menu.`,
+    warnCtrlLetter: (keys: string) => `Saved. Programs in the terminal no longer receive ${keys}.`,
+    actions: {
+      search: 'Search servers',
+      clear: 'Clear terminal',
+      copy: 'Copy',
+      paste: 'Paste',
+      duplicateTab: 'Open the same server in a new tab',
+      nextTab: 'Next tab',
+      prevTab: 'Previous tab',
+      splitRight: 'Split right',
+      splitDown: 'Split down',
+      nextPane: 'Next pane',
+      prevPane: 'Previous pane',
+      closePane: 'Close pane',
+    },
   },
   updates: {
     title: 'Updates',

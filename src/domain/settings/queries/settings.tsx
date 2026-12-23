@@ -4,18 +4,26 @@ import {
   getAutoUpdate,
   getAutostart,
   getLocale,
+  getShortcuts,
   getTheme,
   setAutoUpdate,
   setAutostart,
   setLocale,
+  setShortcuts,
   setTheme,
 } from '@/domain/settings/apis/settings';
 import type { LocalePref, ThemePref } from '@/domain/settings/apis/settings.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import type { QueryMutationHandle } from '@/shared/queries';
+import { platform } from '@/utils/platform';
+import type { Overrides } from '@/utils/shortcuts';
+import { resolveShortcuts } from '@/utils/shortcuts';
 
 export const THEME_QUERY_KEY = ['settings', 'theme'];
 export const LOCALE_QUERY_KEY = ['settings', 'locale'];
+export const SHORTCUTS_QUERY_KEY = ['settings', 'shortcuts'];
+
+const NO_OVERRIDES: Overrides = {};
 
 export function useThemePref() {
   const { data, isLoading } = useQuery<ThemePref>({
@@ -127,4 +135,33 @@ export function useAutostartUpdate({ onSuccess, onError }: QueryMutationHandle<b
   });
 
   return { updateAutostart: mutate, isLoading: isPending };
+}
+
+export function useShortcutPrefs() {
+  const { data, isLoading } = useQuery<Overrides>({
+    queryKey: SHORTCUTS_QUERY_KEY,
+    queryFn: getShortcuts,
+  });
+  const overrides = data ?? NO_OVERRIDES;
+
+  return { overrides, shortcuts: resolveShortcuts(platform, overrides), isLoading };
+}
+
+export function useShortcutsUpdate({ onSuccess, onError }: QueryMutationHandle<Overrides> = {}) {
+  const queryClient = useQueryClient();
+
+  const { mutate, isPending } = useMutation<Overrides, AppError, Overrides>({
+    mutationKey: ['settings', 'shortcuts', 'update'],
+    mutationFn: setShortcuts,
+    onSuccess: (data) => {
+      queryClient.setQueryData(SHORTCUTS_QUERY_KEY, data);
+
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      onError?.(err);
+    },
+  });
+
+  return { updateShortcuts: mutate, isLoading: isPending };
 }

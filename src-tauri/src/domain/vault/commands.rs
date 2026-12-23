@@ -117,6 +117,12 @@ pub fn copy_text(app: AppHandle, text: String) -> AppResult<()> {
         .map_err(|e| AppError::Io(std::io::Error::other(e)))
 }
 
+/// Empty when the clipboard holds no text, such as an image.
+#[tauri::command]
+pub fn read_clipboard(app: AppHandle) -> String {
+    app.clipboard().read_text().unwrap_or_default()
+}
+
 #[tauri::command]
 pub fn get_snippets(state: State<AppState>) -> AppResult<Vec<Snippet>> {
     state.vault(|v| v.snippets())

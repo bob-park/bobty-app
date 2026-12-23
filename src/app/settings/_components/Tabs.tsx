@@ -4,7 +4,7 @@ import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 
 import cx from 'classnames';
 
-export type SettingsTab = 'general' | 'updates';
+export type SettingsTab = 'general' | 'shortcuts' | 'updates';
 
 const svg = (children: ReactNode) => (
   <svg
@@ -29,6 +29,15 @@ const TABS: { value: SettingsTab; icon: ReactNode }[] = [
       <>
         <circle cx="12" cy="12" r="3" />
         <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
+      </>,
+    ),
+  },
+  {
+    value: 'shortcuts',
+    icon: svg(
+      <>
+        <rect x="2" y="6" width="20" height="12" rx="2" />
+        <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
       </>,
     ),
   },

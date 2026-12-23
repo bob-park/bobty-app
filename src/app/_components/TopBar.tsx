@@ -63,7 +63,7 @@ function TabButton({ tab }: { tab: Tab }) {
 }
 
 /** Title bar of the main window: Vault, one tab per connection, and the split buttons. */
-export default function TopBar() {
+export default function TopBar({ onSearch }: { onSearch: () => void }) {
   // store
   const activeTab = useStore((s) => s.activeTab);
   const tabs = useStore((s) => s.tabs);
@@ -104,6 +104,7 @@ export default function TopBar() {
           ))}
         </div>
       </nav>
+      <IconButton icon="plus" label={t.main.search} onClick={onSearch} />
       <span data-tauri-drag-region className="h-full min-w-6 flex-1" />
       {active && (
         <>

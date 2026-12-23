@@ -31,3 +31,7 @@ export async function deleteKey(id: string) {
 export async function copyText(text: string) {
   return call<void>('copy_text', { text });
 }
+
+export async function readClipboard() {
+  return call<string>('read_clipboard');
+}

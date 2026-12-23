@@ -1,4 +1,5 @@
 import type { Dict } from '@/shared/i18n/en';
+import { isMac } from '@/utils/platform';
 
 export const ko: Dict = {
   app: { name: 'Bobty' },
@@ -95,6 +96,9 @@ export const ko: Dict = {
     resetConfirm: '서버, 폴더, 스니펫은 그대로 남아요. 비밀번호는 다시 입력하고 키는 다시 가져와야 해요.',
   },
   main: {
+    search: '서버 검색',
+    connected: '연결됨',
+    noServers: '아직 서버가 없어요. Vault에서 추가하세요.',
     vault: 'Vault',
     tabs: '탭',
     closeTab: (name) => `${name} 닫기`,
@@ -122,13 +126,41 @@ export const ko: Dict = {
   },
   settings: {
     title: '설정',
-    tabs: { general: '일반', updates: '업데이트' },
+    tabs: { general: '일반', shortcuts: '단축키', updates: '업데이트' },
     theme: '테마',
     language: '언어',
     launchAtLogin: '로그인 시 자동 실행',
     system: '시스템',
     light: '라이트',
     dark: '다크',
+  },
+  shortcuts: {
+    hint: '단축키를 누른 뒤 새 키를 입력하세요. Esc를 누르면 취소돼요.',
+    press: '키를 누르세요…',
+    none: '없음',
+    move: '이쪽으로 옮기기',
+    resetAll: '모두 되돌리기',
+    reset: (action) => `${action} 되돌리기`,
+    remove: (action) => `${action} 단축키 없애기`,
+    conflict: (keys, other) => `${keys}: '${other}'에서 이미 쓰고 있어요.`,
+    noModifier: (keys) =>
+      `${keys}만으로는 글자 입력과 겹쳐요. ${isMac ? '⌘, ⌃, ⌥' : 'Ctrl, Alt'} 중 하나와 함께 누르세요.`,
+    reserved: (keys) => `${keys}: 시스템이나 앱 메뉴가 쓰는 키예요.`,
+    warnCtrlLetter: (keys) => `저장했어요. 이제 터미널 안의 프로그램은 ${keys} 입력을 받지 못해요.`,
+    actions: {
+      search: '서버 검색',
+      clear: '터미널 화면 지우기',
+      copy: '복사',
+      paste: '붙여넣기',
+      duplicateTab: '같은 서버를 새 탭으로 열기',
+      nextTab: '다음 탭',
+      prevTab: '이전 탭',
+      splitRight: '오른쪽으로 분할',
+      splitDown: '아래로 분할',
+      nextPane: '다음 칸',
+      prevPane: '이전 칸',
+      closePane: '칸 닫기',
+    },
   },
   updates: {
     title: '업데이트',
