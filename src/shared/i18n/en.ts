@@ -29,6 +29,8 @@ export const en = {
     DB: "Couldn't save to the database.",
     IO: "Couldn't read or write a file.",
     SCHEMA_TOO_NEW: 'This data was created by a newer version of the app. Please update the app.',
+    KEYCHAIN: "Couldn't open the system keychain. Allow access and try again.",
+    SECRET_UNREADABLE: "Saved passwords and keys can't be read on this device.",
     UNKNOWN: 'Something went wrong.',
     dismiss: 'Dismiss',
   },

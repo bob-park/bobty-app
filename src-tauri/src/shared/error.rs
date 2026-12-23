@@ -13,6 +13,12 @@ pub enum AppError {
     /// The DB was written by a newer app version (e.g. an older build reinstalled over it).
     #[error("database schema v{found} is newer than this app supports (v{supported})")]
     SchemaTooNew { found: i64, supported: i64 },
+    /// The OS keychain refused or failed.
+    #[error("keychain error: {0}")]
+    Keychain(String),
+    /// A stored secret can't be decrypted, e.g. the local key is gone.
+    #[error("a stored secret can't be read")]
+    SecretUnreadable,
 }
 
 impl AppError {
@@ -22,6 +28,8 @@ impl AppError {
             AppError::Db(_) => "DB",
             AppError::Io(_) => "IO",
             AppError::SchemaTooNew { .. } => "SCHEMA_TOO_NEW",
+            AppError::Keychain(_) => "KEYCHAIN",
+            AppError::SecretUnreadable => "SECRET_UNREADABLE",
         }
     }
 }
