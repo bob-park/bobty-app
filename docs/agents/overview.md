@@ -34,4 +34,4 @@ related:
 
 ## Placeholder names
 
-`App` (productName) · `com.bobpark.app` (identifier) · `template-rust-app` / `template_rust_app_lib` (crate) · `bob-park/template-rust-app` (repo). The full rename checklist is in [README.md](../../README.md).
+`Bobty` (productName) · `com.bobpark.bobty` (identifier) · `bobty` / `bobty_lib` (crate) · `bob-park/bobty-app` (repo). The full rename checklist is in [README.md](../../README.md).

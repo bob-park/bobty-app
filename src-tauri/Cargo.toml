@@ -1,10 +1,10 @@
 [package]
-name = "template-rust-app"
+name = "bobty"
 version = "0.0.3"
 edition = "2024"
 
 [lib]
-name = "template_rust_app_lib"
+name = "bobty_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

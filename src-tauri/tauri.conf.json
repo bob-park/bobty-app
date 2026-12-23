@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "App",
+  "productName": "Bobty",
   "version": "0.0.3",
-  "identifier": "com.bobpark.app",
+  "identifier": "com.bobpark.bobty",
   "build": {
     "beforeDevCommand": "yarn dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "App",
+        "title": "Bobty",
         "width": 480,
         "height": 360,
         "center": true
@@ -52,9 +52,9 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE2NjU0NjZCMEQzNkZEODEKUldTQi9UWU5hMFpscGd3RnZGbERmRHpac0JVc0RDdW5sTW9Oa2ptRG9LeTVFTmZ1U3JWQ2Q1dXMK",
       "endpoints": [
-        "https://github.com/bob-park/template-rust-app/releases/latest/download/latest.json"
+        "https://github.com/bob-park/bobty-app/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

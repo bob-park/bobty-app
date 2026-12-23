@@ -107,8 +107,8 @@ bump-version-up.sh            # 버전 올림 (GitHub Actions가 main 머지 때
 
 앱을 종료한 뒤 아래 폴더를 지운다. 설정이 모두 사라진다.
 
-- macOS: `~/Library/Application Support/com.bobpark.app/`
-- Windows: `%APPDATA%\com.bobpark.app\`
+- macOS: `~/Library/Application Support/com.bobpark.bobty/`
+- Windows: `%APPDATA%\com.bobpark.bobty\`
 
 DB 스키마는 `PRAGMA user_version`으로 관리한다. 스키마를 바꾸는 방법:
 

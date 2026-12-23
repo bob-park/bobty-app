@@ -7,7 +7,7 @@ Set-Location (Join-Path $PSScriptRoot "..")
 
 . scripts/load-updater-key-windows.ps1 # TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)
 
-$repo = "bob-park/template-rust-app"
+$repo = "bob-park/bobty-app"
 $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
 $tag = "v$version"
 
@@ -20,13 +20,13 @@ yarn tauri build
 if ($LASTEXITCODE) { throw "tauri build failed" }
 
 # Exact name: old versions' installers stay in target/ after a version bump. Get-Item throws if missing.
-$setup = Get-Item "src-tauri/target/release/bundle/nsis/App_${version}_x64-setup.exe"
+$setup = Get-Item "src-tauri/target/release/bundle/nsis/Bobty_${version}_x64-setup.exe"
 $sig = Get-Item "$($setup.FullName).sig"
 
 gh release view $tag -R $repo *> $null
 if ($LASTEXITCODE) {
   # --target main: the tag is cut from main, not whatever the repo's default branch is.
-  gh release create $tag -R $repo --target main --draft --title "App $tag" --notes "App $tag"
+  gh release create $tag -R $repo --target main --draft --title "Bobty $tag" --notes "Bobty $tag"
   if ($LASTEXITCODE) { throw "could not create release $tag" }
 }
 gh release upload $tag -R $repo --clobber $setup.FullName $sig.FullName
