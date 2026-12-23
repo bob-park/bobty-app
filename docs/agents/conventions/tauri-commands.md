@@ -49,6 +49,7 @@ export async function setTheme(theme: ThemePref) {
 | ----- | ------- | ---------- | ----------- |
 | `settings://theme-changed` (`THEME_CHANGED`) | `ThemePref` | `set_theme` | `ThemeProvider` (every window) |
 | `settings://locale-changed` (`LOCALE_CHANGED`) | `LocalePref` | `set_locale` | `I18nProvider` (every window) |
+| `settings://shortcuts-changed` (`SHORTCUTS_CHANGED`) | `Overrides` | `set_shortcuts` | `useShortcuts` (every window) |
 | `settings://opened` (`SETTINGS_OPENED`) | — | `window::show_settings` | `SettingsApp` (reset to first tab) |
 | `update://status` (`UPDATE_STATUS`) | `UpdateStatus` | `updater::set_status` | `useUpdateStatus` |
 | `ssh://connections` (`CONNECTIONS`) | `ConnectionInfo[]` | `ssh::Sessions` | the server list (latency) |

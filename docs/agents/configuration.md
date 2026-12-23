@@ -19,6 +19,7 @@ related:
 | `version` | source of truth for the app version — changed only by `bump-version-up.sh` ([versioning](./workflow/versioning.md)) |
 | `productName`, `identifier` | `Bobty` / `com.bobpark.bobty`; release scripts depend on `productName` for file names |
 | `app.windows` | `main` and `settings`, both `create: false` (built in `setup` after state exists) |
+| `app.security.csp` | only the app's own files and Tauri IPC. Inline styles are allowed (xterm sets them), so `dangerousDisableAssetCspModification` keeps Tauri from adding a nonce that would turn `'unsafe-inline'` off. Doesn't apply under `tauri dev`: check a `--no-bundle` build after touching it |
 | `bundle.createUpdaterArtifacts` | `true` — full builds need the signing key |
 | `plugins.updater.pubkey` | public half of the updater key, the same text as `src-tauri/updater.key.pub` ([release](../release.md)) |
 | `plugins.updater.endpoints` | `…/releases/latest/download/latest.json` of this repo |
@@ -33,6 +34,7 @@ related:
 
 | Secret | Where | Used by |
 | ------ | ----- | ------- |
+| Local key: encrypts saved passwords, keys and passphrases in `app.db` | OS keychain / Credential Manager, account `local-key`, service `com.bobpark.bobty` (release) or `com.bobpark.bobty.dev` (debug builds) | `src-tauri/src/shared/local_key.rs` |
 | `APPLE_SIGNING_IDENTITY` (Developer ID) | `~/.config/apple/.env` (shared by all apps) | `scripts/release-macos.sh` (code signing) |
 | App Store Connect API key ID / issuer ID | login keychain, services `tauri-apple-api-key` / `tauri-apple-api-issuer` | `scripts/release-macos.sh` (notarization) |
 | App Store Connect API private key | `~/.config/apple/AuthKey_<key id>.p8` | `scripts/release-macos.sh` (`APPLE_API_KEY_PATH`) |
@@ -40,5 +42,6 @@ related:
 | `GITHUB_NPM_AUTH_TOKEN` | shell env | `yarn install` (`@bob-park/*` from GitHub Packages) |
 | `GITHUB_TOKEN` | Actions-provided | `bump-version.yml` |
 
+- The local key is never replaced while encrypted values exist: without it the app shows `SECRET_UNREADABLE` and offers a reset. A debug build therefore can't read secrets a release build saved.
 - Don't print secrets in logs, scripts, or commit messages.
 - If the stored key is not the key **content** (a path, a truncated value), the build fails late with `Invalid symbol` ([release](../release.md#문제-해결)).

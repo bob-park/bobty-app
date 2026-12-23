@@ -1,0 +1,23 @@
+# 08-vault: Servers, keys, snippets
+
+- Priority: P0
+- Preconditions: app running with its own data folder ([development](../development.md#테스트용-ssh-서버)). Vault tab shown.
+
+## Steps
+1. `vault.addServer`: leave the address empty and save. Then fill name `Test`, address `127.0.0.1`, port `2222`, user `bob`, password `hunter2`, tag `lab`, and save.
+2. Type `lab` in the search field, then clear it. Switch to the list view and back.
+3. Edit the server, change its name, press `escape`.
+4. Keys: generate one, then import a protected key with a wrong passphrase.
+5. Snippets: add one. Known hosts: open the screen.
+6. Delete the server.
+
+## Expected
+- Step 1: the first save keeps the panel open with an error at the address field; the second closes it and the server appears.
+- Step 2: only `Test` is listed while searching, whatever folder is open.
+- Step 3: a dialog asks before the change is lost.
+- Step 4: the key appears with its type and public key; the import shows `errors.KEY_PASSPHRASE_WRONG` next to the passphrase field.
+- Step 6: a dialog names the server; Cancel keeps it.
+- No `role="alert"` except in steps 1 and 4.
+
+## UX checks
+- At 900×600, does nothing overlap or get cut off?

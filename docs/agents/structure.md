@@ -19,11 +19,12 @@ related:
 src/
 ├── app/                      # Screens (one per window label) + entry
 │   ├── main.tsx              # seeds theme/locale, picks the screen by window label, mounts providers
-│   ├── App.tsx               # `main` window
+│   ├── App.tsx               # `main` window: vault, terminals, shortcuts
+│   ├── _components/          # main-window-only components (TopBar, CommandPalette)
 │   ├── globals.css           # Tailwind + daisyUI themes — the only place colors are defined
 │   └── settings/
 │       ├── SettingsApp.tsx   # `settings` window
-│       └── _components/      # settings-window-only components (Tabs, AutostartSwitch)
+│       └── _components/      # settings-window-only components (Tabs, AutostartSwitch, ShortcutSection)
 ├── domain/<name>/
 │   ├── apis/                 # <name>.ts (call() per command) + <name>.dto.ts (wire types)
 │   ├── queries/              # <name>.tsx — React Query hooks
@@ -31,8 +32,8 @@ src/
 │   └── store/                # Zustand slice (slice.ts + <name>.state.ts), or .gitkeep
 ├── shared/
 │   ├── api/                  # call<T>() + AppError
-│   ├── components/           # cross-domain UI (settings/*, theme/*, i18n/*, error/ErrorAlert, queries/RQProvider)
-│   ├── hooks/                # reusable hooks (useSettingsShortcut)
+│   ├── components/           # cross-domain UI (settings/*, form/*, icons/*, ConfirmDialog, theme/*, i18n/*, error/ErrorAlert, queries/RQProvider)
+│   ├── hooks/                # reusable hooks (useSettingsShortcut, useShortcuts, useStoredState)
 │   ├── i18n/                 # en.ts (base Dict), ko.ts, locale.ts
 │   ├── providers/            # ThemeProvider, I18nProvider
 │   ├── queries/              # QueryMutationHandle
@@ -45,7 +46,7 @@ src-tauri/
     ├── main.rs  lib.rs       # lib.rs assembles: plugins, setup, generate_handler!
     ├── app/                  # shell: state, window, menu, tray, updater, autostart, i18n
     ├── domain/<name>/        # mod.rs (public API) · model.rs · repository.rs · commands.rs
-    └── shared/               # db.rs, error.rs, migrations/000N_*.sql
+    └── shared/               # db.rs, error.rs, crypto.rs, local_key.rs, migrations/000N_*.sql
 ```
 
 ## Adding a domain
@@ -74,4 +75,5 @@ Do it in this order. Create all four frontend sub-folders even if some stay empt
 - `shared/` is for code used by **two or more** domains/screens. Promote from a domain when the second user appears, not before.
 - `utils/` holds pure functions only; anything touching React, the DOM or IPC goes elsewhere.
 - Screen-only sub-components go in a `_components/` folder next to the screen (`src/app/settings/_components/`). Do not import another screen's `_components/` — promote to `shared/components/` instead.
+- `domain/ssh` may use `domain/vault` (it connects to its hosts). The vault shows latency through `domain/ssh/queries` only.
 - Rust: anything that is not a business domain (windows, menus, tray, updates, OS integration) goes in `app/`, not `domain/`. The updater is such a case — its frontend half lives in `src/domain/updater` because the UI groups it like a domain, while the Rust half is `app/updater.rs`.

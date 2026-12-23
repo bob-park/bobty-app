@@ -16,13 +16,16 @@ related:
 | Toolchain | Node 26, Yarn 4.18.1 (`nodeLinker: node-modules`) via mise | `../../mise.toml`, `package.json#packageManager` |
 | Rust | stable, edition 2024 | `src-tauri/Cargo.toml` |
 | Desktop shell | Tauri 2 (`tray-icon`, `image-png`) | `src-tauri/Cargo.toml` |
-| Tauri plugins | single-instance, log, updater, autostart | `src-tauri/Cargo.toml` |
+| Tauri plugins | single-instance, log, updater, autostart, dialog (key file picker), clipboard-manager (copy and paste with changed shortcuts) | `src-tauri/Cargo.toml` |
 | DB | SQLite via `rusqlite` (`bundled`) | `src-tauri/Cargo.toml` |
+| SSH | `russh` (exact version, `aws-lc-rs`) on `tokio` | `src-tauri/Cargo.toml` |
+| Secrets | `keyring` (local key), `chacha20poly1305` + `getrandom` (field encryption), `zeroize` | `src-tauri/Cargo.toml` |
 | Errors | `thiserror` | `src-tauri/Cargo.toml` |
 | OS locale | `sys-locale` (native tray/menu labels) | `src-tauri/Cargo.toml` |
 | UI | React 19, TypeScript 6, Vite 8 | `package.json` |
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + daisyUI 5, `classnames` | `package.json` |
 | Server state | `@tanstack/react-query` 5 (+ devtools in dev) | `package.json` |
+| Terminal | `@xterm/xterm` 6 + `@xterm/addon-fit` | `package.json` |
 | Client state | `zustand` 5 + `immer` | `package.json` |
 | Lint/format | ESLint 9 + `@bob-park/eslint-config-bobpark` 1, Prettier 3 + `@bob-park/prettier-config-bobpark` 1 (GitHub Packages) | `package.json`, `eslint.config.mjs`, `.yarnrc.yml` |
 | Dev env | `dotenv-cli` (loads `.env.development.local` for the dev run) | `package.json` |

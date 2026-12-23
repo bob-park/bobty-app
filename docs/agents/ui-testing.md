@@ -151,7 +151,7 @@ One file per scenario: `docs/ui-scenarios/<NN>-<name>.md`, in English.
 - …
 ```
 
-The P0 set in `docs/ui-scenarios/` (01–07) must pass, or be marked `N/A` with the reason the scenario states, for every release of Bobty. Add feature scenarios after them.
+The P0 set in `docs/ui-scenarios/` (01–10) must pass, or be marked `N/A` with the reason the scenario states, for every release of Bobty. Add feature scenarios after them.
 
 ## Reports
 

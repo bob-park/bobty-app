@@ -23,7 +23,7 @@ When the two disagree, ask the user. Do not invent a third style.
 
 - **Colors live only in `src/app/globals.css`.**
   - The `light`/`dark` daisyUI theme blocks hold the core colors.
-  - Tokens daisyUI has no slot for live in the `[data-theme]` blocks: `card`, `divider`, `subtle`, `muted`, `accent-subtle`.
+  - Tokens daisyUI has no slot for live in the `[data-theme]` blocks: `card`, `divider`, `subtle`, `muted`, `accent-subtle`. The terminal's 16 colors are the `--term-*` variables there; `useTerminal` reads them.
   - Never write a hex/rgb value in a component.
 - **Use semantic classes:**
   - surfaces: `bg-base-100`, `bg-card`, `bg-subtle`
@@ -35,6 +35,8 @@ When the two disagree, ask the user. Do not invent a third style.
   - `Segmented`: for a pick-one choice of 2–4 options, use this instead of a `<select>`
   - `Switch`: for on/off
   - `Button`
+- **Icons on buttons:** a button with a clear meaning gets an icon before its text (`icon` prop): add `plus`, delete `trash`, edit `edit`, copy `copy`, import `import`, reconnect and reset `redo`. Cancel and Save stay text only. One action uses one icon everywhere. Icons are inline SVG paths in `src/shared/components/icons/Icon.tsx`; don't add an icon library. An icon-only button is an `IconButton`, whose `label` is both its name and its tooltip.
+- Forms use `src/shared/components/form/*`, questions use `ConfirmDialog`.
 - Every string comes from `useI18n().t` ([i18n](./libs/i18n.md)).
 - **Accessibility:**
   - Keep the roles the building blocks use: `radiogroup`/`radio`, `switch`, `tablist`/`tab`.

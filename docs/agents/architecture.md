@@ -51,8 +51,8 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 
 ## Startup (`lib.rs` → `setup`)
 
-1. Plugins: single-instance (must be first; a second launch calls `show_main`), log, autostart, updater.
-2. Open + migrate `app.db` in the app data dir → `manage(AppState)`.
+1. Plugins: single-instance (must be first; a second launch calls `show_main`), log, autostart, updater, dialog, clipboard-manager.
+2. Open + migrate `app.db` in the app data dir → `manage(AppState)`, then `Sessions` and `Prompts`.
 3. macOS app menu (needs `AppState` for its localized labels — keep it after `manage`).
 4. Build windows. They are `create: false` in `tauri.conf.json` so no webview can call a command before state exists.
 5. Tray, then the periodic updater thread.
@@ -64,12 +64,16 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 | `main` | `src/app/App.tsx` | launch, tray "Open", Dock click (`RunEvent::Reopen`), second launch |
 | `settings` | `src/app/settings/SettingsApp.tsx` | `Cmd+,` app menu (macOS), `Ctrl+,` keydown (`useSettingsShortcut`), tray "Settings" |
 
-Closing any window **hides** it (`window::hide_on_close`); the app lives in the tray until "Quit". `show_settings` emits `settings://opened` so the page resets to its first tab.
+Closing any window **hides** it (`window::hide_on_close`); the app lives in the tray until "Quit". `show_settings` emits `settings://opened` so the page resets to its first tab. `Cmd+W` is a changeable shortcut, not a menu item: it closes a dialog, then a pane, and hides the window only when neither is there.
+
+- `main` starts at 1200×760, at least 900×600. macOS uses an overlay title bar, so `TopBar` is the drag region and leaves room for the traffic lights.
+- `App` keeps the vault and every terminal mounted and hides what isn't shown. `TerminalLayer` renders all panes of all tabs as one flat list, placed by rectangle: unmounting a pane ends its session, so a split, a move or a tab switch must only change its rectangle.
 
 ## Terminal sessions
 
 - `open_terminal` returns an id at once. Output and events (`connecting`, `prompt`, `connected`, `closed`) share one `ipc::Channel`, raw bytes and JSON, so their order is kept.
 - Flow control: the page calls `ack_terminal` after drawing. With more than 256 KiB unacknowledged, the session stops reading, which holds back that channel only.
+- The page closes sessions it can't reach any more: `main.tsx` calls `close_all_terminals` once at startup, because a reload drops every pane.
 - `domain/ssh` is the only place that uses `russh`. Its core knows the app through two traits, `Delegate` (user and known hosts) and `Output` (the pane), so its tests run against a real SSH server in the same process.
 
 ## Updater
