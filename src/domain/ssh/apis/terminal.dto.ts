@@ -4,16 +4,18 @@ export interface Question {
   echo: boolean;
 }
 
+/** Why a server that is already connected needs one more login. */
+export type Reason = 'extraPane' | 'files';
+
 /** Something only the user can decide while connecting. */
 export type Prompt =
   | { kind: 'hostKey'; address: string; port: number; algorithm: string; fingerprint: string }
-  | { kind: 'password'; username: string; address: string; retry: boolean }
+  | { kind: 'password'; username: string; address: string; retry: boolean; reason?: Reason }
   | {
       kind: 'questions';
       username: string;
       address: string;
-      /** For one more connection to a server that is already connected. */
-      extra: boolean;
+      reason?: Reason;
       name: string;
       instructions: string;
       questions: Question[];

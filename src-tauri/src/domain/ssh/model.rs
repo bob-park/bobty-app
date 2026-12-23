@@ -32,17 +32,28 @@ pub enum Prompt {
         address: String,
         /// The last password was wrong.
         retry: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reason: Option<Reason>,
     },
     /// Asked by the server (keyboard-interactive), e.g. a one-time code.
     Questions {
         username: String,
         address: String,
-        /// For one more connection to a server that is already connected.
-        extra: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reason: Option<Reason>,
         name: String,
         instructions: String,
         questions: Vec<Question>,
     },
+}
+
+/// Why a server that is already connected needs one more login.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Reason {
+    /// The open connection can't take another pane.
+    ExtraPane,
+    Files,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

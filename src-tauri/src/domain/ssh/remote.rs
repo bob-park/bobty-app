@@ -5,9 +5,9 @@ use super::remote_path::RemotePath;
 use crate::shared::error::{AppError, AppResult};
 use russh::ChannelMsg;
 use russh::client::Handle;
-use russh_sftp::client::SftpSession;
 use russh_sftp::client::error::Error as SftpError;
 use russh_sftp::client::fs::{File, Metadata};
+use russh_sftp::client::{Config, SftpSession};
 use russh_sftp::protocol::{FileAttributes, OpenFlags, StatusCode};
 use serde::Serialize;
 use std::sync::Arc;
@@ -84,10 +84,17 @@ impl Remote {
                 _ => return Err(AppError::SftpUnavailable),
             }
         }
-        let sftp = SftpSession::new(channel.into_stream()).await.map_err(|e| {
-            log::warn!("sftp did not start: {e}");
-            AppError::SftpUnavailable
-        })?;
+        // A slow disk may need long to sync a big file. A dead connection is noticed by keepalive.
+        let config = Config {
+            request_timeout_secs: 60,
+            ..Default::default()
+        };
+        let sftp = SftpSession::new_with_config(channel.into_stream(), config)
+            .await
+            .map_err(|e| {
+                log::warn!("sftp did not start: {e}");
+                AppError::SftpUnavailable
+            })?;
         Ok(Self(Arc::new(Inner { sftp, handle })))
     }
 

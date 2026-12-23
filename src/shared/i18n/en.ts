@@ -123,7 +123,10 @@ export const en = {
     enterPassword: 'Enter password',
     wrongPassword: "That password didn't work. Try again.",
     serverAsks: 'The server has a question',
-    extraConnection: 'The open connection has no room for another pane, so this pane signs in again.',
+    reasons: {
+      extraPane: 'The open connection has no room for another pane, so this pane signs in again.',
+      files: 'File transfer uses its own connection, apart from the terminal, so it signs in once more.',
+    },
     continue: 'Continue',
   },
   settings: {

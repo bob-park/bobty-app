@@ -81,7 +81,7 @@ impl TestFiles {
         .await;
         let password = Credentials::Password(Zeroizing::new("right".into()));
         let d = TestDelegate::answering(&[]);
-        let (handle, _) = connect(&server.target(), &password, false, d).await?;
+        let (handle, _) = connect(&server.target(), &password, None, d).await?;
         Ok(Self {
             remote: Remote::open(Arc::new(handle)).await?,
             server,

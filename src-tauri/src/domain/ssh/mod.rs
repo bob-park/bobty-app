@@ -2,6 +2,7 @@
 
 pub mod commands;
 mod connect;
+mod file_links;
 pub mod key;
 mod model;
 mod remote;
@@ -12,8 +13,9 @@ mod test_server;
 #[cfg(all(test, unix))]
 pub mod test_sftp;
 
+pub use file_links::{FileLinks, LinkUse};
 pub use model::{
-    Answer, BoxFuture, ConnectionInfo, Delegate, Output, Prompt, SessionEvent, Target,
+    Answer, BoxFuture, ConnectionInfo, Delegate, Output, Prompt, Reason, SessionEvent, Target,
 };
 pub use remote::{EntryKind, Remote, RemoteEntry, RemoteReader, RemoteWriter};
 pub use remote_path::RemotePath;

@@ -35,9 +35,12 @@ pub fn run() {
                 key_store: Box::new(shared::local_key::OsKeyStore),
             });
             let handle = app.handle().clone();
-            app.manage(ssh::Sessions::new(move |connections| {
+            let sessions = ssh::Sessions::new(move |connections| {
                 let _ = handle.emit(ssh::commands::CONNECTIONS, connections);
-            }));
+            });
+            let idle = std::time::Duration::from_secs(60);
+            app.manage(ssh::FileLinks::new(idle, sessions.clone()));
+            app.manage(sessions);
             app.manage(ssh::commands::Prompts::default());
             // After manage(): menu labels read the stored language.
             #[cfg(target_os = "macos")]
@@ -75,6 +78,8 @@ pub fn run() {
             ssh::commands::close_terminal,
             ssh::commands::close_all_terminals,
             ssh::commands::get_connections,
+            ssh::commands::open_files,
+            ssh::commands::close_files,
             vault::commands::get_hosts,
             vault::commands::save_host,
             vault::commands::duplicate_host,

@@ -7,6 +7,7 @@ use russh::keys::{Algorithm, PrivateKey, PublicKey};
 use russh::server::{Auth, Handler, Msg, Response, Session};
 use russh::{Channel, ChannelId, MethodKind, MethodSet, server};
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use zeroize::Zeroizing;
@@ -115,6 +116,7 @@ impl TestServer {
                 log2.lock().unwrap().open += 1;
                 let stream = stream.into_std().unwrap();
                 let handler = Client {
+                    waiting: HashMap::new(),
                     socket: stream.try_clone().unwrap(),
                     options: options.clone(),
                     methods: config.methods.clone(),
@@ -173,6 +175,8 @@ impl Drop for TestServer {
 }
 
 struct Client {
+    /// Open, but not told yet what for.
+    waiting: HashMap<ChannelId, Channel<Msg>>,
     socket: std::net::TcpStream,
     options: Options,
     methods: MethodSet,
@@ -299,19 +303,7 @@ impl Handler for Client {
         }
         self.sessions += 1;
         reply.accept().await;
-        let log = self.log.clone();
-        log.lock().unwrap().shells += 1;
-        #[cfg(unix)]
-        if let Some(options) = &self.options.sftp {
-            let socket = self.socket.try_clone().unwrap();
-            let sftp = super::test_sftp::Sftp::new(options.clone(), socket);
-            russh_sftp::server::run(channel.into_stream(), sftp).await;
-            return Ok(());
-        }
-        tokio::spawn(async move {
-            shell(channel).await;
-            log.lock().unwrap().shells -= 1;
-        });
+        self.waiting.insert(channel.id(), channel);
         Ok(())
     }
 
@@ -322,10 +314,31 @@ impl Handler for Client {
         session: &mut Session,
     ) -> Result<(), Self::Error> {
         #[cfg(unix)]
-        if self.options.sftp.is_some() {
-            return session.channel_success(channel);
+        if let Some(options) = self.options.sftp.clone() {
+            let socket = self.socket.try_clone().unwrap();
+            let sftp = super::test_sftp::Sftp::new(options, socket);
+            session.channel_success(channel)?;
+            let stream = self.waiting.remove(&channel).unwrap().into_stream();
+            russh_sftp::server::run(stream, sftp).await;
+            return Ok(());
         }
         session.channel_failure(channel)
+    }
+
+    async fn shell_request(
+        &mut self,
+        channel: ChannelId,
+        session: &mut Session,
+    ) -> Result<(), Self::Error> {
+        session.channel_success(channel)?;
+        let channel = self.waiting.remove(&channel).unwrap();
+        let log = self.log.clone();
+        log.lock().unwrap().shells += 1;
+        tokio::spawn(async move {
+            shell(channel).await;
+            log.lock().unwrap().shells -= 1;
+        });
+        Ok(())
     }
 
     async fn pty_request(

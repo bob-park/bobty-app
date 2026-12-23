@@ -123,7 +123,10 @@ export const ko: Dict = {
     enterPassword: '비밀번호 입력',
     wrongPassword: '비밀번호가 맞지 않아요. 다시 입력해 주세요.',
     serverAsks: '서버가 추가 정보를 물어봐요',
-    extraConnection: '지금 연결에는 칸을 더 열 수 없어서, 이 칸은 새로 로그인해요.',
+    reasons: {
+      extraPane: '지금 연결에는 칸을 더 열 수 없어서, 이 칸은 새로 로그인해요.',
+      files: '파일 전송은 터미널과 별도로 연결해서, 한 번 더 로그인해요.',
+    },
     continue: '계속',
   },
   settings: {

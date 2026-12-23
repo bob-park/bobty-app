@@ -1,7 +1,7 @@
 //! Terminal sessions. Panes of one target share a connection, each with its own channel.
 
 use super::connect::{Client, connect};
-use super::model::{ConnectionInfo, Delegate, Output, SessionEvent, Target};
+use super::model::{ConnectionInfo, Delegate, Output, Reason, SessionEvent, Target};
 use crate::domain::vault::Credentials;
 use crate::shared::error::{AppError, AppResult};
 use russh::client::{Handle, Msg};
@@ -161,6 +161,15 @@ impl Sessions {
     pub fn connections(&self) -> Vec<ConnectionInfo> {
         self.0.list()
     }
+
+    /// Those of a live connection. `None` while one is still logging in.
+    pub fn credentials(&self, target: &Target) -> Option<Credentials> {
+        let slot = self.0.links.lock().unwrap().get(target)?.clone();
+        let links = slot.try_lock().ok()?;
+        let mut links = links.iter().filter_map(Weak::upgrade);
+        let link = links.find(|l| !l.handle.is_closed())?;
+        Some(link.credentials.clone())
+    }
 }
 
 impl Inner {
@@ -196,7 +205,7 @@ impl Inner {
         let mut links = slot.lock().await;
         let mut credentials = credentials.clone();
         links.retain(|l| l.strong_count() > 0);
-        let mut extra = false;
+        let mut reason = None;
         for link in links.iter().filter_map(Weak::upgrade).collect::<Vec<_>>() {
             if link.handle.is_closed() {
                 continue;
@@ -204,7 +213,7 @@ impl Inner {
             match timeout(CHANNEL_LIMIT, link.handle.channel_open_session()).await {
                 Ok(Ok(channel)) => return Ok((link, channel)),
                 // The server's channel limit is reached: try the next connection.
-                Ok(Err(_)) => extra = true,
+                Ok(Err(_)) => reason = Some(Reason::ExtraPane),
                 // Dead, e.g. after sleep. Its panes notice later; new ones don't wait for it.
                 Err(_) => links.retain(|l| l.as_ptr() != Arc::as_ptr(&link)),
             }
@@ -212,7 +221,7 @@ impl Inner {
             credentials = link.credentials.clone();
         }
 
-        let (handle, credentials) = connect(target, &credentials, extra, delegate).await?;
+        let (handle, credentials) = connect(target, &credentials, reason, delegate).await?;
         let handle = Arc::new(handle);
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let info = ConnectionInfo {
@@ -538,14 +547,14 @@ mod tests {
                 Prompt::Questions {
                     username,
                     address,
-                    extra,
+                    reason,
                     ..
-                } => Some((format!("{username}@{address}"), extra)),
+                } => Some((format!("{username}@{address}"), reason)),
                 _ => None,
             })
             .collect();
         let who = "deploy@127.0.0.1".to_string();
-        assert_eq!(why, [(who.clone(), false), (who, true)]);
+        assert_eq!(why, [(who.clone(), None), (who, Some(Reason::ExtraPane))]);
     }
 
     #[tokio::test]

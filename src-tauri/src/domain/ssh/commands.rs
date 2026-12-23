@@ -1,10 +1,11 @@
 //! Tauri adapters: a pane's output `Channel`, and prompts the page answers.
 
 use super::{
-    Answer, BoxFuture, ConnectionInfo, Delegate, Output, Prompt, SessionEvent, Sessions, Target,
+    Answer, BoxFuture, ConnectionInfo, Delegate, FileLinks, Output, Prompt, SessionEvent, Sessions,
+    Target,
 };
 use crate::app::state::AppState;
-use crate::domain::vault::{HostKeyCheck, KnownHost};
+use crate::domain::vault::{Credentials, HostKeyCheck, KnownHost};
 use crate::shared::error::AppResult;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -91,6 +92,40 @@ impl Delegate for PageDelegate {
     }
 }
 
+fn target(state: &AppState, host_id: String) -> AppResult<(Target, Credentials)> {
+    let (host, credentials) = state.vault(|v| v.credentials(&host_id))?;
+    let target = Target {
+        host_id,
+        address: host.address,
+        port: host.port,
+        username: host.username,
+    };
+    Ok((target, credentials))
+}
+
+/// Keeps the server's file connection open until `close_files`. Sends the events of a terminal.
+#[tauri::command(async)]
+pub fn open_files(
+    app: AppHandle,
+    state: State<AppState>,
+    links: State<FileLinks>,
+    host_id: String,
+    on_event: Channel<InvokeResponseBody>,
+) -> AppResult<u64> {
+    let (target, credentials) = target(&state, host_id)?;
+    let page = Arc::new(Page(on_event));
+    let delegate = Arc::new(PageDelegate {
+        app,
+        page: page.clone(),
+    });
+    Ok(links.open_view(target, credentials, delegate, page))
+}
+
+#[tauri::command]
+pub fn close_files(links: State<FileLinks>, view_id: u64) {
+    links.close_view(view_id);
+}
+
 #[tauri::command(async)]
 pub fn open_terminal(
     app: AppHandle,
@@ -101,13 +136,7 @@ pub fn open_terminal(
     rows: u32,
     on_output: Channel<InvokeResponseBody>,
 ) -> AppResult<u64> {
-    let (host, credentials) = state.vault(|v| v.credentials(&host_id))?;
-    let target = Target {
-        host_id,
-        address: host.address,
-        port: host.port,
-        username: host.username,
-    };
+    let (target, credentials) = target(&state, host_id)?;
     let page = Arc::new(Page(on_output));
     let delegate = Arc::new(PageDelegate {
         app,
@@ -153,8 +182,9 @@ pub fn close_terminal(sessions: State<Sessions>, session_id: u64) {
 }
 
 #[tauri::command]
-pub fn close_all_terminals(sessions: State<Sessions>) {
+pub fn close_all_terminals(sessions: State<Sessions>, links: State<FileLinks>) {
     sessions.close_all();
+    links.close_views();
 }
 
 #[tauri::command]

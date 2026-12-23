@@ -97,8 +97,10 @@ export default function PromptDialog({ promptId, prompt, autoFocus, onAnswered }
         {prompt.kind === 'questions' && (
           <p className="text-muted">
             {prompt.username}@{prompt.address}
-            {prompt.extra && <span className="mt-1 block">{t.terminal.extraConnection}</span>}
           </p>
+        )}
+        {prompt.kind !== 'hostKey' && prompt.reason && (
+          <p className="text-muted">{t.terminal.reasons[prompt.reason]}</p>
         )}
         {prompt.kind === 'questions' && prompt.instructions && (
           <p className="text-muted whitespace-pre-wrap">{prompt.instructions}</p>

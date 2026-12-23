@@ -1,7 +1,7 @@
 //! Opens one SSH connection: TCP, key exchange, host key check, login.
 
 use super::key;
-use super::model::{Answer, Delegate, Prompt, Question, Target};
+use super::model::{Answer, Delegate, Prompt, Question, Reason, Target};
 use crate::domain::vault::{Credentials, HostKeyCheck};
 use crate::shared::error::{AppError, AppResult};
 use russh::client::{self, AuthResult, Handle, KeyboardInteractiveAuthResponse as Reply};
@@ -42,7 +42,7 @@ impl From<russh::Error> for AppError {
 /// Asks the user, and remembers that it is doing so.
 struct Asker {
     target: Target,
-    extra: bool,
+    reason: Option<Reason>,
     delegate: Arc<dyn Delegate>,
     asking: AtomicBool,
     /// Its sender lives as long as `connect`: russh checks the host key in a task of its own,
@@ -103,21 +103,21 @@ impl client::Handler for Client {
 }
 
 /// Returns the credentials that worked, so another connection needn't ask for a typed password.
-/// `extra`: the user already has a connection to this server, which can't take another pane.
+/// `reason`: set when the user already has a connection to this server.
 pub async fn connect(
     target: &Target,
     credentials: &Credentials,
-    extra: bool,
+    reason: Option<Reason>,
     delegate: Arc<dyn Delegate>,
 ) -> AppResult<(Handle<Client>, Credentials)> {
-    connect_within(CONNECT_LIMIT, target, credentials, extra, delegate).await
+    connect_within(CONNECT_LIMIT, target, credentials, reason, delegate).await
 }
 
 async fn connect_within(
     limit: Duration,
     target: &Target,
     credentials: &Credentials,
-    extra: bool,
+    reason: Option<Reason>,
     delegate: Arc<dyn Delegate>,
 ) -> AppResult<(Handle<Client>, Credentials)> {
     let stored = delegate.known_host(&target.address, target.port)?;
@@ -130,7 +130,7 @@ async fn connect_within(
     let asker = Arc::new(Asker {
         gone,
         target: target.clone(),
-        extra,
+        reason,
         delegate,
         asking: AtomicBool::new(false),
     });
@@ -247,6 +247,7 @@ async fn login(
                         username: user.into(),
                         address: asker.target.address.clone(),
                         retry: failed > 0,
+                        reason: asker.reason,
                     };
                     let mut texts = asker.ask(prompt).await?;
                     texts.pop().ok_or(AppError::Cancelled)?
@@ -342,7 +343,7 @@ async fn answer(
                     let prompt = Prompt::Questions {
                         username: user.into(),
                         address: asker.target.address.clone(),
-                        extra: asker.extra,
+                        reason: asker.reason,
                         name,
                         instructions,
                         questions: questions.collect(),
@@ -394,7 +395,7 @@ mod tests {
     }
 
     async fn code(server: &TestServer, c: Credentials, d: Arc<TestDelegate>) -> &'static str {
-        match connect(&server.target(), &c, false, d).await {
+        match connect(&server.target(), &c, None, d).await {
             Ok(_) => "OK",
             Err(e) => e.code(),
         }
@@ -481,7 +482,7 @@ mod tests {
     async fn typed_password_is_returned_for_later_connections() {
         let server = TestServer::start(Options::default()).await;
         let d = TestDelegate::answering(&["right"]);
-        let (_, used) = connect(&server.target(), &Credentials::Ask, false, d.clone())
+        let (_, used) = connect(&server.target(), &Credentials::Ask, None, d.clone())
             .await
             .unwrap();
         assert!(matches!(used, Credentials::Password(p) if p.as_str() == "right"));
@@ -533,7 +534,7 @@ mod tests {
     async fn unknown_host_key_asks_before_any_credential() {
         let server = TestServer::start(Options::default()).await;
         let d = Arc::new(Refusing(TestDelegate::default()));
-        let r = connect(&server.target(), &password("right"), false, d.clone()).await;
+        let r = connect(&server.target(), &password("right"), None, d.clone()).await;
         assert_eq!(r.err().unwrap().code(), "CANCELLED");
         assert!(server.credentials().is_empty());
         assert!(d.0.trusted.lock().unwrap().is_none());
@@ -610,11 +611,11 @@ mod tests {
         };
         let d = TestDelegate::answering(&[]);
         let limit = Duration::from_millis(200);
-        let r = connect_within(limit, &target, &Credentials::Ask, false, d.clone()).await;
+        let r = connect_within(limit, &target, &Credentials::Ask, None, d.clone()).await;
         assert_eq!(r.err().unwrap().code(), "CONNECT_TIMEOUT");
 
         drop(listener);
-        let r = connect(&target, &Credentials::Ask, false, d).await;
+        let r = connect(&target, &Credentials::Ask, None, d).await;
         assert_eq!(r.err().unwrap().code(), "CONNECT_FAILED");
     }
 
@@ -664,7 +665,7 @@ mod tests {
             }
         };
         tokio::select! {
-            _ = connect(&target, &Credentials::Ask, false, d) => panic!("nobody answered"),
+            _ = connect(&target, &Credentials::Ask, None, d) => panic!("nobody answered"),
             _ = asked => {}
         }
         for _ in 0..200 {
@@ -700,7 +701,7 @@ mod tests {
         let server = TestServer::start(Options::default()).await;
         let d = Arc::new(Slow(TestDelegate::answering(&[])));
         let limit = Duration::from_millis(600);
-        let r = connect_within(limit, &server.target(), &password("right"), false, d).await;
+        let r = connect_within(limit, &server.target(), &password("right"), None, d).await;
         assert!(r.is_ok(), "{:?}", r.err());
     }
 }
