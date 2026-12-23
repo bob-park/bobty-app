@@ -37,6 +37,19 @@ pub enum AppError {
     /// Only offers algorithms that are no longer safe.
     #[error("unsupported server: {0}")]
     UnsupportedServer(String),
+    #[error("the server has no SFTP")]
+    SftpUnavailable,
+    #[error("not found")]
+    NotFound,
+    #[error("permission denied")]
+    PermissionDenied,
+    #[error("already exists")]
+    AlreadyExists,
+    #[error("no space left")]
+    NoSpace,
+    /// The server refused a file operation without a precise reason.
+    #[error("the server refused: {0}")]
+    Remote(String),
     #[error("the connection was lost")]
     Disconnected,
     #[error("cancelled")]
@@ -60,6 +73,12 @@ impl AppError {
             AppError::ConnectTimeout => "CONNECT_TIMEOUT",
             AppError::AuthFailed => "AUTH_FAILED",
             AppError::UnsupportedServer(_) => "UNSUPPORTED_SERVER",
+            AppError::SftpUnavailable => "SFTP_UNAVAILABLE",
+            AppError::NotFound => "NOT_FOUND",
+            AppError::PermissionDenied => "PERMISSION_DENIED",
+            AppError::AlreadyExists => "ALREADY_EXISTS",
+            AppError::NoSpace => "NO_SPACE",
+            AppError::Remote(_) => "REMOTE_FAILED",
             AppError::Disconnected => "DISCONNECTED",
             AppError::Cancelled => "CANCELLED",
         }

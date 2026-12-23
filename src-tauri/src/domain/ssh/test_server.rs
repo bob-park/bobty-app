@@ -38,6 +38,8 @@ pub struct Options {
     pub first_stalls: bool,
     /// Ends the connection after a wrong password.
     pub hangs_up: bool,
+    #[cfg(unix)]
+    pub sftp: Option<super::test_sftp::SftpOptions>,
     pub max_sessions: usize,
 }
 
@@ -52,6 +54,8 @@ impl Default for Options {
             second: None,
             first_stalls: false,
             hangs_up: false,
+            #[cfg(unix)]
+            sftp: None,
             max_sessions: 10,
         }
     }
@@ -297,11 +301,31 @@ impl Handler for Client {
         reply.accept().await;
         let log = self.log.clone();
         log.lock().unwrap().shells += 1;
+        #[cfg(unix)]
+        if let Some(options) = &self.options.sftp {
+            let socket = self.socket.try_clone().unwrap();
+            let sftp = super::test_sftp::Sftp::new(options.clone(), socket);
+            russh_sftp::server::run(channel.into_stream(), sftp).await;
+            return Ok(());
+        }
         tokio::spawn(async move {
             shell(channel).await;
             log.lock().unwrap().shells -= 1;
         });
         Ok(())
+    }
+
+    async fn subsystem_request(
+        &mut self,
+        channel: ChannelId,
+        _: &str,
+        session: &mut Session,
+    ) -> Result<(), Self::Error> {
+        #[cfg(unix)]
+        if self.options.sftp.is_some() {
+            return session.channel_success(channel);
+        }
+        session.channel_failure(channel)
     }
 
     async fn pty_request(

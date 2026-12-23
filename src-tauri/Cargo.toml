@@ -23,13 +23,17 @@ tauri-plugin-autostart = "2.7.0"
 tauri-plugin-updater = "2.13.1"
 sys-locale = "0.3.2"
 russh = "=0.67.1"
-tokio = { version = "1", features = ["sync", "time", "net", "rt", "macros"] }
+russh-sftp = { version = "=4.0.0", features = ["raw-string"] }
+tokio = { version = "1", features = ["sync", "time", "net", "rt", "macros", "fs", "io-util"] }
+icu_normalizer = "2"
 chacha20poly1305 = "0.11"
 getrandom = "0.4"
 zeroize = "1"
 keyring = "4"
 uuid = { version = "1", features = ["v4"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
 tauri-plugin-clipboard-manager = "2"
 rusqlite = { version = "0.40.2", features = ["bundled"] }
 
