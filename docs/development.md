@@ -112,7 +112,7 @@ src-tauri/
 ├─ capabilities/default.json  # 웹뷰 권한
 └─ src/
    ├─ lib.rs                  # 조립만: 플러그인, setup, command 등록
-   ├─ app/                    # 앱 껍데기: state, window, menu, tray, updater, autostart, i18n(네이티브 라벨)
+   ├─ app/                    # 앱 껍데기: state, window, menu, tray, updater, autostart, quit, notify, i18n(네이티브 라벨)
    ├─ domain/<name>/          # mod.rs(공개 API) · model.rs · repository.rs(SQL) · commands.rs(Tauri 어댑터)
    └─ shared/                 # db.rs(열기·마이그레이션), migrations/*.sql, error.rs(AppError)
 

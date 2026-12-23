@@ -1,0 +1,28 @@
+# 11-sftp: Files and transfers
+
+- Priority: P0
+- Preconditions: as 08-vault, with the test server saved. A local folder with a file of about 500 MB, a small text file, a file with a Korean name, and a folder of 1,000 small files that also holds a symbolic link.
+
+## Steps
+1. SFTP tab: choose the server. Go through folders by double-click, `return`, `cmd+up` and the parent button. Click the first row of a list that scrolls. Sort by each column, search, show hidden files.
+2. Right pane: make a folder with a Korean name and a space, try the same name again, rename it, delete it.
+3. Open a folder without permission, then go back.
+4. Select all on the left, upload. While it runs, open a terminal and type, close its tab, hide the window, show it again.
+5. Upload the same files again: answer one question with the mouse, put one off with `escape` and take it up with `files.answer` from the Vault tab, then `files.applyToRest`.
+6. Drag a file from pane to pane, press `escape` during another drag, drop a file from Finder on the server pane.
+7. Download a file and press its "Show in Finder" button.
+8. Cancel a large upload. Restart the server during another one, then reconnect and press `files.retry`.
+9. Hide the window during a transfer (an app bundle; a dev run can't notify).
+10. Quit during a transfer (01-launch-quit, step 6).
+
+## Expected
+- Step 1: the clicked row is selected and the list doesn't jump.
+- Step 2: the taken name shows `errors.ALREADY_EXISTS` in the dialog; deleting asks first.
+- Step 4: cards at the bottom right on every tab; the terminal answers at once; the transfer goes on. Plain successes leave after 5 s, the folder stays with `files.skippedLinks`.
+- Step 5: the original stays until the new file is complete.
+- Step 6: the pane that takes the files is marked and no card covers it. `escape` ends the drag without a transfer.
+- Step 8: no `.bobty-*` file stays after the cancel; the lost connection shows as a failure and the retry completes. Checksums are equal.
+- Step 9: one notification for transfers that end together.
+
+## UX checks
+- At 900×600, can every row and button still be reached with cards on screen?

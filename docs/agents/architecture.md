@@ -34,7 +34,7 @@ Errors travel back as `AppError` → `{ code, message }` ([error-handling](./con
 | Layer | Path | May import `tauri`? |
 | ----- | ---- | ------------------- |
 | Assembly | `lib.rs` | yes — plugins, setup, `generate_handler!` only |
-| App shell | `app/` (state, window, menu, tray, updater, autostart, i18n) | yes |
+| App shell | `app/` (state, window, menu, tray, updater, autostart, quit, notify, i18n) | yes |
 | Domain adapters | `domain/<name>/commands.rs` | yes |
 | Domain core | `domain/<name>/{mod,model,repository}.rs` | **no** |
 | Infrastructure | `shared/` (db, error, migrations) | **no** |
@@ -46,13 +46,16 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 - `AppState { db, key_store }` (`app/state.rs`) — one connection, locked per command. `state.vault(|v| …)` gives the vault domain the connection and the field-encryption key.
 - `ssh::Sessions` — running terminals. Panes with an equal target share one SSH connection; it disconnects with its last pane.
 - `ssh::commands::Prompts` — questions (host key, password, one-time code) waiting for the page's answer.
+- `ssh::FileLinks` — SFTP connections, one per server, apart from the terminals. An unused one closes after a minute.
+- `files::Queue` — transfers. In memory only: they end with the app.
+- `quit::Asking`, `notify::Notifier` — the open quit question; what the next notification will say.
 - `UpdateState` (`app/updater.rs`) — update status and the downloaded bundle, in memory.
 - Each **window is a separate JS context**: React Query caches and Zustand stores are per window. Cross-window changes are broadcast as Tauri events ([react-query](./libs/react-query.md#multiple-windows)).
 
 ## Startup (`lib.rs` → `setup`)
 
-1. Plugins: single-instance (must be first; a second launch calls `show_main`), log, autostart, updater, dialog, clipboard-manager.
-2. Open + migrate `app.db` in the app data dir → `manage(AppState)`, then `Sessions` and `Prompts`.
+1. Plugins: single-instance (must be first; a second launch calls `show_main`), log, autostart, updater, dialog, clipboard-manager, notification, opener.
+2. Open + migrate `app.db` in the app data dir → `manage(AppState)`, then `Sessions`, `Prompts`, `FileLinks` and `Queue`.
 3. macOS app menu (needs `AppState` for its localized labels — keep it after `manage`).
 4. Build windows. They are `create: false` in `tauri.conf.json` so no webview can call a command before state exists.
 5. Tray, then the periodic updater thread.
@@ -67,7 +70,7 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 Closing any window **hides** it (`window::hide_on_close`); the app lives in the tray until "Quit". `show_settings` emits `settings://opened` so the page resets to its first tab. `Cmd+W` is a changeable shortcut, not a menu item: it closes a dialog, then a pane, and hides the window only when neither is there.
 
 - `main` starts at 1200×760, at least 900×600. macOS uses an overlay title bar, so `TopBar` is the drag region and leaves room for the traffic lights.
-- `App` keeps the vault and every terminal mounted and hides what isn't shown. `TerminalLayer` renders all panes of all tabs as one flat list, placed by rectangle: unmounting a pane ends its session, so a split, a move or a tab switch must only change its rectangle.
+- `App` keeps the vault, the SFTP screen and every terminal mounted and hides what isn't shown. `TransferToasts` lies over all of them. `TerminalLayer` renders all panes of all tabs as one flat list, placed by rectangle: unmounting a pane ends its session, so a split, a move or a tab switch must only change its rectangle.
 
 ## Terminal sessions
 
@@ -75,6 +78,24 @@ Closing any window **hides** it (`window::hide_on_close`); the app lives in the 
 - Flow control: the page calls `ack_terminal` after drawing. With more than 256 KiB unacknowledged, the session stops reading, which holds back that channel only.
 - The page closes sessions it can't reach any more: `main.tsx` calls `close_all_terminals` once at startup, because a reload drops every pane.
 - `domain/ssh` is the only place that uses `russh`. Its core knows the app through two traits, `Delegate` (user and known hosts) and `Output` (the pane), so its tests run against a real SSH server in the same process.
+
+## Files and transfers
+
+- `domain/ssh` owns the SFTP side: `FileLinks` hands out `Remote`s, and `RemotePath` holds a path as raw bytes, because a server's file names need not be UTF-8. `domain/files` holds everything else: local folders, names, copying, the queue.
+- A command only queues. `Queue` runs at most four files at once per server, asks its questions through the transfer list, and reports the whole list at most every 200 ms as `files://transfers`.
+- **Replacing a file never leaves a broken one** (`files/copy.rs`):
+  1. Write `.bobty-<id>.part` next to the target, following the target if it is a link.
+  2. Give it the old file's permissions, then rename it over the target (`posix-rename`, else move the old file aside and restore it on failure).
+  3. Remove the `.part` on cancel and failure.
+  4. When the folder isn't writable, or the owner would change, ask before writing into the file directly.
+- Names are checked for the side they go to (`files/names.rs`): Windows' reserved names and characters, Unicode forms, names that differ only in case.
+- **Dropping files:** Tauri's file drop turns HTML5 drag and drop off on Windows, so drags inside the app use pointer events (`utils/pointerDrag.ts`). A drop position is in points on macOS and in physical pixels on Windows (`useFinderDrop`).
+
+## Quitting
+
+- Tray Quit, `Cmd+Q` and "Restart to Update" go through `quit::confirm`. With running transfers it shows the main window, emits `app://confirm-quit` and waits for `answer_quit`. After a yes it cancels the transfers and gives them up to 3 s to remove their unfinished files.
+- It can't catch a logout, a shutdown or a killed process. A `.bobty-*.part` may stay on the server then; the target file is whole.
+- `app/notify.rs` sends one system notification for transfers that ended, or ask something, while the main window is hidden or not focused.
 
 ## Updater
 

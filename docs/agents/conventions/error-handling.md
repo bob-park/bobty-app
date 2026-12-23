@@ -25,6 +25,11 @@ related:
 | `ConnectFailed(String)`, `ConnectTimeout` | `CONNECT_FAILED`, `CONNECT_TIMEOUT` | TCP or key exchange failed |
 | `AuthFailed` | `AUTH_FAILED` | every login attempt was rejected |
 | `UnsupportedServer(String)` | `UNSUPPORTED_SERVER` | the server only offers unsafe algorithms |
+| `SftpUnavailable` | `SFTP_UNAVAILABLE` | the server has no SFTP |
+| `NotFound`, `PermissionDenied`, `AlreadyExists`, `NoSpace` | `NOT_FOUND`, `PERMISSION_DENIED`, `ALREADY_EXISTS`, `NO_SPACE` | file operations on either side |
+| `BadName` | `BAD_NAME` | the receiving computer can't have a file of this name |
+| `SourceChanged` | `SOURCE_CHANGED` | the file changed while it was copied |
+| `Remote(String)` | `REMOTE_FAILED` | the server refused without a precise reason |
 | `Disconnected`, `Cancelled` | `DISCONNECTED`, `CANCELLED` | the connection dropped; the user cancelled a prompt |
 
 - Add a variant only when the frontend must **branch** on it. Give it a stable SCREAMING_SNAKE `code` in `AppError::code()`.

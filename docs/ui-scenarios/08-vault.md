@@ -9,7 +9,7 @@
 3. Edit the server, change its name, press `escape`.
 4. Keys: generate one, then import a protected key with a wrong passphrase.
 5. Snippets: add one. Known hosts: open the screen.
-6. Delete the server.
+6. Press the server's `vault.openFiles` button, go back to the Vault, then delete the server.
 7. Drag the sidebar's right edge, then focus it and press the arrow keys. Hide the sidebar with its button in the title bar and show it with `cmd+b` (`ctrl+shift+b`). Restart the app.
 
 ## Expected
@@ -17,7 +17,7 @@
 - Step 2: only `Test` is listed while searching, whatever folder is open.
 - Step 3: a dialog asks before the change is lost.
 - Step 4: the key appears with its type and public key; the import shows `errors.KEY_PASSPHRASE_WRONG` next to the passphrase field.
-- Step 6: a dialog names the server; Cancel keeps it.
+- Step 6: the SFTP tab opens with that server on the right. A dialog names the server; Cancel keeps it.
 - Step 7: the width follows, between 140 and 280 px; width and visibility survive the restart.
 - No `role="alert"` except in steps 1 and 4.
 

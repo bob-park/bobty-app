@@ -53,6 +53,8 @@ export async function setTheme(theme: ThemePref) {
 | `settings://opened` (`SETTINGS_OPENED`) | — | `window::show_settings` | `SettingsApp` (reset to first tab) |
 | `update://status` (`UPDATE_STATUS`) | `UpdateStatus` | `updater::set_status` | `useUpdateStatus` |
 | `ssh://connections` (`CONNECTIONS`) | `ConnectionInfo[]` | `ssh::Sessions` | the server list (latency) |
+| `files://transfers` (`TRANSFERS`) | `Transfer[]`, always the whole list | `files::Queue` | `useTransfersListener` |
+| `app://confirm-quit` (`CONFIRM_QUIT`) | number of running transfers | `quit::confirm` | `QuitDialog` |
 
 - Name events `<domain>://<event>` in kebab-case and export the name as a `const` in Rust.
 - Emit an event whenever a change made in one window must reach others. Each window has its own cache ([react-query](../libs/react-query.md#multiple-windows)).
@@ -60,6 +62,6 @@ export async function setTheme(theme: ThemePref) {
 
 ## Permissions
 
-- Plugins used only from Rust (autostart, updater) need no capability.
+- Plugins used only from Rust (autostart, updater, notification, opener) need no capability.
 - A plugin called **from JS** needs its permission in `src-tauri/capabilities/default.json`.
 - A new window label must be added to that file's `windows` list.

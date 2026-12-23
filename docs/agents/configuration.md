@@ -27,7 +27,7 @@ related:
 ## Capabilities
 
 - `capabilities/default.json` lists the windows (`main`, `settings`) and `core:default`.
-- A plugin API **called from JS** needs its permission here. Rust-only plugin use does not.
+- A plugin API **called from JS** needs its permission here. Rust-only plugin use (notification, opener) does not.
 - A new window label must be added here.
 
 ## Secrets

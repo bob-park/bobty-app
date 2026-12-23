@@ -36,7 +36,13 @@ When the two disagree, ask the user. Do not invent a third style.
   - `Switch`: for on/off
   - `Button`
 - **Icons on buttons:** a button with a clear meaning gets an icon before its text (`icon` prop): add `plus`, delete `trash`, edit `edit`, copy `copy`, import `import`, reconnect and reset `redo`. Cancel and Save stay text only. One action uses one icon everywhere. Icons are inline SVG paths in `src/shared/components/icons/Icon.tsx`; don't add an icon library. An icon-only button is an `IconButton`, whose `label` is both its name and its tooltip.
-- Forms use `src/shared/components/form/*`, questions use `ConfirmDialog`.
+- Forms use `src/shared/components/form/*`, questions use `ConfirmDialog` (or `Modal` for more than two answers), never a system alert.
+- **Transfers** are toast cards (`TransferToasts`) at the bottom right of every tab. What succeeded leaves after 5 s; failures, questions and skipped links stay.
+- **Motion** lives in `globals.css`:
+  - `button`, `summary`, `select`, `[role='option']` and `[data-hover]` fade their hover, press and selection styles. Put `data-hover` on any other element with a `hover:` style.
+  - Something that appears uses `enter-fade`, `enter-left` or `enter-right`; a screen that stays mounted uses `screen-fade`. Things leave at once.
+  - `prefers-reduced-motion` switches all of it off in one place.
+- A focus outline follows the element's corners: a focusable area gets `rounded-xl` like the controls.
 - Every string comes from `useI18n().t` ([i18n](./libs/i18n.md)).
 - **Accessibility:**
   - Keep the roles the building blocks use: `radiogroup`/`radio`, `switch`, `tablist`/`tab`.
