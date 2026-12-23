@@ -1,18 +1,22 @@
+import { useEffect } from 'react';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   getAutoUpdate,
   getAutostart,
   getLocale,
+  getNotificationPermission,
   getShortcuts,
   getTheme,
+  requestNotificationPermission,
   setAutoUpdate,
   setAutostart,
   setLocale,
   setShortcuts,
   setTheme,
 } from '@/domain/settings/apis/settings';
-import type { LocalePref, ThemePref } from '@/domain/settings/apis/settings.dto';
+import type { LocalePref, NotificationPermission, ThemePref } from '@/domain/settings/apis/settings.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import type { QueryMutationHandle } from '@/shared/queries';
 import { platform } from '@/utils/platform';
@@ -135,6 +139,43 @@ export function useAutostartUpdate({ onSuccess, onError }: QueryMutationHandle<b
   });
 
   return { updateAutostart: mutate, isLoading: isPending };
+}
+
+const NOTIFICATION_PERMISSION_QUERY_KEY = ['settings', 'notificationPermission'];
+
+export function useNotificationPermission() {
+  const { data, refetch } = useQuery<NotificationPermission | null>({
+    queryKey: NOTIFICATION_PERMISSION_QUERY_KEY,
+    queryFn: getNotificationPermission,
+    staleTime: 0,
+  });
+
+  // It changes in the system's settings, so look again when the user comes back from there.
+  useEffect(() => {
+    const handleFocus = () => {
+      void refetch();
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [refetch]);
+
+  return { permission: data ?? undefined };
+}
+
+export function useNotificationPermissionRequest() {
+  const queryClient = useQueryClient();
+
+  const { mutate, isPending } = useMutation<NotificationPermission | null, AppError>({
+    mutationKey: ['settings', 'notificationPermission', 'request'],
+    mutationFn: requestNotificationPermission,
+    onSuccess: (data) => {
+      queryClient.setQueryData(NOTIFICATION_PERMISSION_QUERY_KEY, data);
+    },
+  });
+
+  return { requestPermission: mutate, isLoading: isPending };
 }
 
 export function useShortcutPrefs() {

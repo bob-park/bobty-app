@@ -1,6 +1,7 @@
 // 24×24 stroke icons, drawn for Bobty.
 const PATHS = {
   back: <path d="M15 5l-7 7 7 7" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
   computer: (

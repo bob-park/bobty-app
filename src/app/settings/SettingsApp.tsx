@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import AutostartSwitch from '@/app/settings/_components/AutostartSwitch';
+import NotificationRow from '@/app/settings/_components/NotificationRow';
 import ShortcutSection from '@/app/settings/_components/ShortcutSection';
 import Tabs, { type SettingsTab } from '@/app/settings/_components/Tabs';
 import UpdateSection from '@/domain/updater/components/UpdateSection';
@@ -55,6 +56,7 @@ export default function SettingsApp() {
             <SettingRow label={t.settings.launchAtLogin}>
               <AutostartSwitch />
             </SettingRow>
+            <NotificationRow />
           </SettingSection>
         )}
         {tab === 'shortcuts' && <ShortcutSection />}

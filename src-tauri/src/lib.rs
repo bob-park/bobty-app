@@ -69,6 +69,8 @@ pub fn run() {
             app::quit::answer_quit,
             app::autostart::get_autostart,
             app::autostart::set_autostart,
+            app::notify_permission::get_notification_permission,
+            app::notify_permission::request_notification_permission,
             app::updater::check_update,
             app::updater::get_update_status,
             app::updater::install_update_and_restart,
