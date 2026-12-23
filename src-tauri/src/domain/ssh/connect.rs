@@ -1,0 +1,616 @@
+//! Opens one SSH connection: TCP, key exchange, host key check, login.
+
+use super::key;
+use super::model::{Answer, Delegate, Prompt, Question, Target};
+use crate::domain::vault::{Credentials, HostKeyCheck};
+use crate::shared::error::{AppError, AppResult};
+use russh::client::{self, AuthResult, Handle, KeyboardInteractiveAuthResponse as Reply};
+use russh::keys::{Algorithm, HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate};
+use russh::{MethodKind, MethodSet, Preferred};
+use std::borrow::Cow;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+use zeroize::Zeroizing;
+
+/// For TCP and key exchange. Time spent on a prompt doesn't count.
+const CONNECT_LIMIT: Duration = Duration::from_secs(15);
+/// For one login step; some servers check passwords slowly.
+const AUTH_LIMIT: Duration = Duration::from_secs(60);
+const MAX_ATTEMPTS: u32 = 3;
+/// Stops a server that keeps asking without end.
+const MAX_ROUNDS: u32 = 20;
+
+impl From<russh::Error> for AppError {
+    fn from(e: russh::Error) -> Self {
+        use russh::Error as E;
+        match e {
+            E::NoCommonAlgo { .. } | E::UnknownAlgo => AppError::UnsupportedServer(e.to_string()),
+            E::Disconnect
+            | E::HUP
+            | E::KeepaliveTimeout
+            | E::InactivityTimeout
+            | E::SendError
+            | E::RecvError => AppError::Disconnected,
+            E::ConnectionTimeout => AppError::ConnectTimeout,
+            e => AppError::ConnectFailed(e.to_string()),
+        }
+    }
+}
+
+/// Asks the user, and remembers that it is doing so.
+struct Asker {
+    delegate: Arc<dyn Delegate>,
+    asking: AtomicBool,
+}
+
+impl Asker {
+    async fn ask(&self, prompt: Prompt) -> AppResult<Vec<Zeroizing<String>>> {
+        self.asking.store(true, Ordering::Relaxed);
+        let answer = self.delegate.ask(prompt).await;
+        self.asking.store(false, Ordering::Relaxed);
+        match answer {
+            Answer::Accept => Ok(vec![]),
+            Answer::Text(texts) => Ok(texts),
+            Answer::Cancel => Err(AppError::Cancelled),
+        }
+    }
+}
+
+pub struct Client {
+    target: Target,
+    asker: Arc<Asker>,
+}
+
+impl client::Handler for Client {
+    type Error = AppError;
+
+    /// Runs before any credential is sent.
+    async fn check_server_key(&mut self, key: &PublicKeyOrCertificate) -> AppResult<bool> {
+        let PublicKeyOrCertificate::PublicKey { key, .. } = key else {
+            return Err(AppError::UnsupportedServer("host certificate".into()));
+        };
+        let info = key::info(key)?;
+        let (address, port) = (&self.target.address, self.target.port);
+        let delegate = &self.asker.delegate;
+        match delegate.check_host_key(address, port, &info.public_key)? {
+            HostKeyCheck::Known => {}
+            HostKeyCheck::Changed { .. } => {
+                return Err(AppError::HostKeyChanged(format!("{address}:{port}")));
+            }
+            HostKeyCheck::Unknown => {
+                let prompt = Prompt::HostKey {
+                    address: address.clone(),
+                    port,
+                    algorithm: info.algorithm,
+                    fingerprint: info.fingerprint,
+                };
+                self.asker.ask(prompt).await?;
+                delegate.trust_host_key(address, port, &info.public_key)?;
+            }
+        }
+        Ok(true)
+    }
+}
+
+/// Returns the credentials that worked, so another connection needn't ask for a typed password.
+pub async fn connect(
+    target: &Target,
+    credentials: &Credentials,
+    delegate: Arc<dyn Delegate>,
+) -> AppResult<(Handle<Client>, Credentials)> {
+    connect_within(CONNECT_LIMIT, target, credentials, delegate).await
+}
+
+async fn connect_within(
+    limit: Duration,
+    target: &Target,
+    credentials: &Credentials,
+    delegate: Arc<dyn Delegate>,
+) -> AppResult<(Handle<Client>, Credentials)> {
+    let stored = delegate.known_host(&target.address, target.port)?;
+    let mut config = client::Config::default();
+    config.preferred.key = Cow::Owned(host_key_order(stored.map(|k| k.algorithm).as_deref()));
+    config.keepalive_interval = Some(Duration::from_secs(15));
+    config.keepalive_max = 3;
+    config.nodelay = true;
+    let asker = Arc::new(Asker {
+        delegate,
+        asking: AtomicBool::new(false),
+    });
+    let client = Client {
+        target: target.clone(),
+        asker: asker.clone(),
+    };
+    let address = (target.address.as_str(), target.port);
+    let mut handle = within(
+        limit,
+        &asker,
+        client::connect(Arc::new(config), address, client),
+    )
+    .await?;
+    let used = login(&mut handle, target, credentials, &asker).await?;
+    Ok((handle, used))
+}
+
+/// Runs `work` with a time limit that stands still while the user is being asked.
+async fn within<T>(
+    limit: Duration,
+    asker: &Asker,
+    work: impl Future<Output = AppResult<T>>,
+) -> AppResult<T> {
+    let step = Duration::from_millis(100);
+    let mut left = limit;
+    let mut work = std::pin::pin!(work);
+    while !left.is_zero() {
+        let slice = step.min(left);
+        if let Ok(result) = tokio::time::timeout(slice, &mut work).await {
+            return result;
+        }
+        if !asker.asking.load(Ordering::Relaxed) {
+            left -= slice;
+        }
+    }
+    Err(AppError::ConnectTimeout)
+}
+
+/// russh's order without SHA-1 (`ssh-rsa`), and with the trusted key's type first, so a server
+/// with several keys shows the one we know.
+fn host_key_order(stored: Option<&str>) -> Vec<Algorithm> {
+    let mut order: Vec<Algorithm> = Preferred::DEFAULT.key.to_vec();
+    order.retain(|a| !matches!(a, Algorithm::Rsa { hash: None }));
+    if let Some(stored) = stored {
+        // Stable sort: matches first.
+        order.sort_by_key(|a| match a {
+            Algorithm::Rsa { .. } => stored != "ssh-rsa",
+            a => a.as_str() != stored,
+        });
+    }
+    order
+}
+
+async fn login(
+    handle: &mut Handle<Client>,
+    target: &Target,
+    credentials: &Credentials,
+    asker: &Asker,
+) -> AppResult<Credentials> {
+    let user = target.username.as_str();
+    let mut used = credentials.clone();
+    let first = match credentials {
+        Credentials::Key { pem, passphrase } => {
+            let key = key::decode(pem, passphrase.as_ref().map(|p| p.as_str()))?;
+            let hash = match key.algorithm() {
+                Algorithm::Rsa { .. } => match step(handle.best_supported_rsa_hash()).await? {
+                    Some(Some(hash)) => Some(hash),
+                    Some(None) => {
+                        return Err(AppError::UnsupportedServer(
+                            "only SHA-1 for RSA keys".into(),
+                        ));
+                    }
+                    // The server didn't say. Every supported OpenSSH accepts this one.
+                    None => Some(HashAlg::Sha512),
+                },
+                _ => None,
+            };
+            let key = PrivateKeyWithHashAlg::new(Arc::new(key), hash);
+            step(handle.authenticate_publickey(user, key)).await?
+        }
+        // Also tells which methods the server offers.
+        _ => step(handle.authenticate_none(user)).await?,
+    };
+    let AuthResult::Failure {
+        remaining_methods: mut methods,
+        ..
+    } = first
+    else {
+        return Ok(used);
+    };
+
+    let mut saved = match credentials {
+        Credentials::Password(p) => Some(p.clone()),
+        _ => None,
+    };
+    let mut failed = 0;
+    // Some servers only take the same password through keyboard-interactive.
+    let mut try_interactive = true;
+    while failed < MAX_ATTEMPTS {
+        if methods.contains(&MethodKind::Password) {
+            let password = match saved.take() {
+                Some(p) => p,
+                None => {
+                    let prompt = Prompt::Password {
+                        username: user.into(),
+                        address: target.address.clone(),
+                        retry: failed > 0,
+                    };
+                    let mut texts = asker.ask(prompt).await?;
+                    texts.pop().ok_or(AppError::Cancelled)?
+                }
+            };
+            let result = step(handle.authenticate_password(user, password.as_str())).await?;
+            let AuthResult::Failure {
+                remaining_methods,
+                partial_success,
+            } = result
+            else {
+                return Ok(Credentials::Password(password));
+            };
+            if partial_success {
+                used = Credentials::Password(password);
+                methods = remaining_methods;
+                continue;
+            }
+            let interactive = remaining_methods.contains(&MethodKind::KeyboardInteractive);
+            if interactive && std::mem::take(&mut try_interactive) {
+                let password = Some(password);
+                if let Interactive::Success(typed) = answer(handle, user, password, asker).await? {
+                    return Ok(typed.map_or(used, Credentials::Password));
+                }
+            }
+            failed += 1;
+        } else if methods.contains(&MethodKind::KeyboardInteractive) {
+            match answer(handle, user, saved.take(), asker).await? {
+                Interactive::Success(typed) => {
+                    let first_factor = !matches!(used, Credentials::Key { .. });
+                    return Ok(match typed {
+                        Some(p) if first_factor => Credentials::Password(p),
+                        _ => used,
+                    });
+                }
+                Interactive::Partial(remaining) => methods = remaining,
+                Interactive::Failure => failed += 1,
+            }
+        } else {
+            break;
+        }
+    }
+    Err(AppError::AuthFailed)
+}
+
+enum Interactive {
+    /// With the text given to a lone secret first question, which is normally the password.
+    Success(Option<Zeroizing<String>>),
+    Partial(MethodSet),
+    Failure,
+}
+
+/// One keyboard-interactive login. A saved password answers the first question if that is the
+/// only one and secret; the user answers the rest.
+async fn answer(
+    handle: &mut Handle<Client>,
+    user: &str,
+    mut saved: Option<Zeroizing<String>>,
+    asker: &Asker,
+) -> AppResult<Interactive> {
+    let mut password = None;
+    let mut asked_before = false;
+    let mut reply = step(handle.authenticate_keyboard_interactive_start(user, None)).await?;
+    for _ in 0..MAX_ROUNDS {
+        let (name, instructions, prompts) = match reply {
+            Reply::Success => return Ok(Interactive::Success(password)),
+            Reply::Failure {
+                remaining_methods,
+                partial_success: true,
+            } => return Ok(Interactive::Partial(remaining_methods)),
+            Reply::Failure { .. } => return Ok(Interactive::Failure),
+            Reply::InfoRequest {
+                name,
+                instructions,
+                prompts,
+            } => (name, instructions, prompts),
+        };
+        let mut texts = vec![];
+        if !prompts.is_empty() {
+            let is_password = !asked_before && prompts.len() == 1 && !prompts[0].echo;
+            asked_before = true;
+            texts = match saved.take().filter(|_| is_password) {
+                Some(p) => vec![p],
+                None => {
+                    let questions = prompts.iter().map(|p| Question {
+                        text: p.prompt.clone(),
+                        echo: p.echo,
+                    });
+                    let prompt = Prompt::Questions {
+                        name,
+                        instructions,
+                        questions: questions.collect(),
+                    };
+                    asker.ask(prompt).await?
+                }
+            };
+            texts.resize(prompts.len(), Zeroizing::default());
+            if is_password {
+                password = Some(texts[0].clone());
+            }
+        }
+        let texts = texts.iter().map(|t| t.to_string()).collect();
+        reply = step(handle.authenticate_keyboard_interactive_respond(texts)).await?;
+    }
+    Ok(Interactive::Failure)
+}
+
+async fn step<T>(work: impl Future<Output = Result<T, russh::Error>>) -> AppResult<T> {
+    match tokio::time::timeout(AUTH_LIMIT, work).await {
+        Ok(result) => Ok(result?),
+        Err(_) => Err(AppError::ConnectTimeout),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::ssh::BoxFuture;
+    use crate::domain::ssh::test_server::*;
+    use crate::domain::vault::KnownHost;
+    use russh::keys::PrivateKey;
+    use russh::keys::ssh_key::private::Ed25519Keypair;
+
+    fn password(p: &str) -> Credentials {
+        Credentials::Password(Zeroizing::new(p.into()))
+    }
+
+    fn key(pem: &str, passphrase: Option<&str>) -> Credentials {
+        Credentials::Key {
+            pem: Zeroizing::new(pem.into()),
+            passphrase: passphrase.map(|p| Zeroizing::new(p.into())),
+        }
+    }
+
+    fn public(pem: &str, passphrase: Option<&str>) -> Option<russh::keys::PublicKey> {
+        Some(key::decode(pem, passphrase).unwrap().public_key().clone())
+    }
+
+    async fn code(server: &TestServer, c: Credentials, d: Arc<TestDelegate>) -> &'static str {
+        match connect(&server.target(), &c, d).await {
+            Ok(_) => "OK",
+            Err(e) => e.code(),
+        }
+    }
+
+    const ED25519: &str = include_str!("fixtures/ed25519_encrypted.pem");
+    const RSA: &str = include_str!("fixtures/rsa_pem.pem");
+
+    #[tokio::test]
+    async fn password_login() {
+        let server = TestServer::start(Options::default()).await;
+        let d = TestDelegate::answering(&[]);
+        assert_eq!(code(&server, password("right"), d.clone()).await, "OK");
+        assert_eq!(server.credentials(), ["password:right"]);
+        assert_eq!(d.asked().len(), 1, "only the host key");
+        assert_eq!(code(&server, password("right"), d.clone()).await, "OK");
+        assert_eq!(d.asked().len(), 1, "a trusted key is not asked about again");
+    }
+
+    #[tokio::test]
+    async fn key_login() {
+        for (pem, passphrase, sent) in [
+            (ED25519, Some("secret"), "key:ssh-ed25519"),
+            (RSA, None, "key:rsa-sha2-512"),
+        ] {
+            let server = TestServer::start(Options {
+                client_key: public(pem, passphrase),
+                password: None,
+                ..Default::default()
+            })
+            .await;
+            let d = TestDelegate::answering(&[]);
+            assert_eq!(code(&server, key(pem, passphrase), d).await, "OK");
+            assert_eq!(server.credentials(), [sent]);
+        }
+    }
+
+    #[tokio::test]
+    async fn rejected_key_without_other_methods_fails() {
+        let server = TestServer::start(Options {
+            client_key: public(RSA, None),
+            password: None,
+            ..Default::default()
+        })
+        .await;
+        let d = TestDelegate::answering(&["x"]);
+        assert_eq!(
+            code(&server, key(ED25519, Some("secret")), d).await,
+            "AUTH_FAILED"
+        );
+    }
+
+    #[tokio::test]
+    async fn keyboard_interactive_uses_the_saved_password_once() {
+        let server = TestServer::start(Options {
+            password: None,
+            questions: vec![("Password: ", "right"), ("Code: ", "123456")],
+            ..Default::default()
+        })
+        .await;
+        let d = TestDelegate::answering(&["123456"]);
+        assert_eq!(code(&server, password("right"), d.clone()).await, "OK");
+        assert_eq!(server.credentials(), ["answer:right", "answer:123456"]);
+        assert!(matches!(&d.asked()[1], Prompt::Questions { questions, .. }
+            if questions[0].text == "Code: " && !questions[0].echo));
+    }
+
+    #[tokio::test]
+    async fn key_then_otp() {
+        let server = TestServer::start(Options {
+            password: None,
+            client_key: public(RSA, None),
+            key_then_questions: true,
+            questions: vec![("Code: ", "123456")],
+            ..Default::default()
+        })
+        .await;
+        let d = TestDelegate::answering(&["123456"]);
+        assert_eq!(code(&server, key(RSA, None), d).await, "OK");
+        assert_eq!(server.credentials(), ["key:rsa-sha2-512", "answer:123456"]);
+    }
+
+    #[tokio::test]
+    async fn typed_password_is_returned_for_later_connections() {
+        let server = TestServer::start(Options::default()).await;
+        let d = TestDelegate::answering(&["right"]);
+        let (_, used) = connect(&server.target(), &Credentials::Ask, d.clone())
+            .await
+            .unwrap();
+        assert!(matches!(used, Credentials::Password(p) if p.as_str() == "right"));
+        assert!(matches!(
+            &d.asked()[1],
+            Prompt::Password { retry: false, .. }
+        ));
+    }
+
+    #[tokio::test]
+    async fn wrong_saved_password_asks_again() {
+        let server = TestServer::start(Options::default()).await;
+        let d = TestDelegate::answering(&["right"]);
+        assert_eq!(code(&server, password("old"), d.clone()).await, "OK");
+        assert!(matches!(
+            &d.asked()[1],
+            Prompt::Password { retry: true, .. }
+        ));
+
+        let d = TestDelegate::answering(&["b", "c", "right"]);
+        assert_eq!(code(&server, password("a"), d).await, "AUTH_FAILED");
+    }
+
+    #[tokio::test]
+    async fn cancelling_a_password_prompt_cancels() {
+        let server = TestServer::start(Options::default()).await;
+        let d = TestDelegate::answering(&[]);
+        assert_eq!(code(&server, Credentials::Ask, d).await, "CANCELLED");
+    }
+
+    struct Refusing(TestDelegate);
+    impl Delegate for Refusing {
+        fn ask(&self, prompt: Prompt) -> BoxFuture<'_, Answer> {
+            self.0.asked.lock().unwrap().push(prompt);
+            Box::pin(async { Answer::Cancel })
+        }
+        fn known_host(&self, a: &str, p: u16) -> AppResult<Option<KnownHost>> {
+            self.0.known_host(a, p)
+        }
+        fn check_host_key(&self, a: &str, p: u16, k: &str) -> AppResult<HostKeyCheck> {
+            self.0.check_host_key(a, p, k)
+        }
+        fn trust_host_key(&self, a: &str, p: u16, k: &str) -> AppResult<()> {
+            self.0.trust_host_key(a, p, k)
+        }
+    }
+
+    #[tokio::test]
+    async fn unknown_host_key_asks_before_any_credential() {
+        let server = TestServer::start(Options::default()).await;
+        let d = Arc::new(Refusing(TestDelegate::default()));
+        let r = connect(&server.target(), &password("right"), d.clone()).await;
+        assert_eq!(r.err().unwrap().code(), "CANCELLED");
+        assert!(server.credentials().is_empty());
+        assert!(d.0.trusted.lock().unwrap().is_none());
+        let expected = key::info(host_key("ed25519").public_key()).unwrap();
+        assert!(
+            matches!(&d.0.asked()[0], Prompt::HostKey { fingerprint, .. }
+            if *fingerprint == expected.fingerprint)
+        );
+    }
+
+    #[tokio::test]
+    async fn changed_host_key_stops_before_any_credential() {
+        // Same type and another type than the stored key.
+        for offered in ["ed25519", "ecdsa"] {
+            let server = TestServer::start(Options {
+                host_keys: vec![host_key(offered)],
+                ..Default::default()
+            })
+            .await;
+            let other = PrivateKey::from(Ed25519Keypair::from_seed(&[9; 32]));
+            let d = TestDelegate::trusting(&other);
+            assert_eq!(
+                code(&server, password("right"), d.clone()).await,
+                "HOST_KEY_CHANGED"
+            );
+            assert!(server.credentials().is_empty());
+            assert!(d.asked().is_empty());
+        }
+    }
+
+    #[tokio::test]
+    async fn prefers_the_stored_key_type() {
+        for stored in ["ecdsa", "rsa"] {
+            let server = TestServer::start(Options {
+                host_keys: vec![host_key("ed25519"), host_key(stored)],
+                ..Default::default()
+            })
+            .await;
+            let d = TestDelegate::trusting(&host_key(stored));
+            assert_eq!(
+                code(&server, password("right"), d.clone()).await,
+                "OK",
+                "{stored}"
+            );
+            assert!(d.asked().is_empty());
+        }
+    }
+
+    #[tokio::test]
+    async fn refuses_sha1_only_host_keys() {
+        let server = TestServer::start(Options {
+            host_keys: vec![host_key("rsa")],
+            sha1_only: true,
+            ..Default::default()
+        })
+        .await;
+        let d = TestDelegate::answering(&[]);
+        assert_eq!(
+            code(&server, password("right"), d).await,
+            "UNSUPPORTED_SERVER"
+        );
+    }
+
+    #[tokio::test]
+    async fn silent_server_times_out() {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let target = Target {
+            host_id: "h".into(),
+            address: "127.0.0.1".into(),
+            port: listener.local_addr().unwrap().port(),
+            username: "u".into(),
+        };
+        let d = TestDelegate::answering(&[]);
+        let limit = Duration::from_millis(200);
+        let r = connect_within(limit, &target, &Credentials::Ask, d.clone()).await;
+        assert_eq!(r.err().unwrap().code(), "CONNECT_TIMEOUT");
+
+        drop(listener);
+        let r = connect(&target, &Credentials::Ask, d).await;
+        assert_eq!(r.err().unwrap().code(), "CONNECT_FAILED");
+    }
+
+    struct Slow(Arc<TestDelegate>);
+    impl Delegate for Slow {
+        fn ask(&self, prompt: Prompt) -> BoxFuture<'_, Answer> {
+            Box::pin(async {
+                tokio::time::sleep(Duration::from_millis(900)).await;
+                self.0.ask(prompt).await
+            })
+        }
+        fn known_host(&self, a: &str, p: u16) -> AppResult<Option<KnownHost>> {
+            self.0.known_host(a, p)
+        }
+        fn check_host_key(&self, a: &str, p: u16, k: &str) -> AppResult<HostKeyCheck> {
+            self.0.check_host_key(a, p, k)
+        }
+        fn trust_host_key(&self, a: &str, p: u16, k: &str) -> AppResult<()> {
+            self.0.trust_host_key(a, p, k)
+        }
+    }
+
+    #[tokio::test]
+    async fn the_limit_pauses_while_the_user_decides() {
+        let server = TestServer::start(Options::default()).await;
+        let d = Arc::new(Slow(TestDelegate::answering(&[])));
+        let limit = Duration::from_millis(600);
+        let r = connect_within(limit, &server.target(), &password("right"), d).await;
+        assert!(r.is_ok(), "{:?}", r.err());
+    }
+}

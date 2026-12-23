@@ -1,0 +1,65 @@
+use crate::domain::vault::{HostKeyCheck, KnownHost};
+use crate::shared::error::AppResult;
+use serde::Serialize;
+use std::pin::Pin;
+use zeroize::Zeroizing;
+
+/// Where to connect. Panes with an equal target share one connection.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Target {
+    pub host_id: String,
+    pub address: String,
+    pub port: u16,
+    pub username: String,
+}
+
+/// Something only the user can decide while connecting.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Prompt {
+    HostKey {
+        address: String,
+        port: u16,
+        algorithm: String,
+        fingerprint: String,
+    },
+    Password {
+        username: String,
+        address: String,
+        /// The last password was wrong.
+        retry: bool,
+    },
+    /// Asked by the server (keyboard-interactive), e.g. a one-time code.
+    Questions {
+        name: String,
+        instructions: String,
+        questions: Vec<Question>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Question {
+    pub text: String,
+    /// False for secret input.
+    pub echo: bool,
+}
+
+pub enum Answer {
+    Accept,
+    Text(Vec<Zeroizing<String>>),
+    Cancel,
+}
+
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// What connecting needs from the app: the user and the trusted host keys.
+pub trait Delegate: Send + Sync + 'static {
+    fn ask(&self, prompt: Prompt) -> BoxFuture<'_, Answer>;
+    fn known_host(&self, address: &str, port: u16) -> AppResult<Option<KnownHost>>;
+    fn check_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<HostKeyCheck>;
+    fn trust_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<()>;
+}

@@ -1,0 +1,394 @@
+//! A real SSH server on 127.0.0.1 for tests. It records every credential it receives.
+
+use super::model::{Answer, BoxFuture, Delegate, Prompt, Target};
+use crate::domain::vault::{HostKeyCheck, KnownHost};
+use crate::shared::error::{AppError, AppResult};
+use russh::keys::{Algorithm, PrivateKey, PublicKey};
+use russh::server::{Auth, Handler, Msg, Response, Session};
+use russh::{Channel, ChannelId, MethodKind, MethodSet, server};
+use std::borrow::Cow;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use zeroize::Zeroizing;
+
+pub fn host_key(algorithm: &str) -> PrivateKey {
+    let pem = match algorithm {
+        "ecdsa" => include_str!("fixtures/ecdsa.pem"),
+        "rsa" => include_str!("fixtures/rsa_pem.pem"),
+        _ => {
+            return PrivateKey::from(russh::keys::ssh_key::private::Ed25519Keypair::from_seed(
+                &[7; 32],
+            ));
+        }
+    };
+    russh::keys::decode_secret_key(pem, None).unwrap()
+}
+
+#[derive(Clone)]
+pub struct Options {
+    pub host_keys: Vec<PrivateKey>,
+    pub sha1_only: bool,
+    pub password: Option<&'static str>,
+    /// Question and right answer, asked one round at a time.
+    pub questions: Vec<(&'static str, &'static str)>,
+    pub client_key: Option<PublicKey>,
+    /// The key alone is not enough: the questions follow.
+    pub key_then_questions: bool,
+    pub max_sessions: usize,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            host_keys: vec![host_key("ed25519")],
+            sha1_only: false,
+            password: Some("right"),
+            questions: vec![],
+            client_key: None,
+            key_then_questions: false,
+            max_sessions: 10,
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Log {
+    pub credentials: Vec<String>,
+    pub logins: usize,
+    pub disconnects: usize,
+    pub term: String,
+    pub size: (u32, u32),
+}
+
+pub struct TestServer {
+    pub port: u16,
+    pub log: Arc<Mutex<Log>>,
+    task: tokio::task::JoinHandle<()>,
+    connections: Arc<Mutex<Vec<tokio::task::AbortHandle>>>,
+}
+
+impl TestServer {
+    pub async fn start(options: Options) -> Self {
+        let mut methods = MethodSet::empty();
+        if options.client_key.is_some() {
+            methods.push(MethodKind::PublicKey);
+        }
+        if options.password.is_some() {
+            methods.push(MethodKind::Password);
+        }
+        if !options.questions.is_empty() && !options.key_then_questions {
+            methods.push(MethodKind::KeyboardInteractive);
+        }
+        let mut config = server::Config::default();
+        config.methods = methods;
+        config.keys = options.host_keys.clone();
+        config.auth_rejection_time = Duration::ZERO;
+        config.auth_rejection_time_initial = Some(Duration::ZERO);
+        if options.sha1_only {
+            config.preferred.key = Cow::Owned(vec![Algorithm::Rsa { hash: None }]);
+        }
+        let config = Arc::new(config);
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let log = Arc::new(Mutex::new(Log::default()));
+        let connections = Arc::new(Mutex::new(Vec::new()));
+        let (log2, connections2) = (log.clone(), connections.clone());
+        let task = tokio::spawn(async move {
+            while let Ok((stream, _)) = listener.accept().await {
+                let handler = Client {
+                    options: options.clone(),
+                    methods: config.methods.clone(),
+                    log: log2.clone(),
+                    round: 0,
+                    sessions: 0,
+                    logged_in: false,
+                };
+                let config = config.clone();
+                let running = tokio::spawn(async move {
+                    if let Ok(session) = server::run_stream(config, stream, handler).await {
+                        let _ = session.await;
+                    }
+                });
+                connections2.lock().unwrap().push(running.abort_handle());
+            }
+        });
+        Self {
+            port,
+            log,
+            task,
+            connections,
+        }
+    }
+
+    pub fn target(&self) -> Target {
+        Target {
+            host_id: "h".into(),
+            address: "127.0.0.1".into(),
+            port: self.port,
+            username: "deploy".into(),
+        }
+    }
+
+    pub fn credentials(&self) -> Vec<String> {
+        self.log.lock().unwrap().credentials.clone()
+    }
+
+    /// Cuts every connection, like a server that lost power.
+    pub fn kill(&self) {
+        self.task.abort();
+        for c in self.connections.lock().unwrap().iter() {
+            c.abort();
+        }
+    }
+}
+
+impl Drop for TestServer {
+    fn drop(&mut self) {
+        self.kill();
+    }
+}
+
+struct Client {
+    options: Options,
+    methods: MethodSet,
+    log: Arc<Mutex<Log>>,
+    round: usize,
+    sessions: usize,
+    logged_in: bool,
+}
+
+impl Drop for Client {
+    fn drop(&mut self) {
+        if self.logged_in {
+            self.log.lock().unwrap().disconnects += 1;
+        }
+    }
+}
+
+impl Client {
+    fn saw(&self, credential: String) {
+        self.log.lock().unwrap().credentials.push(credential);
+    }
+
+    /// Like OpenSSH: a wrong answer doesn't take the method off the list.
+    fn reject(&self) -> Auth {
+        Auth::Reject {
+            proceed_with_methods: Some(self.methods.clone()),
+            partial_success: false,
+        }
+    }
+
+    fn question(&self) -> Auth {
+        Auth::Partial {
+            name: "".into(),
+            instructions: "".into(),
+            prompts: Cow::Owned(vec![(self.options.questions[self.round].0.into(), false)]),
+        }
+    }
+}
+
+impl Handler for Client {
+    type Error = russh::Error;
+
+    async fn auth_password(&mut self, _: &str, password: &str) -> Result<Auth, Self::Error> {
+        self.saw(format!("password:{password}"));
+        Ok(if self.options.password == Some(password) {
+            Auth::Accept
+        } else {
+            self.reject()
+        })
+    }
+
+    async fn auth_publickey(
+        &mut self,
+        _: &str,
+        key: server::VerifiedPublicKey<'_>,
+    ) -> Result<Auth, Self::Error> {
+        self.saw(format!("key:{}", key.algorithm));
+        let known = self.options.client_key.as_ref();
+        if known.map(|k| k.key_data()) != Some(key.public_key.key_data()) {
+            return Ok(self.reject());
+        }
+        if !self.options.key_then_questions {
+            return Ok(Auth::Accept);
+        }
+        let mut methods = MethodSet::empty();
+        methods.push(MethodKind::KeyboardInteractive);
+        Ok(Auth::Reject {
+            proceed_with_methods: Some(methods),
+            partial_success: true,
+        })
+    }
+
+    async fn auth_keyboard_interactive<'a>(
+        &'a mut self,
+        _: &str,
+        _: &str,
+        response: Option<Response<'a>>,
+    ) -> Result<Auth, Self::Error> {
+        let Some(mut response) = response else {
+            self.round = 0;
+            return Ok(self.question());
+        };
+        let answer = String::from_utf8(response.next().unwrap_or_default().to_vec()).unwrap();
+        self.saw(format!("answer:{answer}"));
+        if answer != self.options.questions[self.round].1 {
+            return Ok(self.reject());
+        }
+        self.round += 1;
+        Ok(if self.round == self.options.questions.len() {
+            Auth::Accept
+        } else {
+            self.question()
+        })
+    }
+
+    async fn auth_succeeded(&mut self, _: &mut Session) -> Result<(), Self::Error> {
+        self.logged_in = true;
+        self.log.lock().unwrap().logins += 1;
+        Ok(())
+    }
+
+    async fn channel_open_session(
+        &mut self,
+        channel: Channel<Msg>,
+        reply: server::ChannelOpenHandle,
+        _: &mut Session,
+    ) -> Result<(), Self::Error> {
+        if self.sessions >= self.options.max_sessions {
+            // Dropping the reply refuses the channel.
+            return Ok(());
+        }
+        self.sessions += 1;
+        reply.accept().await;
+        tokio::spawn(shell(channel));
+        Ok(())
+    }
+
+    async fn pty_request(
+        &mut self,
+        channel: ChannelId,
+        term: &str,
+        cols: u32,
+        rows: u32,
+        _: u32,
+        _: u32,
+        _: &[(russh::Pty, u32)],
+        session: &mut Session,
+    ) -> Result<(), Self::Error> {
+        let mut log = self.log.lock().unwrap();
+        log.term = term.into();
+        log.size = (cols, rows);
+        session.channel_success(channel)
+    }
+
+    async fn window_change_request(
+        &mut self,
+        _: ChannelId,
+        cols: u32,
+        rows: u32,
+        _: u32,
+        _: u32,
+        _: &mut Session,
+    ) -> Result<(), Self::Error> {
+        self.log.lock().unwrap().size = (cols, rows);
+        Ok(())
+    }
+}
+
+/// Echoes input. "exit" ends the shell and "flood" prints without end.
+async fn shell(mut channel: Channel<Msg>) {
+    while let Some(msg) = channel.wait().await {
+        let russh::ChannelMsg::Data { data } = msg else {
+            continue;
+        };
+        match &data[..] {
+            b"exit" => {
+                let _ = channel.exit_status(0).await;
+                let _ = channel.close().await;
+                return;
+            }
+            b"flood" => while channel.data_bytes(vec![b'x'; 16 * 1024]).await.is_ok() {},
+            _ => {
+                let _ = channel.data_bytes(data).await;
+            }
+        }
+    }
+}
+
+/// Answers prompts from a list and keeps trusted keys in memory.
+#[derive(Default)]
+pub struct TestDelegate {
+    pub answers: Mutex<Vec<Answer>>,
+    pub asked: Mutex<Vec<Prompt>>,
+    pub trusted: Mutex<Option<String>>,
+}
+
+impl TestDelegate {
+    /// Trusts any host key; other prompts get `texts` in order, then cancel.
+    pub fn answering(texts: &[&str]) -> Arc<Self> {
+        let answers = texts
+            .iter()
+            .rev()
+            .map(|t| Answer::Text(vec![Zeroizing::new(t.to_string())]));
+        Arc::new(Self {
+            answers: Mutex::new(answers.collect()),
+            ..Default::default()
+        })
+    }
+
+    pub fn trusting(key: &PrivateKey) -> Arc<Self> {
+        let info = super::key::info(key.public_key()).unwrap();
+        Arc::new(Self {
+            trusted: Mutex::new(Some(info.public_key)),
+            ..Default::default()
+        })
+    }
+
+    pub fn asked(&self) -> Vec<Prompt> {
+        self.asked.lock().unwrap().clone()
+    }
+}
+
+impl Delegate for TestDelegate {
+    fn ask(&self, prompt: Prompt) -> BoxFuture<'_, Answer> {
+        self.asked.lock().unwrap().push(prompt.clone());
+        let answer = match prompt {
+            Prompt::HostKey { .. } => Answer::Accept,
+            _ => self.answers.lock().unwrap().pop().unwrap_or(Answer::Cancel),
+        };
+        Box::pin(async { answer })
+    }
+
+    fn known_host(&self, address: &str, port: u16) -> AppResult<Option<KnownHost>> {
+        Ok(self.trusted.lock().unwrap().as_ref().map(|key| KnownHost {
+            id: "k".into(),
+            address: address.into(),
+            port,
+            algorithm: key.split(' ').next().unwrap().into(),
+            public_key: key.clone(),
+            fingerprint: super::key::fingerprint(key).unwrap(),
+        }))
+    }
+
+    fn check_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<HostKeyCheck> {
+        Ok(match self.known_host(address, port)? {
+            None => HostKeyCheck::Unknown,
+            Some(k) if k.public_key == key => HostKeyCheck::Known,
+            Some(k) => HostKeyCheck::Changed {
+                expected_fingerprint: k.fingerprint,
+            },
+        })
+    }
+
+    fn trust_host_key(&self, address: &str, _: u16, key: &str) -> AppResult<()> {
+        let mut trusted = self.trusted.lock().unwrap();
+        if trusted.as_deref().is_some_and(|t| t != key) {
+            return Err(AppError::HostKeyChanged(address.into()));
+        }
+        *trusted = Some(key.into());
+        Ok(())
+    }
+}

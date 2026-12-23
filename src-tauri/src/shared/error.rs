@@ -28,6 +28,19 @@ pub enum AppError {
     /// The server's key differs from the trusted one: possibly someone in the middle.
     #[error("the host key of {0} changed")]
     HostKeyChanged(String),
+    #[error("could not connect: {0}")]
+    ConnectFailed(String),
+    #[error("the server did not answer in time")]
+    ConnectTimeout,
+    #[error("the server rejected the login")]
+    AuthFailed,
+    /// Only offers algorithms that are no longer safe.
+    #[error("unsupported server: {0}")]
+    UnsupportedServer(String),
+    #[error("the connection was lost")]
+    Disconnected,
+    #[error("cancelled")]
+    Cancelled,
 }
 
 impl AppError {
@@ -43,6 +56,12 @@ impl AppError {
             AppError::KeyPassphraseRequired => "KEY_PASSPHRASE_REQUIRED",
             AppError::KeyPassphraseWrong => "KEY_PASSPHRASE_WRONG",
             AppError::HostKeyChanged(_) => "HOST_KEY_CHANGED",
+            AppError::ConnectFailed(_) => "CONNECT_FAILED",
+            AppError::ConnectTimeout => "CONNECT_TIMEOUT",
+            AppError::AuthFailed => "AUTH_FAILED",
+            AppError::UnsupportedServer(_) => "UNSUPPORTED_SERVER",
+            AppError::Disconnected => "DISCONNECTED",
+            AppError::Cancelled => "CANCELLED",
         }
     }
 }
