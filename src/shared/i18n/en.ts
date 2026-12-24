@@ -122,6 +122,27 @@ export const en = {
     showSidebar: 'Show sidebar',
     resizeSidebar: 'Resize sidebar',
   },
+  tools: {
+    title: 'Tools',
+    notConnected: 'Shown once the server is connected.',
+    loading: 'Loading…',
+    retry: 'Try again',
+    stats: 'Monitoring',
+    cpu: 'CPU',
+    memory: 'Memory',
+    netIn: 'Network in',
+    netOut: 'Network out',
+    disk: 'Disk',
+    os: 'System',
+    kernel: 'Kernel',
+    uptime: 'Uptime',
+    duration: (seconds: number) => {
+      const minutes = Math.floor(seconds / 60);
+      const [d, h, m] = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60];
+
+      return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
+    },
+  },
   terminal: {
     deletedHost: 'Deleted server',
     connecting: (name: string) => `Connecting to ${name}…`,
@@ -309,6 +330,7 @@ export const en = {
     AUTH_FAILED: 'The server rejected the login. Check the username, password or key.',
     UNSUPPORTED_SERVER: "This server only supports old, unsafe encryption, so Bobty can't connect.",
     CHANNEL_REFUSED: 'The server accepts no more channels. Try closing a terminal pane.',
+    NOT_LINUX: 'This tool only works on Linux servers.',
     DISCONNECTED: 'The connection was lost.',
     SFTP_UNAVAILABLE: "This server doesn't offer file transfer (SFTP).",
     NOT_FOUND: 'It is no longer there. Refresh the list.',

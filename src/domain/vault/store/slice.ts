@@ -1,16 +1,15 @@
 import type { VaultState } from '@/domain/vault/store/vault.state';
 import type { BoundState } from '@/shared/store/rootStore';
+import { sidebarWidth } from '@/utils/sidebar';
 
 import type { SlicePattern } from 'zustand';
 
 export const SIDEBAR = { min: 140, initial: 180, max: 280 };
 
-const clamp = (width: number) => Math.min(SIDEBAR.max, Math.max(SIDEBAR.min, Math.round(width)));
-
 // View choices of this window, kept in localStorage like `useStoredState`.
 const createVaultSlice: SlicePattern<VaultState, BoundState> = (set) => ({
   isSidebarOpen: localStorage.getItem('vault.sidebar') !== 'hidden',
-  sidebarWidth: clamp(Number(localStorage.getItem('vault.sidebarWidth')) || SIDEBAR.initial),
+  sidebarWidth: sidebarWidth(SIDEBAR, Number(localStorage.getItem('vault.sidebarWidth'))),
   toggleSidebar: () =>
     set(
       (state) => {
@@ -23,7 +22,7 @@ const createVaultSlice: SlicePattern<VaultState, BoundState> = (set) => ({
   setSidebarWidth: (width) =>
     set(
       (state) => {
-        state.sidebarWidth = clamp(width);
+        state.sidebarWidth = sidebarWidth(SIDEBAR, width);
         localStorage.setItem('vault.sidebarWidth', String(state.sidebarWidth));
       },
       false,

@@ -61,6 +61,9 @@ pub enum AppError {
     /// The server's limit for channels is reached on every connection.
     #[error("the server opens no more channels")]
     ChannelRefused,
+    /// The tools read `/proc`.
+    #[error("not a Linux server")]
+    NotLinux,
     #[error("the connection was lost")]
     Disconnected,
     #[error("cancelled")]
@@ -94,6 +97,7 @@ impl AppError {
             AppError::ReplaceInterrupted => "REPLACE_INTERRUPTED",
             AppError::Remote(_) => "REMOTE_FAILED",
             AppError::ChannelRefused => "CHANNEL_REFUSED",
+            AppError::NotLinux => "NOT_LINUX",
             AppError::Disconnected => "DISCONNECTED",
             AppError::Cancelled => "CANCELLED",
         }

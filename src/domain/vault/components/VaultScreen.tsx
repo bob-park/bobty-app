@@ -3,8 +3,9 @@ import { useState } from 'react';
 import HostList from '@/domain/vault/components/HostList';
 import KeyList from '@/domain/vault/components/KeyList';
 import KnownHostList from '@/domain/vault/components/KnownHostList';
-import SidebarDivider from '@/domain/vault/components/SidebarDivider';
 import SnippetList from '@/domain/vault/components/SnippetList';
+import { SIDEBAR } from '@/domain/vault/store/slice';
+import SidebarDivider from '@/shared/components/SidebarDivider';
 import type { IconName } from '@/shared/components/icons/Icon';
 import Icon from '@/shared/components/icons/Icon';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
@@ -28,6 +29,7 @@ export default function VaultScreen() {
   // store
   const isSidebarOpen = useStore((s) => s.isSidebarOpen);
   const sidebarWidth = useStore((s) => s.sidebarWidth);
+  const setSidebarWidth = useStore((s) => s.setSidebarWidth);
 
   // hooks
   const { t } = useI18n();
@@ -56,7 +58,13 @@ export default function VaultScreen() {
               </button>
             ))}
           </nav>
-          <SidebarDivider />
+          <SidebarDivider
+            edge="right"
+            width={sidebarWidth}
+            limits={SIDEBAR}
+            label={t.main.resizeSidebar}
+            onChange={setSidebarWidth}
+          />
         </div>
       )}
       {/* All stay mounted, so switching never loses an open form. */}

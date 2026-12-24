@@ -121,6 +121,27 @@ export const ko: Dict = {
     showSidebar: '사이드바 보이기',
     resizeSidebar: '사이드바 크기 조절',
   },
+  tools: {
+    title: '도구',
+    notConnected: '서버에 연결되면 보여요.',
+    loading: '불러오는 중…',
+    retry: '다시 시도',
+    stats: '모니터링',
+    cpu: 'CPU',
+    memory: '메모리',
+    netIn: '네트워크 수신',
+    netOut: '네트워크 송신',
+    disk: '디스크',
+    os: '시스템',
+    kernel: '커널',
+    uptime: '가동 시간',
+    duration: (seconds) => {
+      const minutes = Math.floor(seconds / 60);
+      const [d, h, m] = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60];
+
+      return d > 0 ? `${d}일 ${h}시간` : h > 0 ? `${h}시간 ${m}분` : `${m}분`;
+    },
+  },
   terminal: {
     deletedHost: '삭제된 서버',
     connecting: (name) => `${name} 접속 중…`,
@@ -306,6 +327,7 @@ export const ko: Dict = {
     AUTH_FAILED: '서버가 로그인을 거부했어요. 사용자 이름과 비밀번호 또는 키를 확인해 주세요.',
     UNSUPPORTED_SERVER: '오래되고 안전하지 않은 암호 방식만 지원하는 서버라 접속할 수 없어요.',
     CHANNEL_REFUSED: '서버가 연결을 더 받지 않아요. 터미널 칸을 하나 닫아 보세요.',
+    NOT_LINUX: 'Linux 서버에서만 쓸 수 있어요.',
     DISCONNECTED: '연결이 끊겼어요.',
     SFTP_UNAVAILABLE: '파일 전송(SFTP)을 지원하지 않는 서버예요.',
     NOT_FOUND: '더 이상 없는 항목이에요. 목록을 새로고침해 주세요.',

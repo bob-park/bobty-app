@@ -3,7 +3,7 @@ mod domain;
 mod shared;
 
 use app::state::AppState;
-use domain::{files, settings, ssh, vault};
+use domain::{files, settings, ssh, tools, vault};
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
@@ -107,6 +107,7 @@ pub fn run() {
             ssh::commands::close_all_terminals,
             ssh::commands::get_connections,
             ssh::commands::open_files,
+            tools::commands::get_stats,
             ssh::commands::close_files,
             vault::commands::get_hosts,
             vault::commands::save_host,

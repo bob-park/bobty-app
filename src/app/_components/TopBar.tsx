@@ -74,6 +74,8 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
   const splitPane = useStore((s) => s.splitPane);
   const isSidebarOpen = useStore((s) => s.isSidebarOpen);
   const toggleSidebar = useStore((s) => s.toggleSidebar);
+  const isToolsOpen = useStore((s) => s.isToolsOpen);
+  const toggleTools = useStore((s) => s.toggleTools);
   const isDropTarget = useStore((s) => !!s.drag?.over?.topBar);
 
   // hooks
@@ -161,6 +163,11 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
             icon="splitDown"
             label={t.main.splitDown}
             onClick={() => splitPane(active.activePaneId, 'bottom')}
+          />
+          <IconButton
+            icon="tools"
+            label={isToolsOpen ? t.main.hideSidebar : t.main.showSidebar}
+            onClick={toggleTools}
           />
         </>
       )}
