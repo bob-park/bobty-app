@@ -3,7 +3,14 @@ import { isMac } from '@/utils/platform';
 /** Base dictionary. Every other locale is typed `Dict`, so a missing key fails `yarn typecheck`. */
 export const en = {
   app: { name: 'Bobty' },
-  common: { cancel: 'Cancel', save: 'Save', delete: 'Delete', close: 'Close' },
+  common: {
+    cancel: 'Cancel',
+    save: 'Save',
+    delete: 'Delete',
+    close: 'Close',
+    show: (what: string) => `Show ${what}`,
+    hide: (what: string) => `Hide ${what}`,
+  },
   vault: {
     servers: 'Servers',
     keys: 'Keys',
@@ -72,6 +79,7 @@ export const en = {
     generate: 'Create',
     generateHint: 'Creates an Ed25519 key. Add its public key to the server to use it.',
     noKeys: 'No keys yet.',
+    copyPassword: 'Copy password',
     copyPublicKey: 'Copy public key',
     copied: 'Copied',
     keyNeedsImport: 'The private key is missing. Import it again.',
@@ -279,6 +287,10 @@ export const en = {
     upToDate: 'Up to date',
     ready: (v: string) => `Version ${v} is ready`,
     failed: 'Update check failed',
+    button: 'Update',
+    readyTitle: (v: string) => `Bobty ${v} is ready`,
+    readyBody: (v: string) => `You have ${v}. Restarting closes your open terminals.`,
+    later: 'Later',
   },
   /** Keyed by `AppError.code` (src-tauri/src/shared/error.rs). */
   errors: {

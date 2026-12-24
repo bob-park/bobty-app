@@ -22,6 +22,13 @@ pub fn save_host(state: State<AppState>, input: HostInput) -> AppResult<Host> {
     state.vault(|v| v.save_host(input))
 }
 
+/// The only way a stored secret reaches the page: the user pressed "show" in the editor.
+#[tauri::command(async)]
+pub fn reveal_password(state: State<AppState>, id: String) -> AppResult<Option<String>> {
+    let password = state.vault(|v| v.host_password(&id))?;
+    Ok(password.map(|p| p.to_string()))
+}
+
 #[tauri::command(async)]
 pub fn duplicate_host(state: State<AppState>, id: String, name: String) -> AppResult<Host> {
     state.vault(|v| v.duplicate_host(&id, &name))

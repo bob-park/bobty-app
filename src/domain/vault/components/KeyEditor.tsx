@@ -142,6 +142,7 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
             </div>
           ) : (
             <TextArea
+              secret
               label={t.vault.privateKey}
               value={pem}
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
@@ -154,7 +155,7 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
           )}
           <TextField
             ref={passphraseInput}
-            type="password"
+            secret
             label={t.vault.passphrase}
             hint={t.vault.passphraseHint}
             value={passphrase}

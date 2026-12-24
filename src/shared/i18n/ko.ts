@@ -3,7 +3,14 @@ import { isMac } from '@/utils/platform';
 
 export const ko: Dict = {
   app: { name: 'Bobty' },
-  common: { cancel: '취소', save: '저장', delete: '삭제', close: '닫기' },
+  common: {
+    cancel: '취소',
+    save: '저장',
+    delete: '삭제',
+    close: '닫기',
+    show: (what) => `${what} 보이기`,
+    hide: (what) => `${what} 숨기기`,
+  },
   vault: {
     servers: '서버',
     keys: '키 관리',
@@ -72,6 +79,7 @@ export const ko: Dict = {
     generate: '만들기',
     generateHint: 'Ed25519 키를 만들어요. 공개키를 서버에 등록하면 쓸 수 있어요.',
     noKeys: '아직 키가 없어요.',
+    copyPassword: '비밀번호 복사',
     copyPublicKey: '공개키 복사',
     copied: '복사했어요',
     keyNeedsImport: '개인키가 없어요. 다시 가져와 주세요.',
@@ -277,6 +285,10 @@ export const ko: Dict = {
     upToDate: '최신 버전',
     ready: (v: string) => `버전 ${v} 준비됨`,
     failed: '업데이트 확인 실패',
+    button: '업데이트',
+    readyTitle: (v: string) => `Bobty ${v} 버전이 준비됐어요`,
+    readyBody: (v: string) => `지금은 ${v} 버전이에요. 재시작하면 열려 있는 터미널이 닫혀요.`,
+    later: '나중에',
   },
   errors: {
     INVALID_INPUT: '허용되지 않는 값이에요.',

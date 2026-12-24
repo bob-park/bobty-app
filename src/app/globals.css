@@ -236,6 +236,11 @@
   }
 }
 
+/* Dots instead of text, for a textarea. */
+@utility text-dots {
+  -webkit-text-security: disc;
+}
+
 /* A screen that stays mounted. Add `invisible opacity-0` while another one is shown. */
 @utility screen-fade {
   transition: opacity 175ms cubic-bezier(0.24, 1, 0.4, 1);

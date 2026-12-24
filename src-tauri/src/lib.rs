@@ -110,6 +110,7 @@ pub fn run() {
             ssh::commands::close_files,
             vault::commands::get_hosts,
             vault::commands::save_host,
+            vault::commands::reveal_password,
             vault::commands::duplicate_host,
             vault::commands::delete_host,
             vault::commands::get_groups,

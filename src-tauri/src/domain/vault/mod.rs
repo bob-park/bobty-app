@@ -1,5 +1,5 @@
 //! Vault domain: hosts, folders, keys, snippets and known hosts. Secret fields are encrypted
-//! with the local key and never leave Rust.
+//! with the local key and never leave Rust, except a host's password the user asks to see.
 
 pub mod commands;
 mod groups;

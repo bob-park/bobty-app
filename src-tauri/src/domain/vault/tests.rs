@@ -481,3 +481,19 @@ fn the_system_of_a_host_is_kept_until_its_address_changes() {
     };
     assert_eq!(v.save_host(moved).unwrap().os, None);
 }
+
+#[test]
+fn a_password_can_be_revealed_only_while_its_host_exists() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let one = v.save_host(with_password("one")).unwrap();
+    let two = v.save_host(with_password("two")).unwrap();
+    let none = v.save_host(edit(&two, SecretInput::Clear)).unwrap();
+    assert_eq!(v.host_password(&one.id).unwrap().unwrap().as_str(), "one");
+    assert!(v.host_password(&none.id).unwrap().is_none());
+    // A row that sync marked as deleted, but whose password is still there.
+    f.conn
+        .execute("UPDATE vault_hosts SET deleted_at = 1", [])
+        .unwrap();
+    assert!(v.host_password(&one.id).unwrap().is_none());
+}

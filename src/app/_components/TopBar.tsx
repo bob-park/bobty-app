@@ -1,6 +1,7 @@
 import { useTransfers } from '@/domain/files/queries/transfers';
 import StatusDot from '@/domain/ssh/components/StatusDot';
 import usePaneDrag from '@/domain/ssh/hooks/usePaneDrag';
+import UpdateButton from '@/domain/updater/components/UpdateButton';
 import { useHosts } from '@/domain/vault/queries/hosts';
 import call from '@/shared/api';
 import Icon from '@/shared/components/icons/Icon';
@@ -141,6 +142,7 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
       </nav>
       <IconButton icon="plus" label={t.main.search} onClick={onSearch} />
       <span data-tauri-drag-region className="h-full min-w-6 flex-1" />
+      <UpdateButton />
       {activeTab === 'vault' && (
         <IconButton
           icon="sidebar"

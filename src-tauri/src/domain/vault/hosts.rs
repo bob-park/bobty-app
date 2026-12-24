@@ -71,7 +71,7 @@ impl Vault<'_> {
         let sealed = self
             .conn
             .query_row(
-                "SELECT password FROM vault_hosts WHERE id = ?1",
+                "SELECT password FROM vault_hosts WHERE id = ?1 AND deleted_at IS NULL",
                 [id],
                 |r| r.get(0),
             )

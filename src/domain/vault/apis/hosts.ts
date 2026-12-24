@@ -9,6 +9,11 @@ export async function saveHost(input: HostInput) {
   return call<Host>('save_host', { input });
 }
 
+/** Keep the answer in the component that shows it: not in a query, not in the store. */
+export async function revealPassword(id: string) {
+  return call<string | null>('reveal_password', { id });
+}
+
 export async function duplicateHost({ id, name }: { id: string; name: string }) {
   return call<Host>('duplicate_host', { id, name });
 }
