@@ -7,12 +7,14 @@ import {
   getAutostart,
   getLocale,
   getNotificationPermission,
+  getPortForwarding,
   getShortcuts,
   getTheme,
   requestNotificationPermission,
   setAutoUpdate,
   setAutostart,
   setLocale,
+  setPortForwarding,
   setShortcuts,
   setTheme,
 } from '@/domain/settings/apis/settings';
@@ -22,6 +24,8 @@ import type { QueryMutationHandle } from '@/shared/queries';
 import { platform } from '@/utils/platform';
 import type { Overrides } from '@/utils/shortcuts';
 import { resolveShortcuts } from '@/utils/shortcuts';
+
+import { listen } from '@tauri-apps/api/event';
 
 export const THEME_QUERY_KEY = ['settings', 'theme'];
 export const LOCALE_QUERY_KEY = ['settings', 'locale'];
@@ -83,6 +87,46 @@ export function useAutoUpdateUpdate({ onSuccess, onError }: QueryMutationHandle<
   });
 
   return { updateAutoUpdate: mutate, isLoading: isPending };
+}
+
+const PORT_FORWARDING_QUERY_KEY = ['settings', 'portForwarding'];
+
+export function usePortForwarding() {
+  const { data } = useQuery<boolean>({
+    queryKey: PORT_FORWARDING_QUERY_KEY,
+    queryFn: getPortForwarding,
+  });
+
+  return { portForwarding: data ?? true };
+}
+
+/** Follows the switch in the other window. Mount once. */
+export function usePortForwardingListener() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const unlisten = listen<boolean>('settings://port-forwarding-changed', ({ payload }) =>
+      queryClient.setQueryData(PORT_FORWARDING_QUERY_KEY, payload),
+    );
+
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, [queryClient]);
+}
+
+export function usePortForwardingUpdate() {
+  const queryClient = useQueryClient();
+
+  const { mutate, isPending } = useMutation<boolean, AppError, boolean>({
+    mutationKey: ['settings', 'portForwarding', 'update'],
+    mutationFn: setPortForwarding,
+    onSuccess: (data) => {
+      queryClient.setQueryData(PORT_FORWARDING_QUERY_KEY, data);
+    },
+  });
+
+  return { updatePortForwarding: mutate, isLoading: isPending };
 }
 
 export function useLocalePref() {

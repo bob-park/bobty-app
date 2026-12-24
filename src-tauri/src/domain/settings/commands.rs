@@ -2,11 +2,13 @@
 
 use super::{LocalePref, Shortcuts, Theme};
 use crate::app::state::AppState;
+use crate::domain::ssh::Sessions;
 use crate::shared::error::AppResult;
 use tauri::{AppHandle, Emitter, State};
 
 pub const THEME_CHANGED: &str = "settings://theme-changed";
 pub const LOCALE_CHANGED: &str = "settings://locale-changed";
+pub const PORT_FORWARDING_CHANGED: &str = "settings://port-forwarding-changed";
 pub const SHORTCUTS_CHANGED: &str = "settings://shortcuts-changed";
 
 #[tauri::command]
@@ -46,6 +48,25 @@ pub fn set_locale(app: AppHandle, state: State<AppState>, locale: String) -> App
     crate::app::window::refresh_titles(&app);
     let _ = app.emit(LOCALE_CHANGED, locale);
     Ok(locale)
+}
+
+#[tauri::command]
+pub fn get_port_forwarding(state: State<AppState>) -> AppResult<bool> {
+    super::port_forwarding(&state.db.lock().unwrap())
+}
+
+/// Works at once, also for servers that are connected.
+#[tauri::command]
+pub fn set_port_forwarding(
+    app: AppHandle,
+    state: State<AppState>,
+    sessions: State<Sessions>,
+    enabled: bool,
+) -> AppResult<bool> {
+    let enabled = super::set_port_forwarding(&state.db.lock().unwrap(), enabled)?;
+    sessions.ports().set_enabled(enabled);
+    let _ = app.emit(PORT_FORWARDING_CHANGED, enabled);
+    Ok(enabled)
 }
 
 #[tauri::command]

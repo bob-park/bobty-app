@@ -6,9 +6,11 @@ import TopBar from '@/app/_components/TopBar';
 import SftpScreen from '@/domain/files/components/SftpScreen';
 import TransferToasts from '@/domain/files/components/TransferToasts';
 import { useTransfersListener } from '@/domain/files/queries/transfers';
+import { usePortForwardingListener } from '@/domain/settings/queries/settings';
 import TerminalLayer from '@/domain/ssh/components/TerminalLayer';
 import { terminals } from '@/domain/ssh/hooks/terminals';
 import { useConnectionsListener } from '@/domain/ssh/queries/connections';
+import { usePortsListener } from '@/domain/ssh/queries/ports';
 import { copyText, readClipboard } from '@/domain/vault/apis/keys';
 import SecretResetBanner from '@/domain/vault/components/SecretResetBanner';
 import VaultScreen from '@/domain/vault/components/VaultScreen';
@@ -45,6 +47,8 @@ export default function App() {
   // hooks
   useSettingsShortcut();
   useConnectionsListener();
+  usePortsListener();
+  usePortForwardingListener();
   useHostsListener();
   useTransfersListener();
 

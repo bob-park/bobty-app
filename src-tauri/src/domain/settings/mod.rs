@@ -51,6 +51,17 @@ pub fn set_auto_update(conn: &Connection, enabled: bool) -> AppResult<bool> {
     Ok(enabled)
 }
 
+/// Whether connected servers' ports open here. A missing row means on.
+pub fn port_forwarding(conn: &Connection) -> AppResult<bool> {
+    Ok(repository::get(conn, "port_forwarding")?.is_none_or(|v| v != "false"))
+}
+
+pub fn set_port_forwarding(conn: &Connection, enabled: bool) -> AppResult<bool> {
+    let value = if enabled { "true" } else { "false" };
+    repository::set(conn, "port_forwarding", value)?;
+    Ok(enabled)
+}
+
 /// Changed shortcuts by action name; `None` means no shortcut. The frontend owns the names and defaults.
 pub fn shortcuts(conn: &Connection) -> AppResult<Shortcuts> {
     Ok(repository::get(conn, "shortcuts")?
@@ -132,6 +143,14 @@ mod tests {
         assert!(!auto_update(&conn).unwrap());
         set_auto_update(&conn, true).unwrap();
         assert!(auto_update(&conn).unwrap());
+    }
+
+    #[test]
+    fn port_forwarding_is_on_until_switched_off() {
+        let conn = db::open_in_memory().unwrap();
+        assert!(port_forwarding(&conn).unwrap());
+        assert!(!set_port_forwarding(&conn, false).unwrap());
+        assert!(!port_forwarding(&conn).unwrap());
     }
 
     #[test]

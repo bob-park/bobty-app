@@ -37,8 +37,14 @@ pub fn run() {
                 db: Mutex::new(conn),
                 key_store: Box::new(shared::local_key::OsKeyStore),
             });
+            let forwards = settings::port_forwarding(&app.state::<AppState>().db.lock().unwrap())?;
             let handle = app.handle().clone();
-            let sessions = ssh::Sessions::new(move |connections| {
+            let look_every = std::time::Duration::from_secs(5);
+            let ports = ssh::Ports::new(forwards, look_every, move |ports| {
+                let _ = handle.emit(ssh::commands::PORTS, ports);
+            });
+            let handle = app.handle().clone();
+            let sessions = ssh::Sessions::new(ports, move |connections| {
                 let _ = handle.emit(ssh::commands::CONNECTIONS, connections);
             });
             let idle = std::time::Duration::from_secs(60);
@@ -99,6 +105,8 @@ pub fn run() {
             settings::commands::set_locale,
             settings::commands::get_auto_update,
             settings::commands::set_auto_update,
+            settings::commands::get_port_forwarding,
+            settings::commands::set_port_forwarding,
             settings::commands::get_shortcuts,
             settings::commands::set_shortcuts,
             ssh::commands::open_terminal,
@@ -109,6 +117,10 @@ pub fn run() {
             ssh::commands::close_terminal,
             ssh::commands::close_all_terminals,
             ssh::commands::get_connections,
+            ssh::commands::get_ports,
+            ssh::commands::add_port,
+            ssh::commands::remove_port,
+            ssh::commands::open_port,
             ssh::commands::open_files,
             tools::commands::get_stats,
             tools::commands::get_processes,

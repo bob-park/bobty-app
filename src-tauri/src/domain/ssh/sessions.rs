@@ -3,6 +3,7 @@
 use super::connect::{Client, connect};
 use super::model::{ConnectionInfo, Delegate, Output, Reason, SessionEvent, Target};
 use super::os;
+use super::ports::Ports;
 use crate::domain::vault::Credentials;
 use crate::shared::error::{AppError, AppResult};
 use russh::client::{Handle, Msg};
@@ -32,6 +33,7 @@ struct Inner {
     links: Mutex<HashMap<Target, Arc<tokio::sync::Mutex<Vec<Weak<Link>>>>>>,
     connections: Mutex<BTreeMap<u64, ConnectionInfo>>,
     on_change: Box<dyn Fn(Vec<ConnectionInfo>) + Send + Sync>,
+    ports: Ports,
 }
 
 struct Session {
@@ -61,12 +63,15 @@ struct Link {
     handle: Arc<Handle<Client>>,
     credentials: Credentials,
     ping: tokio::task::AbortHandle,
+    target: Target,
+    ports: Ports,
     inner: Weak<Inner>,
 }
 
 impl Drop for Link {
     fn drop(&mut self) {
         self.ping.abort();
+        self.ports.leave(&self.target, self.id);
         if let Some(inner) = self.inner.upgrade() {
             inner.update(|c| c.remove(&self.id).is_some());
         }
@@ -74,14 +79,22 @@ impl Drop for Link {
 }
 
 impl Sessions {
-    pub fn new(on_change: impl Fn(Vec<ConnectionInfo>) + Send + Sync + 'static) -> Self {
+    pub fn new(
+        ports: Ports,
+        on_change: impl Fn(Vec<ConnectionInfo>) + Send + Sync + 'static,
+    ) -> Self {
         Self(Arc::new(Inner {
             next_id: AtomicU64::new(1),
             sessions: Mutex::default(),
             links: Mutex::default(),
             connections: Mutex::default(),
             on_change: Box::new(on_change),
+            ports,
         }))
+    }
+
+    pub fn ports(&self) -> &Ports {
+        &self.0.ports
     }
 
     /// Returns at once; progress arrives as events. Must run inside the async runtime.
@@ -285,6 +298,8 @@ impl Inner {
             handle,
             credentials,
             ping,
+            target: target.clone(),
+            ports: self.ports.clone(),
             inner: Arc::downgrade(self),
         });
         let channel = timeout(CHANNEL_LIMIT, link.handle.channel_open_session())
@@ -292,6 +307,7 @@ impl Inner {
             .map_err(|_| AppError::ConnectTimeout)??;
         os::detect(link.handle.clone(), target, delegate);
         links.push(Arc::downgrade(&link));
+        self.ports.join(target, id, link.handle.clone());
         Ok((link, channel))
     }
 }
@@ -435,8 +451,13 @@ pub(super) mod tests {
         panic!("timed out: {what}");
     }
 
+    /// Never looks at the server.
+    pub fn no_ports() -> Ports {
+        Ports::new(false, Duration::MAX, |_| {})
+    }
+
     pub fn sessions() -> Sessions {
-        Sessions::new(|_| {})
+        Sessions::new(no_ports(), |_| {})
     }
 
     fn right() -> Credentials {
@@ -794,7 +815,7 @@ pub(super) mod tests {
         let server = TestServer::start(Options::default()).await;
         let seen = Arc::new(Mutex::new(Vec::new()));
         let seen2 = seen.clone();
-        let s = Sessions::new(move |list| seen2.lock().unwrap().push(list));
+        let s = Sessions::new(no_ports(), move |list| seen2.lock().unwrap().push(list));
         assert!(s.connections().is_empty());
         let (id, _) = connected(&s, &server, TestDelegate::answering(&[])).await;
         until("latency", || s.connections()[0].latency_ms.is_some()).await;

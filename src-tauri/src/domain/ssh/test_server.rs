@@ -5,11 +5,12 @@ use crate::domain::vault::{HostKeyCheck, KnownHost};
 use crate::shared::error::{AppError, AppResult};
 use russh::keys::{Algorithm, PrivateKey, PublicKey};
 use russh::server::{Auth, Handler, Msg, Response, Session};
-use russh::{Channel, ChannelId, MethodKind, MethodSet, server};
+use russh::{Channel, ChannelId, ChannelOpenFailure, MethodKind, MethodSet, server};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::io::AsyncWriteExt;
 use zeroize::Zeroizing;
 
 pub fn host_key(algorithm: &str) -> PrivateKey {
@@ -46,6 +47,9 @@ pub struct Options {
     pub os: Option<&'static str>,
     /// Answers to commands that contain the text. Others are refused.
     pub commands: Vec<(&'static str, Reply)>,
+    /// What `/proc/net/tcp` says, and where `direct-tcpip` leads to. `None`: no such file.
+    pub listening: Arc<Mutex<Option<Vec<u16>>>>,
+    pub forbids_forwarding: bool,
 }
 
 #[derive(Clone, Default)]
@@ -72,6 +76,8 @@ impl Default for Options {
             max_sessions: 10,
             os: None,
             commands: vec![],
+            listening: Arc::default(),
+            forbids_forwarding: false,
         }
     }
 }
@@ -88,6 +94,8 @@ pub struct Log {
     /// Session channels open right now, with the port of their connection.
     pub channels: HashSet<(u16, ChannelId)>,
     pub commands: Vec<String>,
+    /// Where `direct-tcpip` channels wanted to go.
+    pub forwarded: Vec<(String, u16)>,
     pub term: String,
     pub size: (u32, u32),
 }
@@ -339,6 +347,43 @@ impl Handler for Client {
         Ok(())
     }
 
+    /// Echoes until the end of the input, then says "bye".
+    async fn channel_open_direct_tcpip(
+        &mut self,
+        channel: Channel<Msg>,
+        host: &str,
+        port: u32,
+        _: &str,
+        _: u32,
+        reply: server::ChannelOpenHandle,
+        _: &mut Session,
+    ) -> Result<(), Self::Error> {
+        let port = port as u16;
+        self.log.lock().unwrap().forwarded.push((host.into(), port));
+        if self.options.forbids_forwarding {
+            reply
+                .reject(ChannelOpenFailure::AdministrativelyProhibited)
+                .await;
+            return Ok(());
+        }
+        let listens = {
+            let listening = self.options.listening.lock().unwrap();
+            listening.as_ref().is_some_and(|l| l.contains(&port))
+        };
+        if !listens {
+            reply.reject(ChannelOpenFailure::ConnectFailed).await;
+            return Ok(());
+        }
+        reply.accept().await;
+        tokio::spawn(async move {
+            let (mut reader, mut writer) = tokio::io::split(channel.into_stream());
+            let _ = tokio::io::copy(&mut reader, &mut writer).await;
+            let _ = writer.write_all(b"bye").await;
+            let _ = writer.shutdown().await;
+        });
+        Ok(())
+    }
+
     /// Only called when the client closes first.
     async fn channel_close(&mut self, id: ChannelId, _: &mut Session) -> Result<(), Self::Error> {
         self.log.lock().unwrap().channels.remove(&(self.peer, id));
@@ -371,6 +416,22 @@ impl Handler for Client {
     ) -> Result<(), Self::Error> {
         let command = String::from_utf8(command.to_vec()).unwrap();
         self.log.lock().unwrap().commands.push(command.clone());
+        let listening = self.options.listening.lock().unwrap().clone();
+        if let Some(ports) = listening.filter(|_| command.contains("/proc/net/tcp")) {
+            let lines = ports
+                .iter()
+                .map(|p| format!(" 0: 00000000:{p:04X} 0:0 0A\n"));
+            let table = format!("  sl  local_address\n{}", lines.collect::<String>());
+            session.channel_success(channel)?;
+            session.data(channel, table)?;
+            session.exit_status_request(channel, 0)?;
+            self.log
+                .lock()
+                .unwrap()
+                .channels
+                .remove(&(self.peer, channel));
+            return session.close(channel);
+        }
         let known = |(text, _): &&(&str, Reply)| command.contains(text);
         if let Some((_, reply)) = self.options.commands.iter().find(known).cloned() {
             session.channel_success(channel)?;

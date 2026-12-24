@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import AutostartSwitch from '@/app/settings/_components/AutostartSwitch';
 import NotificationRow from '@/app/settings/_components/NotificationRow';
+import PortForwardingSwitch from '@/app/settings/_components/PortForwardingSwitch';
 import ShortcutSection from '@/app/settings/_components/ShortcutSection';
 import Tabs, { type SettingsTab } from '@/app/settings/_components/Tabs';
 import UpdateSection from '@/domain/updater/components/UpdateSection';
@@ -56,6 +57,9 @@ export default function SettingsApp() {
             </SettingRow>
             <SettingRow label={t.settings.launchAtLogin}>
               <AutostartSwitch />
+            </SettingRow>
+            <SettingRow label={t.settings.portForwarding} hint={t.settings.portForwardingHint}>
+              <PortForwardingSwitch />
             </SettingRow>
             <NotificationRow />
           </SettingSection>

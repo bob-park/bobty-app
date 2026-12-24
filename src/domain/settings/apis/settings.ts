@@ -18,6 +18,14 @@ export async function setAutoUpdate(enabled: boolean) {
   return call<boolean>('set_auto_update', { enabled });
 }
 
+export async function getPortForwarding() {
+  return call<boolean>('get_port_forwarding');
+}
+
+export async function setPortForwarding(enabled: boolean) {
+  return call<boolean>('set_port_forwarding', { enabled });
+}
+
 export async function getLocale() {
   return call<LocalePref>('get_locale');
 }

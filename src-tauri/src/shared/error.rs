@@ -73,6 +73,9 @@ pub enum AppError {
     /// In Docker's own words.
     #[error("{0}")]
     DockerFailed(String),
+    /// Another program has the number on this computer.
+    #[error("the port is in use")]
+    PortInUse,
     #[error("the connection was lost")]
     Disconnected,
     #[error("cancelled")]
@@ -111,6 +114,7 @@ impl AppError {
             AppError::DockerDenied => "DOCKER_DENIED",
             AppError::DockerStopped => "DOCKER_STOPPED",
             AppError::DockerFailed(_) => "DOCKER_FAILED",
+            AppError::PortInUse => "PORT_IN_USE",
             AppError::Disconnected => "DISCONNECTED",
             AppError::Cancelled => "CANCELLED",
         }

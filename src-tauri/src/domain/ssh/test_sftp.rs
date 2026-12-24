@@ -4,7 +4,6 @@ use super::connect::connect;
 use super::file_links::{FileLinks, LinkUse};
 use super::remote::Remote;
 use super::remote_path::RemotePath;
-use super::sessions::Sessions;
 use super::test_server::{Options, TestDelegate, TestServer};
 use crate::domain::vault::Credentials;
 use crate::shared::error::AppResult;
@@ -93,7 +92,7 @@ impl TestFiles {
     }
 
     pub fn links(&self, idle: std::time::Duration) -> FileLinks {
-        FileLinks::new(idle, Sessions::new(|_| {}))
+        FileLinks::new(idle, super::sessions::tests::sessions())
     }
 
     pub async fn open(&self, links: &FileLinks) -> LinkUse {

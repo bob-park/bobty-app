@@ -5,10 +5,11 @@ use super::sessions::{CHANNEL_LIMIT, Sessions};
 use crate::shared::error::{AppError, AppResult};
 use russh::client::{Handle, Msg};
 use russh::{Channel, ChannelMsg};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::timeout;
 
-const LIMIT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
+pub(super) const LIMIT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
 const MAX_STDOUT: usize = if cfg!(test) { 64 } else { 4 * 1024 } * 1024;
 /// More than any error message needs. The rest is dropped.
 const MAX_STDERR: usize = 16 * 1024;
@@ -33,18 +34,27 @@ impl Sessions {
         session_id: u64,
         script: &str,
     ) -> AppResult<ExecOutput> {
-        debug_assert!(!script.contains(['\'', '!']), "{script}");
-        let mut failure = AppError::Disconnected;
-        for handle in self.handles(session_id) {
-            match timeout(CHANNEL_LIMIT, handle.channel_open_session()).await {
-                Ok(Ok(channel)) => return run(channel, &format!("sh -c '{script}'"), limit).await,
-                Ok(Err(russh::Error::ChannelOpenFailure(_))) => failure = AppError::ChannelRefused,
-                // Dead: another connection may still work.
-                _ => {}
-            }
-        }
-        Err(failure)
+        over(self.handles(session_id), limit, script).await
     }
+}
+
+/// On the first of these connections that opens a channel.
+pub(super) async fn over(
+    handles: impl IntoIterator<Item = Arc<Handle<Client>>>,
+    limit: Duration,
+    script: &str,
+) -> AppResult<ExecOutput> {
+    debug_assert!(!script.contains(['\'', '!']), "{script}");
+    let mut failure = AppError::Disconnected;
+    for handle in handles {
+        match timeout(CHANNEL_LIMIT, handle.channel_open_session()).await {
+            Ok(Ok(channel)) => return run(channel, &format!("sh -c '{script}'"), limit).await,
+            Ok(Err(russh::Error::ChannelOpenFailure(_))) => failure = AppError::ChannelRefused,
+            // Dead: another connection may still work.
+            _ => {}
+        }
+    }
+    Err(failure)
 }
 
 /// Like `Sessions::exec`, but the command goes to the server as it is.

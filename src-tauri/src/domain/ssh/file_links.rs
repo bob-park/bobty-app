@@ -219,7 +219,7 @@ mod tests {
     }
 
     fn links(idle: u64) -> (FileLinks, Sessions) {
-        let sessions = Sessions::new(|_| {});
+        let sessions = crate::domain::ssh::sessions::tests::sessions();
         let idle = Duration::from_millis(idle);
         (FileLinks::new(idle, sessions.clone()), sessions)
     }

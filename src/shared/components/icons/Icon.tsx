@@ -77,6 +77,13 @@ const PATHS = {
   ),
   pause: <path d="M9 5v14M15 5v14" />,
   play: <path d="M7 4v16l13-8z" />,
+  ports: <path d="M4 8h15l-4-4M20 16H5l4 4" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   left: <path d="M20 12H5M11 6l-6 6 6 6" />,
   pulse: <path d="M3 12h4l3-8 4 16 3-8h4" />,

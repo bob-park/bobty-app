@@ -7,6 +7,8 @@ mod file_links;
 pub mod key;
 mod model;
 mod os;
+mod ports;
+mod proc_net;
 mod remote;
 mod remote_path;
 mod sessions;
@@ -20,6 +22,7 @@ pub use file_links::{FileLinks, LinkUse};
 pub use model::{
     Answer, BoxFuture, ConnectionInfo, Delegate, Output, Prompt, SessionEvent, Target,
 };
+pub use ports::{PortInfo, Ports};
 pub use remote::{EntryKind, Remote, RemoteEntry, RemoteWriter};
 pub use remote_path::RemotePath;
 pub use sessions::Sessions;
