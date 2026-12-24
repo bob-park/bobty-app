@@ -20,7 +20,7 @@ pub mod test_sftp;
 pub use exec::ExecOutput;
 pub use file_links::{FileLinks, LinkUse};
 pub use model::{
-    Answer, BoxFuture, ConnectionInfo, Delegate, Output, Prompt, SessionEvent, Target,
+    Answer, BoxFuture, ConnectStep, ConnectionInfo, Delegate, Output, Prompt, SessionEvent, Target,
 };
 pub use ports::{PortInfo, Ports};
 pub use remote::{EntryKind, Remote, RemoteEntry, RemoteWriter};

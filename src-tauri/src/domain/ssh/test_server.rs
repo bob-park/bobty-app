@@ -1,6 +1,6 @@
 //! A real SSH server on 127.0.0.1 for tests. It records every credential it receives.
 
-use super::model::{Answer, BoxFuture, Delegate, Prompt, Target};
+use super::model::{Answer, BoxFuture, ConnectStep, Delegate, Prompt, Target};
 use crate::domain::vault::{HostKeyCheck, KnownHost};
 use crate::shared::error::{AppError, AppResult};
 use russh::keys::{Algorithm, PrivateKey, PublicKey};
@@ -535,6 +535,7 @@ pub struct TestDelegate {
     pub asked: Mutex<Vec<Prompt>>,
     pub trusted: Mutex<Option<String>>,
     pub os: Mutex<Option<(String, String)>>,
+    pub steps: Mutex<Vec<ConnectStep>>,
 }
 
 impl TestDelegate {
@@ -561,9 +562,17 @@ impl TestDelegate {
     pub fn asked(&self) -> Vec<Prompt> {
         self.asked.lock().unwrap().clone()
     }
+
+    pub fn steps(&self) -> Vec<ConnectStep> {
+        self.steps.lock().unwrap().clone()
+    }
 }
 
 impl Delegate for TestDelegate {
+    fn step(&self, step: ConnectStep) {
+        self.steps.lock().unwrap().push(step);
+    }
+
     fn ask(&self, prompt: Prompt) -> BoxFuture<'_, Answer> {
         self.asked.lock().unwrap().push(prompt.clone());
         let answer = match prompt {

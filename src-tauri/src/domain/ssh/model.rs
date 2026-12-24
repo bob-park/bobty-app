@@ -89,8 +89,19 @@ pub enum Answer {
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
+/// Where a connection is. Each one is sent when it starts.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ConnectStep {
+    Tcp,
+    Handshake,
+    Auth,
+    Shell,
+}
+
 /// What connecting needs from the app: the user and the trusted host keys.
 pub trait Delegate: Send + Sync + 'static {
+    fn step(&self, _step: ConnectStep) {}
     fn ask(&self, prompt: Prompt) -> BoxFuture<'_, Answer>;
     fn known_host(&self, address: &str, port: u16) -> AppResult<Option<KnownHost>>;
     fn check_host_key(&self, address: &str, port: u16, key: &str) -> AppResult<HostKeyCheck>;
@@ -112,6 +123,10 @@ pub enum SessionEvent {
         prompt_id: u64,
         prompt: Prompt,
     },
+    Step {
+        step: ConnectStep,
+    },
+    /// The server accepted the shell or the command.
     Connected,
     /// `code` is an `AppError` code, or `None` when the shell exited by itself.
     Closed {

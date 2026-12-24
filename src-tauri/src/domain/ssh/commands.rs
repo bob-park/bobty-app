@@ -1,8 +1,8 @@
 //! Tauri adapters: a pane's output `Channel`, and prompts the page answers.
 
 use super::{
-    Answer, BoxFuture, ConnectionInfo, Delegate, FileLinks, Output, PortInfo, Prompt, SessionEvent,
-    Sessions, Target,
+    Answer, BoxFuture, ConnectStep, ConnectionInfo, Delegate, FileLinks, Output, PortInfo, Prompt,
+    SessionEvent, Sessions, Target,
 };
 use crate::app::state::AppState;
 use crate::domain::tools::docker::PaneTask;
@@ -67,6 +67,10 @@ impl Drop for Waiting<'_> {
 }
 
 impl Delegate for PageDelegate {
+    fn step(&self, step: ConnectStep) {
+        self.page.event(SessionEvent::Step { step });
+    }
+
     fn ask(&self, prompt: Prompt) -> BoxFuture<'_, Answer> {
         Box::pin(async move {
             let prompts = self.app.state::<Prompts>();
