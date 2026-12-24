@@ -6,6 +6,7 @@ use crate::domain::ssh::{FileLinks, LinkUse, Remote, RemoteEntry, RemotePath, Ta
 use crate::shared::error::{AppError, AppResult};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 
 /// Payload: `Transfer[]`.
 pub const TRANSFERS: &str = "files://transfers";
@@ -106,6 +107,34 @@ pub async fn create_remote_folder(
     let link = link(&state, &links, &host_id)?;
     let path = RemotePath::parse(&folder)?.join(name.as_bytes());
     link.remote.create_folder(&path).await
+}
+
+#[tauri::command]
+pub async fn create_remote_file(
+    state: State<'_, AppState>,
+    links: State<'_, FileLinks>,
+    host_id: String,
+    folder: String,
+    name: String,
+) -> AppResult<()> {
+    names::check_remote(&name)?;
+    let link = link(&state, &links, &host_id)?;
+    let path = RemotePath::parse(&folder)?.join(name.as_bytes());
+    link.remote.create_file(&path).await
+}
+
+#[tauri::command(async)]
+pub fn pick_upload_files(app: AppHandle) -> Option<Vec<String>> {
+    let files = app.dialog().file().blocking_pick_files()?;
+    Some(files.iter().map(ToString::to_string).collect())
+}
+
+#[tauri::command]
+pub fn get_downloads_folder(app: AppHandle) -> AppResult<String> {
+    let path = app.path().download_dir().map_err(|_| AppError::NotFound)?;
+    path.into_os_string()
+        .into_string()
+        .map_err(|_| AppError::BadName)
 }
 
 #[tauri::command]

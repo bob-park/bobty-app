@@ -8,6 +8,16 @@ export const SIDEBAR = { min: 140, initial: 180, max: 280 };
 
 // View choices of this window, kept in localStorage like `useStoredState`.
 const createVaultSlice: SlicePattern<VaultState, BoundState> = (set) => ({
+  vaultSection: 'servers',
+  showVault: (section) =>
+    set(
+      (state) => {
+        state.vaultSection = section;
+        state.activeTab = 'vault';
+      },
+      false,
+      'vault/showVault',
+    ),
   isSidebarOpen: localStorage.getItem('vault.sidebar') !== 'hidden',
   sidebarWidth: sidebarWidth(SIDEBAR, Number(localStorage.getItem('vault.sidebarWidth'))),
   toggleSidebar: () =>

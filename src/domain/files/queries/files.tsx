@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { createFolder, deleteRemote, findFolder, listFolder, renameFile } from '@/domain/files/apis/files';
+import {
+  createFolder,
+  createRemoteFile,
+  deleteRemote,
+  findFolder,
+  listFolder,
+  renameFile,
+} from '@/domain/files/apis/files';
 import type { Folder } from '@/domain/files/apis/files.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import type { QueryMutationHandle } from '@/shared/queries';
@@ -54,6 +61,18 @@ function useFileMutation<V>({ name, hostId, mutationFn, inlineError, onSuccess, 
       void queryClient.invalidateQueries({ queryKey: filesQueryKey(hostId) });
     },
   });
+}
+
+export function useRemoteFileCreate(hostId: string, handle: QueryMutationHandle<void> = {}) {
+  const { mutate, isPending } = useFileMutation({
+    name: 'createFile',
+    hostId,
+    mutationFn: async (to: { folder: string; name: string }) => createRemoteFile({ hostId, ...to }),
+    inlineError: true,
+    ...handle,
+  });
+
+  return { createFile: mutate, isLoading: isPending };
 }
 
 export function useFolderCreate(hostId: string | undefined, handle: QueryMutationHandle<void> = {}) {

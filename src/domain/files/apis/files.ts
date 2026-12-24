@@ -33,6 +33,20 @@ export async function createFolder({ hostId, folder, name }: { hostId?: string; 
     : call<void>('create_local_folder', { folder, name });
 }
 
+export async function createRemoteFile(file: { hostId: string; folder: string; name: string }) {
+  return call<void>('create_remote_file', file);
+}
+
+/** `null` when the user cancels. */
+export async function pickUploadFiles() {
+  return call<string[] | null>('pick_upload_files');
+}
+
+/** The system's own. */
+export async function getDownloadsFolder() {
+  return call<string>('get_downloads_folder');
+}
+
 export async function renameFile({ hostId, path, name }: { hostId?: string; path: string; name: string }) {
   return hostId ? call<void>('rename_remote', { hostId, path, name }) : call<void>('rename_local', { path, name });
 }

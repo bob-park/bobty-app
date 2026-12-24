@@ -1,4 +1,4 @@
-export const TOOLS = ['stats', 'docker', 'processes'] as const;
+export const TOOLS = ['files', 'stats', 'docker', 'processes', 'snippets'] as const;
 
 export type Tool = (typeof TOOLS)[number];
 

@@ -9,7 +9,7 @@ import type { Host } from '@/domain/vault/apis/hosts.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import { useStore } from '@/shared/store/rootStore';
 import { createAckBatcher } from '@/utils/ackBatch';
-import { createInputQueue } from '@/utils/terminalInput';
+import { createInputQueue, runInput } from '@/utils/terminalInput';
 
 import { FitAddon } from '@xterm/addon-fit';
 import type { ITheme } from '@xterm/xterm';
@@ -89,6 +89,7 @@ export default function useTerminal(paneId: string, hostId: string) {
       clear: () => term.clear(),
       selection: () => term.getSelection(),
       paste: (text) => term.paste(text),
+      run: (command) => term.input(runInput(command, term.modes.bracketedPasteMode)),
       focus: () => term.focus(),
     });
     setTerminal(term);

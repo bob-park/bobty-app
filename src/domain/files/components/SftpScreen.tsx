@@ -34,8 +34,8 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
   const host = hosts.find((h) => h.id === chosen);
   const isChoosing = !host || wantsToChoose;
   const link = useFileLink(host?.id);
-  const local = useFilePane(undefined, true);
-  const remote = useFilePane(host?.id, !!host && link.status === 'connected');
+  const local = useFilePane('local', undefined, true);
+  const remote = useFilePane('remote', host?.id, !!host && link.status === 'connected');
   const send = (from: FilePaneState, to: FilePaneState, sources = from.selection.paths) => {
     if (host && !isChoosing && to.folder?.path) {
       startTransfer({
@@ -52,7 +52,7 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
   const whyNot = (from: FilePaneState, to: FilePaneState, choose: string) =>
     canSend(from, to) ? undefined : remote.folder && !isChoosing ? choose : t.files.chooseServerFirst;
 
-  useFinderDrop(isVisible && !isChoosing && !!remote.folder, (sources) => send(local, remote, sources));
+  useFinderDrop('remote', isVisible && !isChoosing && !!remote.folder, (sources) => send(local, remote, sources));
 
   let notice: React.ReactNode;
 

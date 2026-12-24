@@ -30,3 +30,21 @@ export function createInputQueue(send: (text: string) => Promise<unknown>) {
     isSending = false;
   };
 }
+
+const PASTE_END = '\x1b[201~';
+
+/** What a terminal sends to run `command`. `bracketed`: the shell asked to be told about pastes. */
+export function runInput(command: string, bracketed: boolean) {
+  let text = command.replace(/[\r\n]+$/, '').replace(/\r?\n/g, '\r');
+
+  if (!bracketed) {
+    return `${text}\r`;
+  }
+
+  // Would end the paste early. Removing one may leave another.
+  while (text.includes(PASTE_END)) {
+    text = text.replaceAll(PASTE_END, '');
+  }
+
+  return `\x1b[200~${text}${PASTE_END}\r`;
+}

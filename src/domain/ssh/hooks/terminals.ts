@@ -4,6 +4,8 @@ export interface TerminalHandle {
   clear: () => void;
   selection: () => string;
   paste: (text: string) => void;
+  /** Types the command and Enter. */
+  run: (command: string) => void;
   focus: () => void;
 }
 

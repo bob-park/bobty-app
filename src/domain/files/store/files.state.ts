@@ -1,4 +1,5 @@
-export type Side = 'local' | 'remote';
+/** `panel`: the files in the tool sidebar. */
+export type Side = 'local' | 'remote' | 'panel';
 
 /** Files on their way over the panes, from the other pane or from Finder. */
 export interface FileDrag {
@@ -17,7 +18,7 @@ export interface FilesState {
   /** The right pane shows the list of servers over the files of the current one. */
   isChoosingSftpHost: boolean;
   setChoosingSftpHost: (isChoosing: boolean) => void;
-  /** The last folder of each server, and of this computer as `local`. Missing: its home. */
+  /** The last folder of each pane: `local`, a server's id, or `panel` with the id. Missing: its home. */
   openFolders: Record<string, string | undefined>;
   chooseSftpHost: (hostId?: string) => void;
   /** Shows a server in the SFTP tab. */

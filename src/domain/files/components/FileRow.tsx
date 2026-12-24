@@ -12,10 +12,12 @@ interface FileRowProps {
   entry: FileEntry;
   isSelected: boolean;
   isFocused: boolean;
+  /** Name and size only. */
+  compact?: boolean;
 }
 
 /** The pane handles clicks and keys, so thousands of rows stay cheap. */
-export default memo(function FileRow({ id, entry, isSelected, isFocused }: FileRowProps) {
+export default memo(function FileRow({ id, entry, isSelected, isFocused, compact }: FileRowProps) {
   // hooks
   const { t, locale } = useI18n();
 
@@ -36,7 +38,7 @@ export default memo(function FileRow({ id, entry, isSelected, isFocused }: FileR
         {entry.name}
         {entry.kind === 'link' && <span className="ml-1.5 text-[11px]">({t.files.link})</span>}
       </span>
-      <span className="w-30 flex-none truncate text-xs">{formatModified(entry.modified, locale)}</span>
+      {!compact && <span className="w-30 flex-none truncate text-xs">{formatModified(entry.modified, locale)}</span>}
       <span className="w-18 flex-none text-right text-xs tabular-nums">
         {!entry.leadsToFolder && formatSize(entry.size, locale)}
       </span>

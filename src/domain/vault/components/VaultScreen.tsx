@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import HostList from '@/domain/vault/components/HostList';
 import KeyList from '@/domain/vault/components/KeyList';
 import KnownHostList from '@/domain/vault/components/KnownHostList';
@@ -23,10 +21,9 @@ const SECTIONS = {
 type SectionName = keyof typeof SECTIONS;
 
 export default function VaultScreen() {
-  // state
-  const [active, setActive] = useState<SectionName>('servers');
-
   // store
+  const active = useStore((s) => s.vaultSection);
+  const setActive = useStore((s) => s.showVault);
   const isSidebarOpen = useStore((s) => s.isSidebarOpen);
   const sidebarWidth = useStore((s) => s.sidebarWidth);
   const setSidebarWidth = useStore((s) => s.setSidebarWidth);

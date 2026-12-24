@@ -66,7 +66,15 @@ const PATHS = {
       <path d="m11 12 9-9M16 7l3 3" />
     </>
   ),
+  newFile: <path d="M12 21H6V3h8l4 4v5M14 3v4h4M18 15v6M15 18h6" />,
+  newFolder: <path d="M12 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v3M18 15v6M15 18h6" />,
   log: <path d="M5 5h14M5 10h14M5 15h9M5 20h6" />,
+  paste: (
+    <>
+      <path d="M9 5H6v16h12V5h-3" />
+      <rect x="9" y="3" width="6" height="4" rx="1" />
+    </>
+  ),
   pause: <path d="M9 5v14M15 5v14" />,
   play: <path d="M7 4v16l13-8z" />,
   plus: <path d="M12 5v14M5 12h14" />,

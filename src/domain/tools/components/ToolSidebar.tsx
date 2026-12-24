@@ -1,5 +1,7 @@
 import DockerPanel from '@/domain/tools/components/DockerPanel';
+import FilesPanel from '@/domain/tools/components/FilesPanel';
 import ProcessPanel from '@/domain/tools/components/ProcessPanel';
+import SnippetsPanel from '@/domain/tools/components/SnippetsPanel';
 import StatsPanel from '@/domain/tools/components/StatsPanel';
 import { TOOLS_WIDTH } from '@/domain/tools/store/slice';
 import type { Tool } from '@/domain/tools/store/tools.state';
@@ -21,9 +23,11 @@ export interface ToolPanelProps {
 }
 
 const PANELS: Record<Tool, { icon: IconName; Panel: React.ComponentType<ToolPanelProps> }> = {
+  files: { icon: 'folder', Panel: FilesPanel },
   stats: { icon: 'pulse', Panel: StatsPanel },
   docker: { icon: 'box', Panel: DockerPanel },
   processes: { icon: 'cpu', Panel: ProcessPanel },
+  snippets: { icon: 'code', Panel: SnippetsPanel },
 };
 
 /** Follows the server of the active pane in the shown tab. */

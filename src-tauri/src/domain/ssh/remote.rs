@@ -210,6 +210,13 @@ impl Remote {
         done.map_err(|e| self.error(e))
     }
 
+    /// Empty. Fails when `p` exists.
+    pub async fn create_file(&self, p: &RemotePath) -> AppResult<()> {
+        // Servers answer an existing name only with "Failure".
+        self.free(p).await?;
+        self.create_new(p, 0o644).await?.finish().await
+    }
+
     pub async fn set_mode(&self, p: &RemotePath, mode: u32) -> AppResult<()> {
         let attributes = FileAttributes {
             permissions: Some(mode),
@@ -423,6 +430,20 @@ mod tests {
         assert_eq!(found[0].size, 5);
         assert!(found[0].modified.unwrap() > 1_700_000_000_000);
         assert_eq!(found[4].path.name(), [0xc7, 0xd1]);
+    }
+
+    #[tokio::test]
+    async fn create_file_refuses_an_existing_name() {
+        let f = TestFiles::start(SftpOptions::default()).await;
+        fs::write(f.at("old"), "text").unwrap();
+        fs::create_dir(f.at("folder")).unwrap();
+        for name in ["old", "folder"] {
+            let e = f.remote.create_file(&f.path(name)).await.unwrap_err();
+            assert_eq!(e.code(), "ALREADY_EXISTS");
+        }
+        assert_eq!(fs::read_to_string(f.at("old")).unwrap(), "text");
+        f.remote.create_file(&f.path("new")).await.unwrap();
+        assert_eq!(fs::read_to_string(f.at("new")).unwrap(), "");
     }
 
     #[tokio::test]

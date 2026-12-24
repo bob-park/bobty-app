@@ -1,13 +1,17 @@
 import { useEffect, useRef } from 'react';
 
+import type { Side } from '@/domain/files/store/files.state';
 import { useStore } from '@/shared/store/rootStore';
 import { isMac } from '@/utils/platform';
 import { dropPane } from '@/utils/transfers';
 
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 
-/** Files dropped from Finder or Explorer onto the server pane. Anywhere else nothing happens. */
-export default function useFinderDrop(enabled: boolean, onDrop: (sources: string[]) => void) {
+/**
+ * Files dropped from Finder or Explorer onto one pane. Anywhere else nothing happens. Several panes
+ * may listen, so a disabled one touches nothing it didn't set itself.
+ */
+export default function useFinderDrop(side: Side, enabled: boolean, onDrop: (sources: string[]) => void) {
   // ref
   const latest = useRef({ enabled, onDrop });
 
@@ -21,9 +25,16 @@ export default function useFinderDrop(enabled: boolean, onDrop: (sources: string
 
   useEffect(() => {
     let count = 0;
+    let isShown = false;
+    const show = (isOver: boolean) => {
+      if (isOver || isShown) {
+        setFileDrag(isOver ? { count, over: side } : undefined);
+        isShown = isOver;
+      }
+    };
     // macOS reports points, Windows physical pixels, both as a `PhysicalPosition`.
-    const isOverServer = ({ x, y }: { x: number; y: number }) => {
-      const panes = [...document.querySelectorAll<HTMLElement>('[data-drop-side]')].map((pane) => {
+    const isOverPane = ({ x, y }: { x: number; y: number }) => {
+      const panes = [...document.querySelectorAll<HTMLElement>(`[data-drop-side="${side}"]`)].map((pane) => {
         const { left, top, right, bottom } = pane.getBoundingClientRect();
 
         return { side: pane.dataset.dropSide!, left, top, right, bottom };
@@ -32,20 +43,20 @@ export default function useFinderDrop(enabled: boolean, onDrop: (sources: string
       return (
         latest.current.enabled &&
         !document.querySelector('dialog[open]') &&
-        dropPane(panes, x, y, isMac ? 1 : window.devicePixelRatio) === 'remote'
+        dropPane(panes, x, y, isMac ? 1 : window.devicePixelRatio) === side
       );
     };
     const unlisten = getCurrentWebview().onDragDropEvent(({ payload }) => {
       if (payload.type === 'leave') {
-        setFileDrag(undefined);
+        show(false);
 
         return;
       }
 
-      const isOver = isOverServer(payload.position);
+      const isOver = isOverPane(payload.position);
 
       if (payload.type === 'drop') {
-        setFileDrag(undefined);
+        show(false);
 
         if (isOver) {
           latest.current.onDrop(payload.paths);
@@ -58,11 +69,12 @@ export default function useFinderDrop(enabled: boolean, onDrop: (sources: string
         count = payload.paths.length;
       }
 
-      setFileDrag(isOver ? { count, over: 'remote' } : undefined);
+      show(isOver);
     });
 
     return () => {
+      show(false);
       void unlisten.then((fn) => fn());
     };
-  }, [setFileDrag]);
+  }, [side, setFileDrag]);
 }

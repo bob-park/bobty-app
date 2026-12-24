@@ -25,8 +25,10 @@ interface FilePaneProps {
   label: string;
   title: React.ReactNode;
   pane: FilePaneState;
-  /** Files of this pane were dropped on the other one. */
-  onDragOut: (sources: string[]) => void;
+  /** Files of this pane were dropped on the other one. Missing: there is no other one. */
+  onDragOut?: (sources: string[]) => void;
+  /** For the narrow tool sidebar: no dates, and new files as well as folders. */
+  compact?: boolean;
   /** More buttons in the header. */
   actions?: React.ReactNode;
   /** Instead of the files, while there is no connection. */
@@ -39,9 +41,12 @@ const COLUMNS: { id: FileSort; className: string }[] = [
   { id: 'size', className: 'w-18 flex-none justify-end' },
 ];
 
-type Dialog = { kind: 'create' } | { kind: 'rename'; entry: FileEntry } | { kind: 'delete'; entries: FileEntry[] };
+type Dialog =
+  | { kind: 'create'; isFile?: boolean }
+  | { kind: 'rename'; entry: FileEntry }
+  | { kind: 'delete'; entries: FileEntry[] };
 
-export default function FilePane({ side, label, title, pane, onDragOut, actions, children }: FilePaneProps) {
+export default function FilePane({ side, label, title, pane, onDragOut, compact, actions, children }: FilePaneProps) {
   // ref
   const list = useRef<HTMLDivElement>(null);
 
@@ -54,7 +59,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
   // hooks
   const { t } = useI18n();
   const id = useId();
-  const { handlePointerDown } = useFileDrag(side, pane, onDragOut);
+  const { handlePointerDown } = useFileDrag(side, pane, onDragOut ?? (() => {}));
 
   // useEffect
   const { folder, entries, paths, selection, setSelection } = pane;
@@ -142,10 +147,19 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
     >
       <div className="flex h-11 flex-none items-center gap-0.5 pr-2 pl-3">
         <div className="mr-auto flex min-w-0 items-center gap-2 font-semibold">{title}</div>
+        {compact && !children && actions}
         {!children && (
           <>
+            {compact && (
+              <IconButton
+                icon="newFile"
+                label={t.files.newFile}
+                disabled={!canCreate}
+                onClick={() => setDialog({ kind: 'create', isFile: true })}
+              />
+            )}
             <IconButton
-              icon="plus"
+              icon={compact ? 'newFolder' : 'plus'}
               label={t.files.newFolder}
               disabled={!canCreate}
               onClick={() => setDialog({ kind: 'create' })}
@@ -160,11 +174,16 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
             <IconButton icon="redo" label={t.files.refresh} onClick={pane.refresh} />
           </>
         )}
-        {actions}
+        {!compact && actions}
       </div>
       {children ?? (
         <>
-          <div className="border-divider flex flex-none items-center gap-0.5 border-b px-2 pb-2">
+          <div
+            className={cx(
+              'border-divider flex flex-none items-center gap-0.5 border-b px-2 pb-2',
+              compact && 'flex-wrap gap-y-1.5',
+            )}
+          >
             <IconButton
               icon="up"
               label={t.files.up}
@@ -183,7 +202,8 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
             />
             <label
               className={cx(
-                'border-base-300 text-muted flex h-7.5 w-34 flex-none items-center gap-1.5 rounded-xl border px-2.5',
+                'border-base-300 text-muted flex h-7.5 flex-none items-center gap-1.5 rounded-xl border px-2.5',
+                compact ? 'mx-1 w-[calc(100%-0.5rem)]' : 'w-34',
                 FOCUS_RING,
               )}
             >
@@ -201,7 +221,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
             </label>
           </div>
           <div className="text-muted flex h-7.5 flex-none items-center gap-2 pr-4 pl-8.5 text-xs">
-            {COLUMNS.map((column) => {
+            {COLUMNS.filter(({ id }) => !compact || id !== 'modified').map((column) => {
               const isSorted = pane.sort === column.id;
 
               return (
@@ -247,7 +267,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
             aria-activedescendant={focused >= 0 ? `${id}-${focused}` : undefined}
             tabIndex={0}
             className="group/list mx-1 mb-1 min-h-0 flex-1 overflow-y-auto rounded-xl p-0.5 -outline-offset-2"
-            onPointerDown={handlePointerDown}
+            onPointerDown={onDragOut && handlePointerDown}
             onMouseDown={handleMouseDown}
             onClick={handleClick}
             onDoubleClick={(e) => openEntry(pathAt(e))}
@@ -263,6 +283,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
                     entry={entry}
                     isSelected={chosen.has(entry.path)}
                     isFocused={i === focused}
+                    compact={compact}
                   />
                 ))}
               </div>
@@ -299,7 +320,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
       )}
       {drop && folder && (
         <div className="enter-fade border-primary bg-card/90 pointer-events-none absolute inset-1 grid place-content-center gap-1 rounded-[10px] border-2 border-dashed p-6 text-center">
-          <p className="font-semibold">{side === 'remote' ? t.files.dropToUpload : t.files.dropToDownload}</p>
+          <p className="font-semibold">{side === 'local' ? t.files.dropToDownload : t.files.dropToUpload}</p>
           <p className="text-muted text-xs break-all">{t.files.dropDetail(drop.count, folder.shown)}</p>
         </div>
       )}
@@ -307,6 +328,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, actions,
         <NameDialog
           hostId={pane.hostId}
           folder={folder.path}
+          isFile={dialog.kind === 'create' && dialog.isFile}
           entry={dialog.kind === 'rename' ? dialog.entry : undefined}
           onClose={() => setDialog(undefined)}
         />

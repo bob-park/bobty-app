@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { FileEntry } from '@/domain/files/apis/files.dto';
-import { useFileRename, useFolderCreate, useRemoteDelete } from '@/domain/files/queries/files';
+import { useFileRename, useFolderCreate, useRemoteDelete, useRemoteFileCreate } from '@/domain/files/queries/files';
 import type { AppError } from '@/shared/api/common.dto';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import TextField from '@/shared/components/form/TextField';
@@ -10,14 +10,16 @@ import { errorMessage } from '@/utils/errorMessage';
 
 interface NameDialogProps {
   hostId?: string;
-  /** Where a new folder goes. */
+  /** Where the new one goes. */
   folder: string;
+  /** Create an empty file, not a folder. Only on a server. */
+  isFile?: boolean;
   /** Rename this instead. */
   entry?: FileEntry;
   onClose: () => void;
 }
 
-export function NameDialog({ hostId, folder, entry, onClose }: NameDialogProps) {
+export function NameDialog({ hostId, folder, isFile, entry, onClose }: NameDialogProps) {
   // state
   const [name, setName] = useState(entry?.name ?? '');
   const [error, setError] = useState<AppError>();
@@ -27,16 +29,19 @@ export function NameDialog({ hostId, folder, entry, onClose }: NameDialogProps) 
 
   // queries
   const create = useFolderCreate(hostId, { onSuccess: onClose, onError: setError });
+  const file = useRemoteFileCreate(hostId ?? '', { onSuccess: onClose, onError: setError });
   const rename = useFileRename(hostId, { onSuccess: onClose, onError: setError });
 
   // handle
   const handleConfirm = () => {
     // The button stays enabled meanwhile, so the focus isn't lost when the name is refused.
-    if (create.isLoading || rename.isLoading) {
+    if (create.isLoading || file.isLoading || rename.isLoading) {
       return;
     }
 
-    if (!entry) {
+    if (isFile) {
+      file.createFile({ folder, name });
+    } else if (!entry) {
       create.createFolder({ folder, name });
     } else if (name === entry.name) {
       onClose();
@@ -47,7 +52,7 @@ export function NameDialog({ hostId, folder, entry, onClose }: NameDialogProps) 
 
   return (
     <ConfirmDialog
-      title={entry ? t.files.rename : t.files.newFolder}
+      title={entry ? t.files.rename : isFile ? t.files.newFile : t.files.newFolder}
       confirmLabel={t.common.save}
       disabled={!name.trim()}
       onConfirm={handleConfirm}

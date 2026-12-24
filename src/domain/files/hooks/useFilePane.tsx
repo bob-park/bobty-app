@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { useFolder } from '@/domain/files/queries/files';
+import type { Side } from '@/domain/files/store/files.state';
 import useStoredState from '@/shared/hooks/useStoredState';
 import { useStore } from '@/shared/store/rootStore';
 import type { FileSort } from '@/utils/fileList';
@@ -17,41 +18,37 @@ interface View {
   back?: string;
 }
 
-/** The folder shown on one side. Without a `hostId`: this computer. */
-export default function useFilePane(hostId: string | undefined, enabled: boolean) {
-  const side = hostId ?? 'local';
+/** The folder shown in one pane. Without a `hostId`: this computer. */
+export default function useFilePane(side: Side, hostId: string | undefined, enabled: boolean) {
+  const key = side === 'panel' ? `panel ${hostId}` : (hostId ?? 'local');
 
   // state
   const [stored, setView] = useState<View>();
-  const [sort, setSort] = useStoredState<FileSort>(`files.${hostId ? 'remote' : 'local'}.sort`, [
-    'name',
-    'modified',
-    'size',
-  ]);
-  const [order, setOrder] = useStoredState(`files.${hostId ? 'remote' : 'local'}.order`, ['asc', 'desc']);
-  const [hidden, setHidden] = useStoredState(`files.${hostId ? 'remote' : 'local'}.hidden`, ['no', 'yes']);
+  const [sort, setSort] = useStoredState<FileSort>(`files.${side}.sort`, ['name', 'modified', 'size']);
+  const [order, setOrder] = useStoredState(`files.${side}.order`, ['asc', 'desc']);
+  const [hidden, setHidden] = useStoredState(`files.${side}.hidden`, ['no', 'yes']);
 
   // store
-  const path = useStore((s) => s.openFolders[side]);
+  const path = useStore((s) => s.openFolders[key]);
   const openFolder = useStore((s) => s.openFolder);
 
   // queries
   const { folder, error, isLoading, refetch } = useFolder(hostId, path, enabled);
 
   // handle
-  const of = `${side}\n${path ?? ''}`;
+  const of = `${key}\n${path ?? ''}`;
   const view: View = stored?.of === of ? stored : { of, query: '', selection: NOTHING };
   const handleOpen = (to?: string) => {
     // Going up selects the folder it came from.
     const from = to === folder?.parent && folder?.path;
 
     setView({
-      of: `${side}\n${to ?? ''}`,
+      of: `${key}\n${to ?? ''}`,
       query: '',
       selection: from ? { paths: [from], anchor: from, focus: from } : NOTHING,
       back: folder?.path,
     });
-    openFolder(side, to);
+    openFolder(key, to);
   };
 
   // memorize
