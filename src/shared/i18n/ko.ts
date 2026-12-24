@@ -235,6 +235,16 @@ export const ko: Dict = {
       files: '파일 전송은 터미널과 별도로 연결해서, 한 번 더 로그인해요.',
     },
     continue: '계속',
+    steps: {
+      tcp: 'TCP 연결',
+      handshake: 'SSH 핸드셰이크',
+      handshakeDetail: '암호화 방식 협상',
+      auth: '인증',
+      authDetail: (user) => `${user} 계정으로 로그인`,
+      shell: '셸 열기',
+      shellDetail: '터미널 요청',
+    },
+    stepStates: { done: '완료', active: '진행 중', failed: '실패', waiting: '대기' },
   },
   files: {
     computer: '내 컴퓨터',

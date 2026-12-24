@@ -240,6 +240,16 @@ export const en = {
       files: 'File transfer uses its own connection, apart from the terminal, so it signs in once more.',
     },
     continue: 'Continue',
+    steps: {
+      tcp: 'TCP connection',
+      handshake: 'SSH handshake',
+      handshakeDetail: 'Negotiating encryption',
+      auth: 'Authentication',
+      authDetail: (user: string) => `Logging in as ${user}`,
+      shell: 'Opening shell',
+      shellDetail: 'Requesting a terminal',
+    },
+    stepStates: { done: 'done', active: 'in progress', failed: 'failed', waiting: 'waiting' },
   },
   files: {
     computer: 'This computer',
