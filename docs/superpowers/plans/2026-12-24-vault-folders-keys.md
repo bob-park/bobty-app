@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Nested folders that sync, an SSH key screen where everything can be seen, fixed and exported, searchable key and folder pickers, an editable saved password, and visible connection steps.
+**Goal:** Nested folders that sync, moving by drag and drop, an SSH key screen where everything can be seen, fixed and exported, a searchable key picker, an editable saved password, and visible connection steps.
 
 **Architecture:** Rust stays the authority: it validates and tidies the folder tree, checks keys, reads and writes key files, and reports each connection step through `Delegate`. Tree, search and step decisions of the page are pure functions in `src/utils/`. Secrets reach the page one at a time, on a user action, and live only in the component that shows them.
 
@@ -55,9 +55,10 @@
 | `src-tauri/src/domain/vault/key_file.rs` | file name and owner-only writing of an exported key |
 | `src/utils/folderTree.ts` | tree, path, subtree, search, visible rows |
 | `src/utils/connectSteps.ts` | state of each step on screen |
-| `src/shared/components/form/SearchSelect.tsx` | dropdown with a search field; flat or tree |
-| `src/domain/vault/components/{KeySelect,FolderSelect}.tsx` | the two pickers |
-| `src/domain/vault/components/{FolderTree,FolderDialogs}.tsx` | left tree; create/edit and delete dialogs |
+| `src/shared/components/form/SearchSelect.tsx` | dropdown with a search field |
+| `src/domain/vault/components/KeySelect.tsx` | the key picker |
+| `src/domain/vault/hooks/useVaultMove.tsx` | moving servers and folders, by pointer and keyboard |
+| `src/domain/vault/components/{FolderTree,FolderDialogs}.tsx` | left tree; name and delete dialogs |
 | `src/domain/vault/components/SavedSecretField.tsx` | input for a stored secret, loaded on demand |
 | `src/domain/vault/components/{KeyDetails,KeyEdit}.tsx` | right panel of the key screen |
 | `src/domain/ssh/components/ConnectSteps.tsx` | step screen of a pane |
@@ -259,41 +260,25 @@ export function visibleRows(nodes: FolderNode[], open: string[] | 'all'): Folder
 
 ---
 
-### Task 4: Searchable key and folder pickers
+### Task 4: Searchable key picker
 
-**Files:** Create `src/shared/components/form/SearchSelect.tsx`, `src/domain/vault/components/{KeySelect,FolderSelect}.tsx`. Modify `src/domain/vault/components/HostEditor.tsx`, `src/shared/i18n/{en,ko}.ts`.
+Changed by the user while it ran: no folder picker anywhere. A new server goes into the open folder.
 
-**Interfaces:**
-- Consumes: Task 3, `Popover`, `Field`/`CONTROL`, `stepOption`.
-- Produces:
+**Files:** Create `src/shared/components/form/SearchSelect.tsx`, `src/domain/vault/components/KeySelect.tsx`. Modify `src/domain/vault/components/HostEditor.tsx`, `src/shared/i18n/{en,ko}.ts`.
+
+**Interfaces (produces):**
 ```ts
-export interface PickOption { value: string; label: string; detail?: string; icon?: IconName; depth?: number;
-  /** Missing: nothing to open. */ isOpen?: boolean; disabled?: boolean }
+export interface PickOption { value: string; label: string; detail?: string; icon?: IconName; disabled?: boolean }
 interface SearchSelectProps { label: string; value: string; /** Text on the closed control. */ display: string;
   options: PickOption[]; query: string; onQuery: (query: string) => void; searchLabel: string; emptyText: string;
-  isTree?: boolean; onToggle?: (value: string) => void; hint?: string; error?: string; onChange: (value: string) => void }
+  hint?: string; error?: string; onChange: (value: string) => void }
 <KeySelect keys value error onChange />
-<FolderSelect label groups value excludeId? onChange />   // excludeId: that folder and all below are disabled
 ```
 
-- [ ] **Step 1: `SearchSelect`.** The caller filters, the component only shows `options`.
-  - Closed control: like `Select` (`CONTROL`, `h-8`, down icon). Click, Enter, Space, ArrowDown and ArrowUp open it.
-  - Open: `Popover` with `matchWidth`; the search field stays at the top while the list scrolls, and has the focus. The chosen option is marked at first; after typing, the first enabled one.
-  - Keys in the search field: ArrowUp/ArrowDown skip disabled options; Enter picks and never submits the form; Escape closes only the list, also inside a `ConfirmDialog`; Tab closes. With an empty query in a tree, ArrowRight opens and ArrowLeft closes the marked option. Ignore keys while composing (`isComposing` or `keyCode === 229`). Closing by key or pick returns the focus to the control and clears the query.
-  - Roles: control `aria-haspopup` and `aria-expanded`; search field `role="combobox"` with `aria-controls` and `aria-activedescendant`; list `listbox`/`option`, or with `isTree` `tree`/`treeitem` plus `aria-level` and `aria-expanded`.
-- [ ] **Step 2: `KeySelect`**: filter by name, `trim().toLowerCase()` contains. Option: key icon, name (or `t.vault.keyLost(name)`), algorithm as `detail`. No keys: `hint` is `t.vault.noKeysHint`. Nothing chosen: `t.vault.chooseKey`.
-- [ ] **Step 3: `FolderSelect`**: first option `t.vault.noFolder` (value `''`, hidden while searching), then `visibleRows(searchTree(…), query ? 'all' : open)`. When it opens, the path to the chosen folder is open. `display` is `folderPathName` or `t.vault.noFolder`.
-- [ ] **Step 4: Use both in `HostEditor`** in place of the two `Select`s. New strings:
-
-| key (`vault.`) | en | ko |
-|---|---|---|
-| `searchKeys` | Search keys | 키 이름 검색 |
-| `noKeyFound` | No matching key. | 맞는 키가 없어요. |
-| `searchFolders` | Search folders | 폴더 이름 검색 |
-| `noFolderFound` | No matching folder. | 맞는 폴더가 없어요. |
-
-- [ ] **Step 5: Look at it** in the isolated app: add and edit a server with keyboard only and with the mouse, type Korean and pick with Enter, light/dark, ko/en.
-- [ ] **Step 6: Five checks**, then commit `feat: search keys and folders when editing a server`.
+- [ ] **Step 1: `SearchSelect`** in a `Popover`: search field with focus on top of the list; arrows skip disabled options, Enter picks and never submits the form, Escape closes only the list, keys are ignored while composing. `combobox`/`listbox`/`option` roles.
+- [ ] **Step 2: `KeySelect`**: filter by name, `trim().toLowerCase()` contains; name (or `keyLost(name)`) and algorithm.
+- [ ] **Step 3: `HostEditor`**: `KeySelect` instead of the key `Select`; no folder `Select`. A new server gets the open folder, an edited one keeps its own. A server in a folder shows the path as read-only text (`t.vault.folder`, `folderPathName`).
+- [ ] **Step 4: Look at it**, **five checks**, commit `feat: search keys when editing a server`.
 
 ---
 
@@ -302,30 +287,62 @@ interface SearchSelectProps { label: string; value: string; /** Text on the clos
 **Files:** Create `src/domain/vault/components/{FolderTree,FolderDialogs}.tsx`. Modify `src/domain/vault/components/{HostList,VaultScreen}.tsx`, `src/domain/files/components/HostChooser.tsx`, `src/app/_components/CommandPalette.tsx`, `src/shared/i18n/{en,ko}.ts`.
 
 **Interfaces:**
-- Consumes: Tasks 3 and 4.
+- Consumes: Task 3 (`folderTree`, `folderPath`, `folderPathName`, `visibleRows`).
 - Produces:
 ```ts
 <FolderTree nodes total selected? open onToggle(id) onSelect(id?) onNew() />
-<FolderEditDialog folder: { id?: string; name: string; parentId?: string } groups onSaved(group) onClose />
+<FolderNameDialog folder: { id?: string; name: string; parentId?: string } groups onSaved(group) onClose />
 <FolderDeleteDialog folder: Group groups hosts onDeleted onClose />
 ```
 
-- [ ] **Step 1: `FolderTree`**: a 200 px `bg-card rounded-xl` column left of the list: heading with a new-folder `IconButton`, then "All" (`t.vault.all`, total number of servers), then the rows with folder icon, name and `count`. `role="tree"` with one tab stop: ArrowUp/ArrowDown move, ArrowRight opens, ArrowLeft closes or goes to the parent, Enter selects. The open ids live in `HostList` as JSON in `localStorage['vault.openFolders']`; anything unreadable counts as `[]`.
-- [ ] **Step 2: Right side in `HostList`**: replace the back button with a path: "All" and every folder above as buttons, the current one as heading; edit and delete at its end. Below it the folders directly inside (cards as today, with `serverCount` of the whole subtree) and the servers directly inside. "New folder" stays in the folder section, now inside folders too. Selecting a folder opens all folders above it in the tree. An unknown `openFolder` reads as "All". While searching, each server shows its path instead of the folder name.
+- [ ] **Step 1: `FolderTree`**: a 200 px `bg-card rounded-xl` column left of the list: heading with a new-folder `IconButton`, then "All" (`t.vault.all`, total number of servers), then the rows with folder icon, name and `count`. `role="tree"` with one tab stop: ArrowUp/ArrowDown move, ArrowRight opens, ArrowLeft closes or goes to the parent, Enter selects. The open ids live in `HostList` as JSON in `localStorage['vault.openFolders']`; anything unreadable counts as `[]`. `searchTree` and the `'all'` case of `visibleRows` were for the folder picker that is gone: remove them with their tests.
+- [ ] **Step 2: Right side in `HostList`**: replace the back button with a path: "All" and every folder above as buttons, the current one as heading; rename and delete at its end. Below it the folders directly inside (cards as today, with `serverCount` of the whole subtree) and the servers directly inside. "New folder" stays in the folder section, now inside folders too. Selecting a folder opens all folders above it in the tree. An unknown `openFolder` reads as "All". While searching, each server shows its path instead of the folder name.
 - [ ] **Step 3: Narrow window**: the parent `div` of a section in `VaultScreen` becomes a `@container`. With an editor open the tree is hidden below 900 px of container width (`hidden @min-[900px]:flex`), otherwise it always shows.
-- [ ] **Step 4: `FolderDialogs`**, moved out of `HostList`. Edit: name and `FolderSelect` labelled `parentFolder`, `excludeId` = the folder itself; a new folder starts in the open one. Delete: count what is **directly** inside, and select the parent afterwards. Strings:
+- [ ] **Step 4: `FolderDialogs`**, moved out of `HostList`. Name dialog: only the name; a new folder goes into the open one and the dialog says so (`newFolderIn`); renaming keeps `parentId`. After creating, stay where the user is and show the new folder in the tree. Delete: count what is **directly** inside, and select the parent afterwards. Strings:
 
 | key (`vault.`) | en | ko |
 |---|---|---|
-| `editFolder` (replaces `renameFolder`) | Edit folder | 폴더 편집 |
-| `parentFolder` | Parent folder | 상위 폴더 |
+| `newFolderIn(path)` | Created in “{path}”. | “{path}” 안에 만들어요. |
 | `deleteFolderBody(folders, servers, target?)` | `2 folders and 1 server inside move to “prod”. Nothing in it is deleted.` Without target: `… move out to the top level.` Leave out a part that is 0; handle singular. | `안에 있는 폴더 2개와 서버 1개는 지워지지 않고 “prod” 폴더로 옮겨져요.` Without target: `… 지워지지 않고 맨 위로 옮겨져요.` |
 | `deleteEmptyFolderBody` | The folder is empty. | 비어 있는 폴더예요. |
 
   Remove strings nothing uses any more.
 - [ ] **Step 5: Other screens**: `HostChooser` (folder rows, heading and search results) and `CommandPalette` show `folderPathName` instead of the name, with the full path as `data-tip`.
-- [ ] **Step 6: Look at it** in the isolated app: three levels deep; move an existing top folder into another; delete a middle folder; search; 900×600 with the editor open; tree by keyboard; restart keeps the open folders; light/dark, ko/en.
+- [ ] **Step 6: Look at it** in the isolated app: three levels deep, each made inside the open folder; add a server inside one; rename; delete a middle folder; search; 900×600 with the editor open; tree by keyboard; restart keeps the open folders; light/dark, ko/en.
 - [ ] **Step 7: Five checks**, then commit `feat: show folders as a tree`.
+
+---
+
+### Task 12: Move servers and folders by dragging
+
+Runs right after Task 5. Added by the user together with removing the folder pickers.
+
+**Files:** Create `src/domain/vault/hooks/useVaultMove.tsx`. Modify `src/utils/folderTree.ts` and its test, `src/domain/vault/components/{HostList,HostItem,FolderTree}.tsx`, `src/shared/i18n/{en,ko}.ts`.
+
+**Interfaces:**
+- Consumes: `startPointerDrag` (`src/utils/pointerDrag.ts`), `subtreeIds`, `useHostSave`, `useGroupSave`, `useEditor().leave`. No change in Rust: `save_host` with `password: { action: 'keep' }` and `basedOn: host.updatedAt`, `save_group` with the new `parentId`.
+- Produces:
+```ts
+export type Moving = { kind: 'host'; host: Host } | { kind: 'folder'; folder: Group };
+/** Where it may go; `undefined` is the top level. Not where it already is, nor inside itself. */
+export function canMoveTo(groups: Group[], moving: Moving, target?: string): boolean;   // folderTree.ts
+/** The input that saves a host unchanged in another folder. */
+export function movedHost(host: Host, groupId?: string): HostInput;                     // folderTree.ts
+```
+
+- [ ] **Step 1: Tests** in `folderTree.test.ts` (data of Task 3). `canMoveTo`: `prod` → `prod`, `web 2`, `eu` false, → `dev` true, → top false; `eu` → `web 2` false, → top true; a host in `prod` → `prod` false, → `eu` and top true; a host in an unknown folder → top false; an unknown target false. `movedHost` keeps every field of a key host and a password host, `password` is `{ action: 'keep' }`, `basedOn` is `updatedAt`, only `groupId` differs. Run `mise exec -- yarn test` → fails; implement; passes.
+- [ ] **Step 2: Pointer.** Sources: server cards and rows, folder cards, tree rows. Targets: tree rows, "All", folder cards, the buttons of the path. Like `usePaneDrag`/`useFileDrag`: found with `elementFromPoint` and a data attribute. While dragging, a small label with icon and name follows the pointer; a target that accepts is outlined and says so by more than color; others show nothing. Holding over a closed tree row for 600 ms opens it. Escape cancels. A drag never counts as a click or double-click: nothing opens or connects afterwards. Buttons on a card (edit, delete, SFTP) don't start a drag, and text isn't selected.
+- [ ] **Step 3: Keyboard.** With the focus on a server, folder card or tree row, ⌘X (Ctrl+X elsewhere) marks it; not while a text field has the focus. A bar above the content (`role="status"`) shows `moving(name)`, a button `moveHere` (disabled where `canMoveTo` is false) and Cancel. ⌘V (Ctrl+V) does the same as the button, Escape the same as Cancel, unless a dialog or list is open. The mark goes when the item is gone.
+- [ ] **Step 4: Saving.** If the moved server is open in the editor, `leave` first (it asks when there are unsaved edits), close the editor, then move. The list stays where it is; a successful move is announced with `moved(name, target)` in a `role="status"` region. Errors go to `ErrorAlert` as usual, and nothing changes on screen.
+
+| key (`vault.`) | en | ko |
+|---|---|---|
+| `moving(name)` | Moving “{name}”. Open the folder it should go to. | “{name}” 옮기는 중. 옮길 폴더를 여세요. |
+| `moveHere` | Move here | 여기로 옮기기 |
+| `moved(name, target?)` | Moved “{name}” to “{target}”. / … to the top level. | “{name}”을(를) “{target}” 폴더로 옮겼어요. / … 맨 위로 옮겼어요. |
+
+- [ ] **Step 5: Look at it** in the isolated app: a server onto a tree row, onto "All", onto a folder card and onto the path; a folder with contents into another and back to the top; a folder over itself and its child (refused); a drop outside; Escape; a double-click still connects, a click on a folder card still opens; with the editor open and changed; grid and list view; 900×600 with the tree hidden; the whole thing by keyboard; light/dark, ko/en.
+- [ ] **Step 6: Five checks**, then commit `feat: move servers and folders by dragging`.
 
 ---
 
@@ -533,7 +550,7 @@ export function showsSteps(status: PaneStatus, wasConnected: boolean): boolean;
 
 **Files:** Modify `docs/agents/configuration.md` (secrets paragraph: the three secrets the page may get, one at a time, on a user action; `export_key` writes from Rust), `docs/agents/design.md` (Dropdowns: `SearchSelect`), `docs/agents/architecture.md` (session events: `step`; sync file format 2; the folder tree is tidied on reading), `docs/ui-scenarios/{08-vault,09-terminal,13-sync}.md`, `docs/superpowers/handoff.md`, `docs/superpowers/specs/2026-12-23-bobty-design.md` (one line at "폴더는 한 단계다" and at "저장된 개인 키와 키 암호는 보여주지 않는다" that links to the new spec).
 
-- [ ] **Step 1: Scenarios.** 08: nest, move and delete folders; search in both pickers; edit the password in place (step 3 there describes the old buttons); key details, edit, replace, export. 09: steps while connecting, failure at a step, reconnect with old output. 13: the tree arrives on the second device; a device with v0.1.0 gets `errors.SYNC_TOO_NEW`. Add `BOBTY_KEYCHAIN_SUFFIX` and the identifier to 08's and 09's preconditions.
+- [ ] **Step 1: Scenarios.** 08: nest, move and delete folders; search in the key picker; move a server and a folder by dragging and by keyboard; edit the password in place (step 3 there describes the old buttons); key details, edit, replace, export. 09: steps while connecting, failure at a step, reconnect with old output. 13: the tree arrives on the second device; a device with v0.1.0 gets `errors.SYNC_TOO_NEW`. Add `BOBTY_KEYCHAIN_SUFFIX` and the identifier to 08's and 09's preconditions.
 - [ ] **Step 2: Two devices**: `node scripts/fake-gist.mjs 4848 <scratchpad>/gists.json`, builds `uitest` and `uitest2`. Tree of three levels with servers on A → identical on B. Move a folder on B → A. Delete on A while B adds a folder inside it → visible at the top on both. Replace a key's private key on A → B logs in with it.
 - [ ] **Step 3: Update from v0.1.0**: there is no `v0.1.0` tag; its code is commit `ae3e230`. In a separate worktree at that commit, run the app with identifier `com.bobpark.bobty.uitest3` and suffix `uitest3`, add folders, servers and a key, quit, then start this branch with the same identifier and suffix: everything is there, folders at the top, passwords still work.
 - [ ] **Step 4: Run scenarios** 08, 09 and 13 with `docs/agents/ui-testing.md`, and write the report.
