@@ -235,6 +235,12 @@ mod tests {
             tags: vec![],
         }
     }
+    fn folder(name: &str) -> GroupContent {
+        GroupContent {
+            name: name.into(),
+            parent_id: None,
+        }
+    }
     fn base() -> Document {
         Document {
             hosts: vec![item(ID, 100, host("server"))],
@@ -360,7 +366,7 @@ mod tests {
     #[test]
     fn folders_get_no_copy() {
         let doc = |time, name: &str| {
-            let mut i = item(ID, 100, GroupContent { name: "g".into() });
+            let mut i = item(ID, 100, folder("g"));
             edit(&mut i, time, |c| c.name = name.into());
             Document {
                 groups: vec![i],
@@ -370,6 +376,22 @@ mod tests {
         let m = both(&doc(200, "x"), &doc(300, "y"));
         assert_eq!(m.groups.len(), 1);
         assert_eq!(m.groups[0].content.as_ref().unwrap().name, "y");
+    }
+
+    #[test]
+    fn a_folder_moved_into_a_deleted_one_survives() {
+        let (p, c) = (ID, OTHER);
+        let base = Document {
+            groups: vec![item(p, 100, folder("P")), item(c, 100, folder("C"))],
+            ..Default::default()
+        };
+        let (mut a, mut b) = (base.clone(), base);
+        delete(&mut a.groups[0], 200);
+        edit(&mut b.groups[1], 200, |g| g.parent_id = Some(p.into()));
+        let m = both(&a, &b);
+        let content = |id: &str| &m.groups.iter().find(|g| g.id == id).unwrap().content;
+        assert!(content(p).is_none());
+        assert!(content(c).is_some());
     }
 
     #[test]

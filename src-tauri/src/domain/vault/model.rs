@@ -76,9 +76,13 @@ pub struct HostInput {
 
 /// Shown as a folder.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Group {
     pub id: String,
     pub name: String,
+    /// `None` = at the top.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

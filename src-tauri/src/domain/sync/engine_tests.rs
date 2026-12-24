@@ -139,7 +139,7 @@ async fn a_new_device_gets_everything() {
     let id = a.add("web");
     a.add("api");
     let key = a.vault(|v| {
-        v.save_group(None, "prod").unwrap();
+        v.save_group(None, "prod", None).unwrap();
         v.save_snippet(None, None, "logs", "tail").unwrap();
         v.generate_key("work").unwrap().id
     });

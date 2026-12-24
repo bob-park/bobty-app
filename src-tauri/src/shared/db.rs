@@ -10,6 +10,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0002_vault.sql"),
     include_str!("migrations/0003_host_os.sql"),
     include_str!("migrations/0004_sync.sql"),
+    include_str!("migrations/0005_folder_tree.sql"),
 ];
 
 pub fn open(path: &Path) -> AppResult<Connection> {
@@ -112,5 +113,45 @@ mod tests {
             .query_row("SELECT count(*) FROM vault_hosts", [], |r| r.get(0))
             .unwrap();
         assert_eq!(hosts, 0);
+    }
+
+    #[test]
+    fn migration_0005_keeps_folders_at_the_top() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app.db");
+        {
+            let conn = Connection::open(&path).unwrap();
+            for sql in &MIGRATIONS[..4] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 4).unwrap();
+            conn.execute_batch(
+                "INSERT INTO vault_groups (id, name, created_at, updated_at) VALUES ('g', 'prod', 1, 1);
+                 INSERT INTO vault_hosts (id, name, address, port, username, auth_kind, group_id,
+                     created_at, updated_at) VALUES ('h', 'web', 'a', 22, 'u', 'password', 'g', 1, 1);
+                 INSERT INTO vault_keys (id, name, algorithm, public_key, created_at, updated_at)
+                     VALUES ('k', 'deploy', 'ssh-ed25519', 'p', 1, 1);",
+            )
+            .unwrap();
+        }
+        let conn = open(&path).unwrap();
+        let group: (String, String, Option<String>, i64) = conn
+            .query_row(
+                "SELECT id, name, parent_id, updated_at FROM vault_groups",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(group, ("g".into(), "prod".into(), None, 1));
+        let host: (String, String) = conn
+            .query_row("SELECT id, group_id FROM vault_hosts", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(host, ("h".into(), "g".into()));
+        let key: String = conn
+            .query_row("SELECT id FROM vault_keys", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(key, "k");
     }
 }

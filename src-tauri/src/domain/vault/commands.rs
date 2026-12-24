@@ -45,8 +45,13 @@ pub fn get_groups(state: State<AppState>) -> AppResult<Vec<Group>> {
 }
 
 #[tauri::command]
-pub fn save_group(state: State<AppState>, id: Option<String>, name: String) -> AppResult<Group> {
-    state.vault(|v| v.save_group(id.as_deref(), &name))
+pub fn save_group(
+    state: State<AppState>,
+    id: Option<String>,
+    name: String,
+    parent_id: Option<String>,
+) -> AppResult<Group> {
+    state.vault(|v| v.save_group(id.as_deref(), &name, parent_id.as_deref()))
 }
 
 #[tauri::command]

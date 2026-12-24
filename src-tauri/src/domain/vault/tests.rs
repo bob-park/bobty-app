@@ -173,7 +173,7 @@ fn tags_are_normalized() {
 fn deleting_a_group_keeps_its_hosts() {
     let f = Fixture::new();
     let v = f.vault();
-    let group = v.save_group(None, " prod ").unwrap();
+    let group = v.save_group(None, " prod ", None).unwrap();
     assert_eq!(group.name, "prod");
     let host = v
         .save_host(HostInput {
@@ -182,12 +182,130 @@ fn deleting_a_group_keeps_its_hosts() {
         })
         .unwrap();
     assert_eq!(host.group_id.as_ref(), Some(&group.id));
-    v.save_group(Some(&group.id), "production").unwrap();
+    v.save_group(Some(&group.id), "production", None).unwrap();
     assert_eq!(v.groups().unwrap()[0].name, "production");
     v.delete_group(&group.id).unwrap();
     assert!(v.groups().unwrap().is_empty());
     assert_eq!(v.hosts().unwrap()[0].group_id, None);
-    invalid(v.save_group(None, "  "));
+    invalid(v.save_group(None, "  ", None));
+}
+
+/// `name` or `parent/name`, sorted.
+fn tree(v: &Vault) -> Vec<String> {
+    let groups = v.groups().unwrap();
+    let name = |id: &str| groups.iter().find(|g| g.id == id).unwrap().name.clone();
+    let mut rows: Vec<String> = groups
+        .iter()
+        .map(|g| match &g.parent_id {
+            Some(p) => format!("{}/{}", name(p), g.name),
+            None => g.name.clone(),
+        })
+        .collect();
+    rows.sort();
+    rows
+}
+
+fn set_parent(f: &Fixture, id: &str, parent: &str) {
+    f.conn
+        .execute(
+            "UPDATE vault_groups SET parent_id = ?2 WHERE id = ?1",
+            [id, parent],
+        )
+        .unwrap();
+}
+
+#[test]
+fn folders_nest_and_move() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let prod = v.save_group(None, "prod", None).unwrap();
+    let web = v.save_group(None, "web", Some(&prod.id)).unwrap();
+    let eu = v.save_group(None, "eu", Some(&web.id)).unwrap();
+    assert_eq!(tree(&v), ["prod", "prod/web", "web/eu"]);
+    invalid(v.save_group(Some(&prod.id), "prod", Some(&prod.id)));
+    invalid(v.save_group(Some(&prod.id), "prod", Some(&eu.id)));
+    invalid(v.save_group(None, "x", Some("gone")));
+    assert_eq!(tree(&v), ["prod", "prod/web", "web/eu"]);
+    v.save_group(Some(&eu.id), "eu", None).unwrap();
+    assert_eq!(tree(&v), ["eu", "prod", "prod/web"]);
+}
+
+#[test]
+fn deleting_a_folder_moves_its_contents_one_level_up() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let prod = v.save_group(None, "prod", None).unwrap();
+    let web = v.save_group(None, "web", Some(&prod.id)).unwrap();
+    let eu = v.save_group(None, "eu", Some(&web.id)).unwrap();
+    v.save_host(HostInput {
+        group_id: Some(web.id.clone()),
+        ..input()
+    })
+    .unwrap();
+    let host = || v.hosts().unwrap().remove(0);
+    let times = || {
+        let eu: i64 = f
+            .conn
+            .query_row(
+                "SELECT updated_at FROM vault_groups WHERE id = ?1",
+                [&eu.id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        (eu, host().updated_at)
+    };
+
+    let before = times();
+    v.delete_group(&web.id).unwrap();
+    assert_eq!(tree(&v), ["prod", "prod/eu"]);
+    assert_eq!(host().group_id.as_ref(), Some(&prod.id));
+    let after = times();
+    assert!(after.0 > before.0 && after.1 > before.1);
+
+    v.delete_group(&prod.id).unwrap();
+    assert_eq!(tree(&v), ["eu"]);
+    assert_eq!(host().group_id, None);
+    let last = times();
+    assert!(last.0 > after.0 && last.1 > after.1);
+}
+
+#[test]
+fn a_folder_with_a_missing_parent_is_at_the_top() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let web = v.save_group(None, "web", None).unwrap();
+    set_parent(&f, &web.id, "gone");
+    assert_eq!(tree(&v), ["web"]);
+}
+
+#[test]
+fn a_cycle_is_opened_at_the_smallest_id() {
+    for delete_top in [false, true] {
+        let f = Fixture::new();
+        let v = f.vault();
+        let a = v.save_group(None, "a", None).unwrap();
+        let b = v.save_group(None, "b", None).unwrap();
+        v.save_group(None, "c", Some(&b.id)).unwrap();
+        set_parent(&f, &a.id, &b.id);
+        set_parent(&f, &b.id, &a.id);
+        let (top, inner) = if a.id < b.id { (&a, &b) } else { (&b, &a) };
+        let nested = format!("{}/{}", top.name, inner.name);
+        let mut expected = vec![top.name.clone(), nested, "b/c".into()];
+        expected.sort();
+        assert_eq!(tree(&v), expected);
+
+        let (gone, left) = if delete_top {
+            (top, inner)
+        } else {
+            (inner, top)
+        };
+        v.delete_group(&gone.id).unwrap();
+        let groups = v.groups().unwrap();
+        let mut names: Vec<&str> = groups.iter().map(|g| g.name.as_str()).collect();
+        names.sort();
+        assert_eq!(names, [left.name.as_str(), "c"]);
+        assert!(groups.iter().all(|g| g.parent_id.as_ref() != Some(&g.id)));
+    }
 }
 
 #[test]
@@ -501,7 +619,8 @@ fn a_password_can_be_revealed_only_while_its_host_exists() {
 
 /// Every kind of item, secrets and a deleted server. Returns the id of the server with a password.
 fn fill(v: &Vault) -> String {
-    let group = v.save_group(None, "prod").unwrap();
+    let group = v.save_group(None, "prod", None).unwrap();
+    v.save_group(None, "web", Some(&group.id)).unwrap();
     let key = v.import_key("deploy", ED25519, Some("secret")).unwrap();
     v.save_host(HostInput {
         auth_kind: AuthKind::Key,
@@ -537,6 +656,7 @@ fn export_then_apply_gives_the_same_document() {
         hosts
     };
     assert_eq!(sorted(&v), sorted(&a.vault()));
+    assert_eq!(tree(&v), tree(&a.vault()));
     let known = v.known_host("::1", 22).unwrap().unwrap();
     assert_eq!(known.algorithm, "ecdsa-sha2-nistp256");
     let key_host = v.hosts().unwrap().into_iter().find(|h| h.key_id.is_some());
