@@ -8,6 +8,7 @@ import FolderTree from '@/domain/vault/components/FolderTree';
 import HostEditor from '@/domain/vault/components/HostEditor';
 import HostItem from '@/domain/vault/components/HostItem';
 import useEditor from '@/domain/vault/components/useEditor';
+import useVaultMove from '@/domain/vault/hooks/useVaultMove';
 import { useGroups } from '@/domain/vault/queries/groups';
 import { useHostDelete, useHosts } from '@/domain/vault/queries/hosts';
 import call from '@/shared/api';
@@ -48,6 +49,13 @@ export default function HostList() {
   // hooks
   const { t } = useI18n();
   const { editing, form, open, leave, close, markDirty, discardDialog } = useEditor<Host>();
+  const { handlePointerDown, isDragging, over, dropClass, dragLabel, status } = useVaultMove({
+    openFolder,
+    editedId: editing === 'new' ? undefined : editing?.id,
+    onLeave: leave,
+    onCloseEditor: close,
+    onHold: (id) => !openInTree.includes(id) && handleToggle(id),
+  });
 
   // queries
   const { hosts, isLoading } = useHosts();
@@ -118,12 +126,14 @@ export default function HostList() {
   return (
     <>
       {/* Beside an editor a narrow window has no room for it. */}
-      <div className={cx('flex-none', editing ? 'hidden @min-[900px]:flex' : 'flex')}>
+      <div className={cx('flex-none', editing ? 'hidden @min-[900px]:flex' : 'flex')} onPointerDown={handlePointerDown}>
         <FolderTree
           nodes={tree}
           total={hosts.length}
           selected={folder?.id}
           open={openInTree}
+          isDragging={isDragging}
+          dragOver={over}
           onToggle={handleToggle}
           onSelect={handleOpenFolder}
           onNew={handleNewFolder}
@@ -196,8 +206,13 @@ export default function HostList() {
             ))}
           </div>
         )}
+        {status}
         {/* The key: each folder starts at its top. */}
-        <div key={folder?.id} className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
+        <div
+          key={folder?.id}
+          className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3"
+          onPointerDown={handlePointerDown}
+        >
           {isEmpty ? (
             <div className="grid h-full place-content-center justify-items-center gap-3 text-center">
               <p className="text-muted">{t.vault.empty}</p>
@@ -218,7 +233,8 @@ export default function HostList() {
                         <Button
                           variant="ghost"
                           title={above?.name}
-                          className="max-w-40 truncate px-2! py-1!"
+                          data-drop={above?.id ?? ''}
+                          className={cx('max-w-40 truncate px-2! py-1!', dropClass(above?.id))}
                           onClick={() => handleOpenFolder(above?.id)}
                         >
                           {above?.name ?? t.vault.all}
@@ -253,7 +269,12 @@ export default function HostList() {
                       <li key={group.id}>
                         <button
                           type="button"
-                          className="border-divider bg-base-200 hover:border-base-300 hover:shadow-lift flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] border p-3.5 text-left hover:-translate-y-0.5"
+                          data-move-folder={group.id}
+                          data-drop={group.id}
+                          className={cx(
+                            'border-divider bg-base-200 hover:border-base-300 hover:shadow-lift flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] border p-3.5 text-left hover:-translate-y-0.5',
+                            dropClass(group.id),
+                          )}
                           onClick={() => handleOpenFolder(group.id)}
                         >
                           <span className="bg-subtle grid size-10.5 flex-none place-items-center rounded-[10px]">
@@ -273,7 +294,13 @@ export default function HostList() {
                 </>
               )}
               {shown.length > 0 ? (
-                <ul className={view === 'grid' ? CARDS : '@container overflow-hidden rounded-xl'}>
+                <ul
+                  className={cx(
+                    view === 'grid' ? CARDS : '@container overflow-hidden rounded-xl',
+                    // Servers take nothing, so they don't react to the pointer either.
+                    isDragging && 'pointer-events-none',
+                  )}
+                >
                   {shown.map((host) => (
                     <HostItem
                       key={host.id}
@@ -315,6 +342,7 @@ export default function HostList() {
           onClose={close}
         />
       )}
+      {dragLabel}
       {discardDialog}
       {deleting && (
         <ConfirmDialog

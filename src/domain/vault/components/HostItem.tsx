@@ -82,7 +82,7 @@ export default function HostItem({
     />
   );
   const actions = (
-    <div className="relative flex">
+    <div data-no-drag className="relative flex">
       <IconButton icon="trash" label={t.vault.deleteItem(host.name)} onClick={onDelete} />
       <IconButton icon="edit" label={t.vault.editItem(host.name)} onClick={onEdit} />
       <IconButton icon="folder" label={t.vault.openFiles(host.name)} onClick={onOpenFiles} />
@@ -94,6 +94,7 @@ export default function HostItem({
     return (
       <li
         data-hover
+        data-move-host={host.id}
         className={cx(
           // Muted text is too faint on the hover color of the dark theme.
           'border-divider hover:bg-subtle relative flex items-center gap-3 border-b px-3 py-1.5 last:border-b-0 hover:[--vee-muted:var(--color-base-content)]',
@@ -122,6 +123,7 @@ export default function HostItem({
   return (
     <li
       data-hover
+      data-move-host={host.id}
       className={cx(
         'border-divider bg-base-200 hover:border-base-300 hover:shadow-lift relative h-28 overflow-hidden rounded-[14px] border p-3 hover:-translate-y-0.5',
         ring,

@@ -4,7 +4,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { FolderNode } from './folderTree.ts';
-import { folderPath, folderPathName, folderTree, parseOpenFolders, subtreeIds, visibleRows } from './folderTree.ts';
+import {
+  canMoveTo,
+  folderPath,
+  folderPathName,
+  folderTree,
+  movedHost,
+  parseOpenFolders,
+  subtreeIds,
+  visibleRows,
+} from './folderTree.ts';
 
 const host = (name: string, groupId?: string): Host => ({
   id: name,
@@ -74,4 +83,55 @@ void test('parseOpenFolders reads anything but a list of ids as no open folders'
   for (const text of ['', 'prod', '{"a":1}', '"prod"', 'null', '[1]']) {
     assert.deepEqual(parseOpenFolders(text), []);
   }
+});
+
+void test('canMoveTo refuses the folder itself, those below and where it already is', () => {
+  const to = (id: string, target?: string) =>
+    canMoveTo(GROUPS, { kind: 'folder', folder: GROUPS.find((group) => group.id === id)! }, target);
+
+  assert.deepEqual([to('prod', 'prod'), to('prod', 'web2'), to('prod', 'eu')], [false, false, false]);
+  assert.equal(to('prod', 'dev'), true);
+  assert.equal(to('prod'), false);
+  assert.equal(to('eu', 'web2'), false);
+  assert.equal(to('eu'), true);
+  assert.equal(to('eu', 'missing'), false);
+});
+
+void test('canMoveTo takes a host in an unknown folder as one at the top', () => {
+  const to = (groupId?: string, target?: string) =>
+    canMoveTo(GROUPS, { kind: 'host', host: host('a', groupId) }, target);
+
+  assert.equal(to('prod', 'prod'), false);
+  assert.equal(to('prod', 'eu'), true);
+  assert.equal(to('prod'), true);
+  assert.equal(to('deleted'), false);
+  assert.equal(to('deleted', 'prod'), true);
+  assert.equal(to('prod', 'missing'), false);
+});
+
+void test('movedHost changes only the folder', () => {
+  const common = { address: 'a.example.com', port: 2222, username: 'deploy', tags: ['web', 'eu'] };
+  const byKey = { ...host('a', 'prod'), ...common, authKind: 'key' as const, keyId: 'k1', os: 'ubuntu', updatedAt: 7 };
+  const byPassword = { ...host('b'), ...common, hasPassword: true, updatedAt: 8 };
+
+  assert.deepEqual(movedHost(byKey, 'eu'), {
+    ...common,
+    id: 'a',
+    basedOn: 7,
+    name: 'a',
+    authKind: 'key',
+    password: { action: 'keep' },
+    keyId: 'k1',
+    groupId: 'eu',
+  });
+  assert.deepEqual(movedHost(byPassword), {
+    ...common,
+    id: 'b',
+    basedOn: 8,
+    name: 'b',
+    authKind: 'password',
+    password: { action: 'keep' },
+    keyId: undefined,
+    groupId: undefined,
+  });
 });

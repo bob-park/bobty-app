@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { DROP_OUTLINE } from '@/domain/vault/hooks/useVaultMove';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
@@ -17,6 +18,9 @@ interface FolderTreeProps {
   selected?: string;
   /** Ids of the open folders. */
   open: string[];
+  isDragging: boolean;
+  /** The row a dragged item would go to. */
+  dragOver?: { id?: string };
   onToggle: (id: string) => void;
   onSelect: (id?: string) => void;
   onNew: () => void;
@@ -38,7 +42,17 @@ const showName = (row?: Element) =>
   row?.querySelector('[title]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
 /** All folders, left of the servers. One tab stop; the arrow keys move inside. */
-export default function FolderTree({ nodes, total, selected, open, onToggle, onSelect, onNew }: FolderTreeProps) {
+export default function FolderTree({
+  nodes,
+  total,
+  selected,
+  open,
+  isDragging,
+  dragOver,
+  onToggle,
+  onSelect,
+  onNew,
+}: FolderTreeProps) {
   // ref
   const tree = useRef<HTMLDivElement>(null);
 
@@ -121,6 +135,8 @@ export default function FolderTree({ nodes, total, selected, open, onToggle, onS
                 key={id ?? 'all'}
                 role="treeitem"
                 data-hover
+                data-move-folder={id}
+                data-drop={id ?? ''}
                 tabIndex={row === tabStop ? 0 : -1}
                 aria-level={depth + 1}
                 aria-expanded={isOpen}
@@ -132,7 +148,8 @@ export default function FolderTree({ nodes, total, selected, open, onToggle, onS
                   // Muted text is too faint on these colors in the dark theme.
                   isSelected
                     ? 'bg-accent-subtle font-semibold [--vee-muted:var(--color-base-content)]'
-                    : 'hover:bg-subtle hover:[--vee-muted:var(--color-base-content)]',
+                    : !isDragging && 'hover:bg-subtle hover:[--vee-muted:var(--color-base-content)]',
+                  dragOver && dragOver.id === id && DROP_OUTLINE,
                 )}
                 style={{ paddingLeft: 4 + depth * 14 }}
                 onFocus={() => setFocused({ id })}
