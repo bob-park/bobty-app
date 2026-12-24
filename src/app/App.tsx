@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import Alerts from '@/app/_components/Alerts';
 import CommandPalette from '@/app/_components/CommandPalette';
 import QuitDialog from '@/app/_components/QuitDialog';
 import TopBar from '@/app/_components/TopBar';
@@ -12,12 +13,10 @@ import { terminals } from '@/domain/ssh/hooks/terminals';
 import { useConnectionsListener } from '@/domain/ssh/queries/connections';
 import { usePortsListener } from '@/domain/ssh/queries/ports';
 import { copyText, readClipboard } from '@/domain/vault/apis/keys';
-import SecretResetBanner from '@/domain/vault/components/SecretResetBanner';
 import VaultScreen from '@/domain/vault/components/VaultScreen';
 import { useHostsListener } from '@/domain/vault/queries/hosts';
 import call from '@/shared/api';
 import TooltipLayer from '@/shared/components/TooltipLayer';
-import ErrorAlert from '@/shared/components/error/ErrorAlert';
 import useSettingsShortcut from '@/shared/hooks/useSettingsShortcut';
 import useShortcuts from '@/shared/hooks/useShortcuts';
 import { useStore } from '@/shared/store/rootStore';
@@ -39,7 +38,6 @@ export default function App() {
   // store
   const isVault = useStore((s) => s.activeTab === 'vault');
   const isSftp = useStore((s) => s.activeTab === 'sftp');
-  const isUnreadable = useStore((s) => s.error?.code === 'SECRET_UNREADABLE');
 
   const { openTab, splitPane, closePane, detachPane, joinTab, focusStep, tabStep, toggleSidebar, toggleTools } =
     useStore.getState();
@@ -107,7 +105,9 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <TopBar onSearch={() => setIsSearching(true)} />
-      <div className="flex-none px-2">{isUnreadable ? <SecretResetBanner /> : <ErrorAlert />}</div>
+      <div className="flex-none px-2">
+        <Alerts />
+      </div>
       <main className="relative min-h-0 flex-1">
         <div className={cx('screen-fade absolute inset-0', !isVault && 'invisible opacity-0')}>
           <VaultScreen />

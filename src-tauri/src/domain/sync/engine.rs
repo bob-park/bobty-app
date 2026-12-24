@@ -212,9 +212,13 @@ impl Engine {
         }))
     }
 
-    /// Only the user can go on from here.
-    pub fn is_stopped(&self) -> bool {
-        matches!(*self.last.lock().unwrap(), Some(SyncStatus::Stopped { .. }))
+    /// Only the user can go on from here. Resetting unreadable secrets changes the vault, so
+    /// after a change that one is worth another try.
+    pub fn is_stopped(&self, changed: bool) -> bool {
+        match *self.last.lock().unwrap() {
+            Some(SyncStatus::Stopped { code, .. }) => !(changed && code == "SECRET_UNREADABLE"),
+            _ => false,
+        }
     }
 
     /// Notes how a run ended and tells the windows. Asks `status` again, because the user may

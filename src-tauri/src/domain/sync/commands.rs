@@ -35,16 +35,17 @@ fn device<'a>(app: &AppHandle, state: &'a AppState) -> Device<'a> {
 pub async fn run(app: AppHandle) {
     let state = app.state::<AppState>();
     let engine = app.state::<Engine>();
+    let mut changed = false;
     loop {
-        if !engine.is_stopped()
+        if !engine.is_stopped(changed)
             && let Err(e) = engine.sync(device(&app, &state)).await
         {
             log::warn!("sync failed: {e}");
         }
-        if tokio::time::timeout(EVERY, state.changed.notified())
+        changed = tokio::time::timeout(EVERY, state.changed.notified())
             .await
-            .is_ok()
-        {
+            .is_ok();
+        if changed {
             while tokio::time::timeout(AFTER_CHANGE, state.changed.notified())
                 .await
                 .is_ok()

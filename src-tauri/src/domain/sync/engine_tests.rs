@@ -277,6 +277,11 @@ async fn an_unreadable_local_secret_sends_nothing() {
     a.local.delete().unwrap();
     assert_eq!(a.stopped().await, "SECRET_UNREADABLE");
     assert_eq!(file(&fake), before);
+    assert!(a.engine.is_stopped(false));
+    assert!(
+        !a.engine.is_stopped(true),
+        "the reset is a change, and syncs by itself"
+    );
     // After the reset the password comes back from the Gist, and B keeps its own.
     a.vault(|v| v.reset_secrets().unwrap());
     a.synced().await;
@@ -296,7 +301,7 @@ async fn offline_then_back() {
         a.sync().await,
         SyncStatus::Offline { at: Some(_) }
     ));
-    assert!(!a.engine.is_stopped());
+    assert!(!a.engine.is_stopped(false));
     // The download works, the upload doesn't.
     fake.state.lock().unwrap().fail = Some(("PATCH", 502, ""));
     assert!(matches!(a.sync().await, SyncStatus::Offline { .. }));
@@ -311,7 +316,7 @@ async fn a_deleted_gist_is_not_made_again() {
     let (fake, a, _b, _) = two().await;
     fake.state.lock().unwrap().gists.clear();
     assert_eq!(a.stopped().await, "SYNC_GONE");
-    assert!(a.engine.is_stopped());
+    assert!(a.engine.is_stopped(true));
     assert_eq!(a.names(), ["web"]);
     assert_eq!(fake.state.lock().unwrap().count("POST"), 1);
     // Only when the user asks, with the token that is there.

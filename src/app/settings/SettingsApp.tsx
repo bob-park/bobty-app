@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 
+import Alerts from '@/app/_components/Alerts';
 import AutostartSwitch from '@/app/settings/_components/AutostartSwitch';
 import NotificationRow from '@/app/settings/_components/NotificationRow';
 import PortForwardingSwitch from '@/app/settings/_components/PortForwardingSwitch';
 import ShortcutSection from '@/app/settings/_components/ShortcutSection';
 import Tabs, { type SettingsTab } from '@/app/settings/_components/Tabs';
+import SyncSection from '@/domain/sync/components/SyncSection';
 import UpdateSection from '@/domain/updater/components/UpdateSection';
 import call from '@/shared/api';
 import TooltipLayer from '@/shared/components/TooltipLayer';
-import ErrorAlert from '@/shared/components/error/ErrorAlert';
 import LanguageSwitcher from '@/shared/components/i18n/LanguageSwitcher';
 import SettingRow from '@/shared/components/settings/SettingRow';
 import SettingSection from '@/shared/components/settings/SettingSection';
@@ -46,7 +47,7 @@ export default function SettingsApp() {
         role="tabpanel"
         aria-labelledby={`tab-${tab}`}
       >
-        <ErrorAlert />
+        <Alerts />
         {tab === 'general' && (
           <SettingSection>
             <SettingRow label={t.settings.theme}>
@@ -64,6 +65,7 @@ export default function SettingsApp() {
             <NotificationRow />
           </SettingSection>
         )}
+        {tab === 'sync' && <SyncSection onShowUpdates={() => setTab('updates')} />}
         {tab === 'shortcuts' && <ShortcutSection />}
         {tab === 'updates' && (
           <SettingSection>

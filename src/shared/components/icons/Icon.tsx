@@ -4,6 +4,8 @@ const PATHS = {
   box: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  cloud: <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z" />,
+  cloudOff: <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7zM4 4l16 16" />,
   code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
   computer: (
     <>
@@ -140,6 +142,7 @@ const PATHS = {
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />,
   up: <path d="M12 20V5M6 11l6-6 6 6" />,
   upload: <path d="M12 15V4M7 9l5-5 5 5M4 16v4h16v-4" />,
+  warning: <path d="M12 3 2 20h20zM12 10v4M12 17h.01" />,
 };
 
 export type IconName = keyof typeof PATHS;
