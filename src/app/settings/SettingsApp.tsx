@@ -6,6 +6,7 @@ import ShortcutSection from '@/app/settings/_components/ShortcutSection';
 import Tabs, { type SettingsTab } from '@/app/settings/_components/Tabs';
 import UpdateSection from '@/domain/updater/components/UpdateSection';
 import call from '@/shared/api';
+import TooltipLayer from '@/shared/components/TooltipLayer';
 import ErrorAlert from '@/shared/components/error/ErrorAlert';
 import LanguageSwitcher from '@/shared/components/i18n/LanguageSwitcher';
 import SettingRow from '@/shared/components/settings/SettingRow';
@@ -66,6 +67,7 @@ export default function SettingsApp() {
           </SettingSection>
         )}
       </div>
+      <TooltipLayer />
     </main>
   );
 }

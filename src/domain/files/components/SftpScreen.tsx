@@ -45,6 +45,9 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
   };
   const canSend = (from: FilePaneState, to: FilePaneState) =>
     !!from.folder?.path && !!to.folder?.path && from.selection.paths.length > 0;
+  /** Why an arrow is off. */
+  const whyNot = (from: FilePaneState, to: FilePaneState, choose: string) =>
+    canSend(from, to) ? undefined : remote.folder ? choose : t.files.chooseServerFirst;
 
   useFinderDrop(isVisible && !!remote.folder, (sources) => send(local, remote, sources));
 
@@ -100,12 +103,14 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
           <IconButton
             icon="right"
             label={t.files.upload}
+            tip={whyNot(local, remote, t.files.chooseToUpload)}
             disabled={!canSend(local, remote)}
             onClick={() => send(local, remote)}
           />
           <IconButton
             icon="left"
             label={t.files.download}
+            tip={whyNot(remote, local, t.files.chooseToDownload)}
             disabled={!canSend(remote, local)}
             onClick={() => send(remote, local)}
           />

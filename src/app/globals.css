@@ -171,7 +171,6 @@
   /* Hover, press and selection. Astryx "fast" and "standard". */
   button,
   summary,
-  select,
   [role='option'],
   [data-hover] {
     transition-property: color, background-color, border-color, box-shadow, opacity, scale, translate;

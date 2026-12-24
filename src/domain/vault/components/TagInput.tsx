@@ -1,8 +1,10 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import Field, { CONTROL, FOCUS_RING } from '@/shared/components/form/Field';
+import Listbox from '@/shared/components/form/Listbox';
 import Icon from '@/shared/components/icons/Icon';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
+import { stepOption } from '@/utils/listbox';
 
 import cx from 'classnames';
 
@@ -16,25 +18,36 @@ interface TagInputProps {
 }
 
 export default function TagInput({ value, suggestions, onChange }: TagInputProps) {
+  // ref
+  const box = useRef<HTMLDivElement>(null);
+
   // state
   const [text, setText] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const [marked, setMarked] = useState(-1);
 
   // hooks
   const { t } = useI18n();
   const id = useId();
 
   // handle
+  const has = (tags: string[], tag: string) => tags.some((v) => v.toLowerCase() === tag.toLowerCase());
+  const options = suggestions
+    .filter((tag) => tag.toLowerCase().includes(text.trim().toLowerCase()) && !has(value, tag))
+    .map((tag) => ({ value: tag, label: tag }));
+  const showsList = isOpen && options.length > 0;
   const handleAdd = (raw: string) => {
     const tags = [...value];
 
     // Pasted text may hold several.
     for (const tag of raw.split(',').map((part) => part.trim())) {
-      if (tag && tags.length < MAX_TAGS && !tags.some((v) => v.toLowerCase() === tag.toLowerCase())) {
+      if (tag && tags.length < MAX_TAGS && !has(tags, tag)) {
         tags.push(tag);
       }
     }
 
     setText('');
+    setMarked(-1);
 
     if (tags.length > value.length) {
       onChange(tags);
@@ -45,7 +58,20 @@ export default function TagInput({ value, suggestions, onChange }: TagInputProps
       return;
     }
 
-    if ((e.key === 'Enter' && text.trim()) || e.key === ',') {
+    const to = e.key.startsWith('Arrow') ? stepOption(options.length, showsList ? marked : -1, e.key) : undefined;
+
+    if (to !== undefined) {
+      e.preventDefault();
+      setMarked(to);
+      setIsOpen(true);
+    } else if (e.key === 'Escape' && showsList) {
+      // Only the list, not the panel around it.
+      e.stopPropagation();
+      setIsOpen(false);
+    } else if (e.key === 'Enter' && showsList && options[marked]) {
+      e.preventDefault();
+      handleAdd(options[marked].value);
+    } else if ((e.key === 'Enter' && text.trim()) || e.key === ',') {
       e.preventDefault();
       handleAdd(text);
     } else if (e.key === 'Backspace' && !text) {
@@ -55,7 +81,7 @@ export default function TagInput({ value, suggestions, onChange }: TagInputProps
 
   return (
     <Field id={id} label={t.vault.tags} hint={t.vault.tagsHint}>
-      <div className={cx(CONTROL, FOCUS_RING, 'flex min-h-8 flex-wrap items-center gap-1 py-1 pr-2 pl-1.5')}>
+      <div ref={box} className={cx(CONTROL, FOCUS_RING, 'flex min-h-8 flex-wrap items-center gap-1 py-1 pr-2 pl-1.5')}>
         {value.map((tag) => (
           <span
             key={tag}
@@ -75,21 +101,39 @@ export default function TagInput({ value, suggestions, onChange }: TagInputProps
         <input
           id={id}
           value={text}
-          list={`${id}-list`}
+          role="combobox"
+          aria-expanded={showsList}
+          aria-controls={showsList ? `${id}-list` : undefined}
+          aria-activedescendant={showsList && marked >= 0 ? `${id}-list-${marked}` : undefined}
           maxLength={MAX_TAG_CHARS}
           autoComplete="off"
           aria-describedby={`${id}-note`}
           className="min-w-20 flex-1 bg-transparent px-1.5 outline-none"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setMarked(-1);
+            setIsOpen(true);
+          }}
           onKeyDown={handleKeyDown}
-          onBlur={() => handleAdd(text)}
+          onClick={() => setIsOpen(true)}
+          onBlur={() => {
+            setIsOpen(false);
+            handleAdd(text);
+          }}
         />
-        <datalist id={`${id}-list`}>
-          {suggestions.map((tag) => (
-            <option key={tag} value={tag} />
-          ))}
-        </datalist>
       </div>
+      {showsList && (
+        <Listbox
+          id={`${id}-list`}
+          label={t.vault.tags}
+          anchor={box}
+          options={options}
+          marked={marked}
+          onMark={setMarked}
+          onPick={handleAdd}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
     </Field>
   );
 }

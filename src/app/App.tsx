@@ -14,6 +14,7 @@ import SecretResetBanner from '@/domain/vault/components/SecretResetBanner';
 import VaultScreen from '@/domain/vault/components/VaultScreen';
 import { useHostsListener } from '@/domain/vault/queries/hosts';
 import call from '@/shared/api';
+import TooltipLayer from '@/shared/components/TooltipLayer';
 import ErrorAlert from '@/shared/components/error/ErrorAlert';
 import useSettingsShortcut from '@/shared/hooks/useSettingsShortcut';
 import useShortcuts from '@/shared/hooks/useShortcuts';
@@ -114,6 +115,7 @@ export default function App() {
         <TransferToasts />
       </main>
       <QuitDialog />
+      <TooltipLayer />
       {isSearching && <CommandPalette onClose={() => setIsSearching(false)} />}
     </div>
   );
