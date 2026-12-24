@@ -15,6 +15,7 @@ interface PointerDrag {
 export function startPointerDrag(down: React.PointerEvent, { onMove, onDrop, onEnd }: PointerDrag) {
   const listeners = new AbortController();
   const { signal } = listeners;
+  let hasMoved = false;
   let isDragging = false;
   const handleEnd = () => {
     listeners.abort();
@@ -24,6 +25,7 @@ export function startPointerDrag(down: React.PointerEvent, { onMove, onDrop, onE
   window.addEventListener(
     'pointermove',
     (e) => {
+      hasMoved = true;
       isDragging ||= Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > THRESHOLD;
 
       if (isDragging) {
@@ -49,6 +51,9 @@ export function startPointerDrag(down: React.PointerEvent, { onMove, onDrop, onE
   window.addEventListener('contextmenu', handleEnd, { signal, capture: true });
   // Not reached by the press that started the drag: it has passed the capture phase of the window.
   window.addEventListener('pointerdown', handleEnd, { signal, capture: true });
+  // WebKit still counts the pointer as pressed, so there the next press is a pointermove and a
+  // mousedown, without a pointerdown. The mousedown of the starting press comes before any move.
+  window.addEventListener('mousedown', () => hasMoved && handleEnd(), { signal, capture: true });
   window.addEventListener(
     'keydown',
     (e) => {

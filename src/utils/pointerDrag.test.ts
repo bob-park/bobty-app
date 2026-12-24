@@ -23,6 +23,7 @@ function start() {
     move: (x: number, buttons = 1) => send('pointermove', { clientX: x, clientY: 0, buttons }),
     up: () => send('pointerup'),
     down: () => send('pointerdown'),
+    mouseDown: () => send('mousedown'),
     contextMenu: () => send('contextmenu'),
     key: (key: string) => send('keydown', { key }),
   };
@@ -69,6 +70,52 @@ void test('after a missed release the next press ends the drag without a drop', 
   up();
 
   assert.deepEqual(log, ['move 10', 'end']);
+});
+
+void test('the mousedown of the press that starts the drag does not end it', () => {
+  const { log, move, up, mouseDown } = start();
+
+  mouseDown();
+  move(10);
+  up();
+
+  assert.deepEqual(log, ['move 10', 'end', 'drop']);
+});
+
+// WebKit still counts the pointer as pressed, so the next press has no pointerdown.
+void test('after a missed release a next press seen as move and mousedown ends the drag without a drop', () => {
+  const { log, move, up, mouseDown } = start();
+
+  mouseDown();
+  move(10);
+  move(20);
+  mouseDown();
+  up();
+
+  assert.deepEqual(log, ['move 10', 'move 20', 'end']);
+});
+
+void test('the same when the release was missed before the threshold', () => {
+  const { log, move, up, mouseDown } = start();
+
+  mouseDown();
+  move(20);
+  mouseDown();
+  up();
+
+  assert.deepEqual(log, ['move 20', 'end']);
+});
+
+void test('the same when the next press is within the threshold', () => {
+  const { log, move, up, mouseDown } = start();
+
+  mouseDown();
+  move(3);
+  mouseDown();
+  move(20);
+  up();
+
+  assert.deepEqual(log, ['end']);
 });
 
 void test('a context menu ends the drag without a drop', () => {
