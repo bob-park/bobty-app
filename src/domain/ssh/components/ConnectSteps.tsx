@@ -49,6 +49,8 @@ export default function ConnectSteps({ hostId, name, step, hasFailed, code, onCl
     auth: host && s.authDetail(host.username),
     shell: s.shellDetail,
   };
+  const reason = errorMessage({ code: code ?? 'UNKNOWN', message: '' }, t.errors);
+  const hint = code === 'HOST_KEY_CHANGED' ? t.terminal.hostKeyChanged : undefined;
 
   return (
     <div className="[container-type:size] absolute inset-0 flex overflow-auto bg-(--term-background)">
@@ -65,6 +67,11 @@ export default function ConnectSteps({ hostId, name, step, hasFailed, code, onCl
           <h2 className="truncate text-sm font-semibold">{name}</h2>
           {host && <p className="text-muted truncate font-mono text-xs">{serverOf(host)}</p>}
         </div>
+        {/* Mounted for as long as the steps show, so each change of its text is announced. */}
+        <p role="status" className="sr-only">
+          {s[step]}, {t.terminal.stepStates[hasFailed ? 'failed' : 'active']}
+          {hasFailed && ` ${reason}${hint ? ` ${hint}` : ''}`}
+        </p>
         <ol className="flex w-full flex-col gap-3">
           {connectSteps(step, hasFailed).map(({ step: item, state }) => (
             <li key={item} className={cx('flex gap-3', state === 'waiting' && 'opacity-50')}>
@@ -74,20 +81,15 @@ export default function ConnectSteps({ hostId, name, step, hasFailed, code, onCl
                 {state === 'active' && <Icon name="spinner" />}
                 {state === 'waiting' && <span className="border-muted size-3.5 rounded-full border-[1.5px]" />}
               </span>
-              <div
-                role={state === 'active' || state === 'failed' ? 'status' : undefined}
-                className="min-w-0 flex-1 pt-0.5"
-              >
+              <div className="min-w-0 flex-1 pt-0.5">
                 <p>
                   {s[item]}
                   <span className="sr-only">, {t.terminal.stepStates[state]}</span>
                 </p>
                 {state === 'failed' ? (
                   <p className="text-error">
-                    {errorMessage({ code: code ?? 'UNKNOWN', message: '' }, t.errors)}
-                    {code === 'HOST_KEY_CHANGED' && (
-                      <span className="text-base-content block">{t.terminal.hostKeyChanged}</span>
-                    )}
+                    {reason}
+                    {hint && <span className="text-base-content block">{hint}</span>}
                   </p>
                 ) : (
                   details[item] && <p className={cx('text-muted break-words', DETAIL)}>{details[item]}</p>
