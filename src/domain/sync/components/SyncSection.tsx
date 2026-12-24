@@ -96,17 +96,22 @@ export default function SyncSection({ onShowUpdates }: { onShowUpdates: () => vo
     <>
       <SettingSection>
         <div className="flex items-center gap-3 py-3">
-          {status.state === 'synced' && (
+          {isBusy && (
+            <span className="text-muted">
+              <Icon name="spinner" />
+            </span>
+          )}
+          {!isBusy && status.state === 'synced' && (
             <span className="text-success">
               <Icon name="check" />
             </span>
           )}
-          {status.state === 'offline' && (
+          {!isBusy && status.state === 'offline' && (
             <span className="text-muted">
               <Icon name="cloudOff" />
             </span>
           )}
-          {status.state === 'stopped' && (
+          {!isBusy && status.state === 'stopped' && (
             <span className="text-error">
               <Icon name="warning" />
             </span>

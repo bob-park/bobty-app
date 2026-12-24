@@ -4,6 +4,14 @@ import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { describeSync } from '@/utils/syncStatus';
 
+const ICONS = {
+  syncing: 'spinner',
+  synced: 'cloudCheck',
+  offline: 'cloudOff',
+  paused: 'cloudOff',
+  stopped: 'cloud',
+} as const;
+
 /** In the title bar while this device is connected. Opens the sync tab of the settings. */
 export default function SyncButton() {
   // hooks
@@ -17,7 +25,6 @@ export default function SyncButton() {
   }
 
   // handle
-  const isOff = status.state === 'paused' || status.state === 'offline';
   // Without "2 min ago": nothing here counts the minutes.
   const { title, detail } =
     status.state === 'synced'
@@ -27,9 +34,8 @@ export default function SyncButton() {
   return (
     <span className="relative flex-none">
       <IconButton
-        icon={isOff ? 'cloudOff' : 'cloud'}
+        icon={ICONS[status.state]}
         label={`${title}: ${detail}`}
-        className={status.state === 'syncing' ? 'motion-safe:animate-pulse' : undefined}
         onClick={() => call('open_settings', { tab: 'sync' })}
       />
       {status.state === 'stopped' && (

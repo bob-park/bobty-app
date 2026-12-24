@@ -1,3 +1,5 @@
+import cx from 'classnames';
+
 // 24×24 stroke icons, drawn for Bobty.
 const PATHS = {
   back: <path d="M15 5l-7 7 7 7" />,
@@ -5,6 +7,12 @@ const PATHS = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   cloud: <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z" />,
+  cloudCheck: (
+    <>
+      <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z" />
+      <path className="stroke-success" d="m9 13.500 2 2 4-4" />
+    </>
+  ),
   cloudOff: <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7zM4 4l16 16" />,
   code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
   computer: (
@@ -113,6 +121,8 @@ const PATHS = {
     </>
   ),
   sort: <path d="M7 4v16M4 17l3 3 3-3M13 6h7M13 12h5M13 18h3" />,
+  /** Turns by itself, see below. */
+  spinner: <path d="M12 4a8 8 0 1 0 8 8" />,
   splitDown: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -153,7 +163,7 @@ export default function Icon({ name }: { name: IconName }) {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="block size-4 flex-none"
+      className={cx('block size-4 flex-none', name === 'spinner' && 'motion-safe:animate-spin')}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
