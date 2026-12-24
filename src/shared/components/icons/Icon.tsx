@@ -7,10 +7,11 @@ const PATHS = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   cloud: <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z" />,
+  // The cloud is open where the check sits.
   cloudCheck: (
     <>
-      <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z" />
-      <path className="stroke-success" d="m9 13.500 2 2 4-4" />
+      <path d="M10.500 18H7a4 4 0 0 1 0-8 6 6 0 0 1 11 1q1.500 0 2.500 1" />
+      <path className="stroke-success" strokeWidth="2.6" d="m13.500 17.500 3.200 3.200 5.800-6.200" />
     </>
   ),
   cloudOff: <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7zM4 4l16 16" />,
