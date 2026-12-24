@@ -346,6 +346,22 @@ export function movedHost(host: Host, groupId?: string): HostInput;             
 
 ---
 
+### Task 13: Resize the folder tree
+
+Runs right after Task 12. Added by the user.
+
+**Files:** Modify `src/domain/vault/store/{slice,vault.state}.ts`, `src/domain/vault/components/{HostList,FolderTree}.tsx`, `src/shared/i18n/{en,ko}.ts`, `docs/design/` or `docs/agents/design.md` only where they describe the resizable sidebar.
+
+**Interfaces:**
+- Consumes: `SidebarDivider`, `sidebarWidth()` (`src/utils/sidebar.ts`), the pattern of `sidebarWidth`/`setSidebarWidth` in the vault slice.
+- Produces: `export const FOLDER_TREE = { min: 140, initial: 200, max: 360 };`, `treeWidth: number`, `setTreeWidth(width: number)`, stored as `vault.treeWidth`.
+
+- [ ] **Step 1:** The tree column takes `treeWidth` instead of the fixed 200 px, at most half of its container (`max-w-1/2`), with a `SidebarDivider edge="right"` like the sidebar's: drag, arrow keys, same look. Hidden together with the tree. Label `vault.resizeFolders`: en "Resize folders", ko "폴더 영역 크기 조절".
+- [ ] **Step 2: Look at it**: drag to both limits, arrow keys, reload keeps the width, long names use the room, nested rows, 900×600 at the largest width (nothing overlaps or gets cut off), dragging a server onto the tree still works and never starts a resize, light/dark, ko/en.
+- [ ] **Step 3: Five checks**, then commit `feat: resize the folder tree`.
+
+---
+
 ### Task 6: The saved password as an input
 
 **Files:** Create `src/domain/vault/components/SavedSecretField.tsx`. Modify `src/shared/components/form/{TextField,TextArea}.tsx` (optional `onShow?: () => void`, called when the eye button reveals), `src/utils/passwordInput.ts` and its test, `src/domain/vault/components/HostEditor.tsx`, i18n.
