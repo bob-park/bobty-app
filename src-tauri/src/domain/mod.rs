@@ -3,5 +3,6 @@
 pub mod files;
 pub mod settings;
 pub mod ssh;
+pub mod sync;
 pub mod tools;
 pub mod vault;
