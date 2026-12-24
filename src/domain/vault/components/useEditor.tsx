@@ -32,6 +32,8 @@ export default function useEditor<T extends object>() {
     open: (item: T | 'new') => handleLeave(() => handleShow({ item })),
     /** Runs `go` now, or after the user agrees to lose the edits. */
     leave: handleLeave,
+    /** Shows `item` without asking, e.g. after saving. */
+    replace: (item: T | 'new') => handleShow({ item }),
     close: () => handleShow(),
     markDirty: () => {
       dirty.current = true;

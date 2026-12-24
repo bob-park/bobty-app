@@ -17,12 +17,12 @@ import type { QueryMutationHandle } from '@/shared/queries';
 const EMPTY: Key[] = [];
 
 export function useKeys() {
-  const { data, isLoading } = useQuery<Key[]>({
+  const { data, isLoading, isFetching } = useQuery<Key[]>({
     queryKey: ['vault', 'keys'],
     queryFn: getKeys,
   });
 
-  return { keys: data ?? EMPTY, isLoading };
+  return { keys: data ?? EMPTY, isLoading, isFetching };
 }
 
 export function useKeyImport(handle: QueryMutationHandle<Key> = {}) {

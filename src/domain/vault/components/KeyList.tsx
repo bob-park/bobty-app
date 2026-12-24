@@ -1,8 +1,9 @@
 import { useState } from 'react';
 
-import { copyText } from '@/domain/vault/apis/keys';
 import type { Key } from '@/domain/vault/apis/keys.dto';
-import KeyEditor, { type KeyEditorMode } from '@/domain/vault/components/KeyEditor';
+import KeyDetails from '@/domain/vault/components/KeyDetails';
+import KeyEdit from '@/domain/vault/components/KeyEdit';
+import KeyEditor from '@/domain/vault/components/KeyEditor';
 import ListHeader from '@/domain/vault/components/ListHeader';
 import useEditor from '@/domain/vault/components/useEditor';
 import { useHosts } from '@/domain/vault/queries/hosts';
@@ -11,16 +12,27 @@ import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
 import Button from '@/shared/components/settings/Button';
+import useStoredState from '@/shared/hooks/useStoredState';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
+import { useStore } from '@/shared/store/rootStore';
+
+import cx from 'classnames';
+
+type KeyPanel = { kind: 'import' } | { kind: 'generate' } | { kind: 'details'; key: Key } | { kind: 'edit'; key: Key };
+
+const CARDS = 'grid grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-3';
 
 export default function KeyList() {
   // state
   const [deleting, setDeleting] = useState<Key>();
-  const [copied, setCopied] = useState<string>();
+  const [view, setView] = useStoredState('keys.view', ['grid', 'list']);
+
+  // store
+  const isShown = useStore((s) => s.activeTab === 'vault' && s.vaultSection === 'keys');
 
   // hooks
   const { t } = useI18n();
-  const { editing, form, open, close, markDirty, discardDialog } = useEditor<KeyEditorMode>();
+  const { editing, form, open, replace, close, markDirty, discardDialog } = useEditor<KeyPanel>();
 
   // queries
   const { keys, isLoading } = useKeys();
@@ -28,17 +40,17 @@ export default function KeyList() {
   const { deleteKey } = useKeyDelete({ onSuccess: () => setDeleting(undefined) });
 
   // handle
-  const mode = editing === 'new' ? undefined : editing;
-  const users = hosts.filter((h) => h.authKind === 'key' && h.keyId === deleting?.id);
-  const handleCopy = (key: Key) => {
-    void copyText(key.publicKey).then(() => {
-      setCopied(key.id);
-      setTimeout(() => setCopied(undefined), 2_000);
-    });
-  };
+  const panel = editing === 'new' ? undefined : editing;
+  const chosen = panel && 'key' in panel ? panel.key.id : undefined;
+  const usersOf = (key?: Key) => hosts.filter((h) => h.authKind === 'key' && h.keyId === key?.id);
+  const users = usersOf(deleting);
+  const showDetails = (key: Key) => replace({ kind: 'details', key });
   const handleDelete = () => {
     if (deleting) {
-      close();
+      if (chosen === deleting.id) {
+        close();
+      }
+
       deleteKey(deleting.id);
     }
   };
@@ -47,6 +59,18 @@ export default function KeyList() {
     <>
       <div className="bg-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl">
         <ListHeader title={t.vault.keys} description={t.vault.keysDescription}>
+          <div className="bg-subtle flex rounded-[10px] p-0.5">
+            {(['grid', 'list'] as const).map((v) => (
+              <IconButton
+                key={v}
+                icon={v === 'grid' ? 'grid' : 'rows'}
+                label={v === 'grid' ? t.vault.gridView : t.vault.listView}
+                aria-pressed={view === v}
+                className={cx('h-7!', view === v && 'bg-card shadow-seg')}
+                onClick={() => setView(v)}
+              />
+            ))}
+          </div>
           <Button icon="import" onClick={() => open({ kind: 'import' })}>
             {t.vault.importKey}
           </Button>
@@ -54,36 +78,69 @@ export default function KeyList() {
             {t.vault.newKey}
           </Button>
         </ListHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
           {!isLoading && keys.length === 0 && <p className="text-muted py-8 text-center">{t.vault.noKeys}</p>}
-          <ul>
+          <ul className={view === 'grid' ? CARDS : 'overflow-hidden rounded-xl'}>
             {keys.map((key) => (
-              <li key={key.id} className="border-divider flex items-center gap-3 border-b px-3 py-2 last:border-b-0">
-                <span className="text-muted">
-                  <Icon name="key" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <b className="block truncate font-semibold">{key.name}</b>
-                  <span className="text-muted block truncate font-mono text-xs select-text" title={key.fingerprint}>
-                    {key.algorithm} · {key.fingerprint}
+              <li key={key.id} className={cx(view === 'list' && 'border-divider border-b last:border-b-0')}>
+                <button
+                  type="button"
+                  aria-pressed={chosen === key.id}
+                  className={cx(
+                    'flex w-full cursor-pointer items-center text-left',
+                    view === 'grid'
+                      ? 'border-divider bg-base-200 hover:border-base-300 hover:shadow-lift gap-3.5 rounded-[14px] border p-3.5 hover:-translate-y-0.5'
+                      : 'hover:bg-subtle gap-3 px-3 py-2 hover:[--vee-muted:var(--color-base-content)]',
+                    chosen === key.id && 'outline-primary outline-2 -outline-offset-2',
+                  )}
+                  onClick={() => open({ kind: 'details', key })}
+                >
+                  <span
+                    className={cx(
+                      'text-muted flex-none',
+                      view === 'grid' && 'bg-subtle grid size-10.5 place-items-center rounded-[10px]',
+                    )}
+                  >
+                    <Icon name="key" />
                   </span>
-                  {!key.hasPrivateKey && <span className="text-error text-xs">{t.vault.keyNeedsImport}</span>}
-                </div>
-                <Button variant="ghost" icon="copy" onClick={() => handleCopy(key)}>
-                  <span aria-live="polite">{copied === key.id ? t.vault.copied : t.vault.copyPublicKey}</span>
-                </Button>
-                <IconButton icon="trash" label={t.vault.deleteItem(key.name)} onClick={() => setDeleting(key)} />
-                <IconButton
-                  icon="edit"
-                  label={t.vault.editItem(key.name)}
-                  onClick={() => open({ kind: 'rename', key })}
-                />
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate font-semibold" title={key.name}>
+                      {key.name}
+                    </b>
+                    <span className="text-muted block truncate text-xs">
+                      {key.algorithm} · {t.vault.serverCount(usersOf(key).length)}
+                    </span>
+                    {!key.hasPrivateKey && <span className="text-error block text-xs">{t.vault.keyNeedsImport}</span>}
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
         </div>
       </div>
-      {mode && <KeyEditor key={form} mode={mode} onDirty={markDirty} onClose={close} />}
+      {(panel?.kind === 'import' || panel?.kind === 'generate') && (
+        <KeyEditor key={form} mode={panel} onDirty={markDirty} onSaved={showDetails} onClose={close} />
+      )}
+      {panel?.kind === 'details' && (
+        // The key also forgets loaded secrets when the keys are hidden.
+        <KeyDetails
+          key={`${form}-${isShown}`}
+          value={panel.key}
+          onEdit={(key) => replace({ kind: 'edit', key })}
+          onDelete={setDeleting}
+          onClose={close}
+        />
+      )}
+      {panel?.kind === 'edit' && (
+        <KeyEdit
+          key={form}
+          value={panel.key}
+          onDirty={markDirty}
+          onSaved={showDetails}
+          onCancel={() => showDetails(panel.key)}
+          onClose={close}
+        />
+      )}
       {discardDialog}
       {deleting && (
         <ConfirmDialog
