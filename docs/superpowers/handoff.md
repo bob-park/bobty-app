@@ -26,13 +26,13 @@
 | 12 끌어서 옮기기(키보드 ⌘X/⌘V 포함) | 끝 |
 | 13 트리 너비 조절 | 끝 |
 
-브랜치 전체 리뷰와 `better-interface`(바뀐 화면만)까지 끝났다. 전체 리뷰의 지적(빈 줄이 붙은 키 내보내기, 키 교체 확인을 건너뛰는 경우, 안 쓰는 `Select`)은 고쳤다. `better-interface`는 `HIGH` 여섯 건 중 모양이 바뀌지 않는 두 건(잘리는 포커스 테두리, 잘린 태그의 전체 값)만 고쳤다.
+브랜치 전체 리뷰와 `better-interface`(바뀐 화면만)까지 끝났다. 전체 리뷰의 지적(빈 줄이 붙은 키 내보내기, 키 교체 확인을 건너뛰는 경우, 안 쓰는 `Select`)은 고쳤다. `better-interface`의 지적은 모두 고쳤다. 잘리는 포커스 테두리와 잘린 태그의 전체 값은 먼저 고쳤고, 나머지(`HIGH` 네 건, `MEDIUM`, `LOW`)는 사용자가 승인한 뒤 커밋 여섯 개(`1043391`~`479decf`)로 고쳤다. 지연 시간과 사용자 이름의 색, "대기" 단계의 대비, "옮기기" 버튼(설계 6절에 추가), Escape·X·취소에서 버릴지 묻기(설계 4절대로, 키 편집은 상세로 돌아감), 닫거나 저장한 뒤 포커스 되돌리기, 실패한 제출에서 첫 오류 칸으로 포커스, 입력칸 테두리 토큰 `control`, 오류와 빈 화면 문구다. 기록은 `.superpowers/sdd/2026-12-24-vault-folders-keys/ui-fix-report.md`(git에 없음).
 
 **다음에 할 일: 사용자가 아래를 정한 뒤 마무리**(`superpowers:finishing-a-development-branch`)한다.
 
-- `better-interface`의 남은 `HIGH` 네 건. 모두 화면이 바뀐다: 지연 시간 글자의 대비(`HostItem.tsx`, 초록 → `text-muted`), 초록색 사용자 이름(`HostItem.tsx`), 반투명한 "대기" 연결 단계의 대비(`ConnectSteps.tsx`), 끌기나 ⌘X 없이 옮길 방법이 없음("옮기기" 버튼과 문구 추가, 설계 6절에 없음).
 - 이전부터 있던 키 가져오기와 서버 저장이 입력한 비밀 값을 React Query에 5분쯤 남기는 것(`useVaultMutation`의 `secret: true` 두 줄).
-- `better-interface`의 `MEDIUM` 네 건과 `LOW` 다섯 건은 고치지 않았다. 패널을 닫거나 저장하면 포커스가 사라지는 것, 실패한 제출이 조용한 것, 입력칸 테두리 대비(1.48:1), 다음에 할 일이 없는 오류 문구 등이다.
+- 사용자만 할 수 있는 확인: 아래 "이 브랜치에서 아직 확인하지 않은 것".
+- 알려진 작은 빈틈: 편집 패널 안에서 지우면 포커스가 페이지(`<body>`)로 갈 수 있다.
 
 push, PR, 병합은 사용자가 정한다.
 
@@ -71,10 +71,14 @@ push, PR, 병합은 사용자가 정한다.
 
 - 손으로 끌기: 서버와 폴더(카드, 줄, 트리, 경로), 끄는 모습, Escape 취소, 터미널 탭과 칸, SFTP 파일. Ctrl+클릭으로 메뉴를 연 뒤 다음 클릭에 아무것도 옮겨지지 않는지.
 - 키보드: ⌘X/⌘V로 옮기기(Edit 메뉴로는 확인), 트리 화살표 키, 키 선택 칸의 화살표·Enter·Escape와 한글 조합 중 Enter, 서버 편집의 Escape, 키보드만으로 키 화면 쓰기
-- 설정 창의 테마·언어: 다크, English에서 바뀐 화면 모두(서버 편집, 폴더 트리, 키 상세·편집, 연결 단계, 지우기 확인창)
+- 고친 내용이 있을 때 Escape로 버릴지 묻는 창이 뜨고 바로 닫히지 않는지(서버·키·스니펫 편집, Windows에서도). X와 취소는 테스트 앱에서 확인했다.
+- 패널을 닫거나 저장한 뒤 키보드 포커스가 연 버튼으로 돌아가는지(테스트 앱의 클릭은 버튼에 포커스를 주지 않아 확인 못 함)
+- 입력칸 새 테두리(`border-control`)를 설정 창(토큰, 암호), SFTP 파일 창, 터미널 비밀번호 질문 창에서
+- 바뀐 오류 문구(`IO`, `UNKNOWN`, `CONNECT_TIMEOUT`, 포트 범위)가 화면에 나온 모습
+- 설정 창의 테마·언어: 다크, English에서 바뀐 화면 모두(서버 편집, 폴더 트리, 키 상세·편집, 연결 단계, 지우기 확인창, 옮기기 버튼과 막대, 버릴지 묻는 창)
 - 키 내보내기와 "파일 선택"(OS 창), 내보낸 파일의 권한 `0600`
 - 복사 버튼(공개키, 개인키, 키 암호): 사용자의 클립보드를 건드려서 하지 않았다.
-- VoiceOver로 연결 단계 알림, OS의 동작 줄이기
+- VoiceOver로 연결 단계 알림, 실패한 제출의 오류 읽기, 키 선택 칸의 "맞는 키가 없어요" 알림, OS의 동작 줄이기
 - v0.1.0에서 업데이트한 뒤 저장된 비밀번호와 키로 로그인되는지. 다른 바이너리가 만든 키체인 항목을 읽으면 macOS가 키체인 암호를 묻기 때문에 하지 않았다(데이터와 트리는 확인).
 - 앱을 다시 켰을 때 펼친 폴더와 트리 너비가 남는지, 트리 너비 조절(끌기·키보드)
 - 900px 창에서 편집 패널이 열렸을 때 트리 대신 경로와 폴더 카드
@@ -112,8 +116,8 @@ push, PR, 병합은 사용자가 정한다.
 
 지워도 되는 테스트용 데이터다. 설치된 앱의 것(`com.bobpark.bobty`)은 아니다.
 
-- 데이터 폴더 `~/Library/Application Support/com.bobpark.bobty.<이름>`와 로그 `~/Library/Logs/com.bobpark.bobty.<이름>`: `uitest`, `uitest3`, `uitest8`, `uitest10`, `uitest11a`, `uitest11b`, `uitest11c`
-- 키체인 서비스 `com.bobpark.bobty.dev.<접미사>`: `uitest`, `uitest3`, `uitest8`, `uitest10`, `uitest11a`, `uitest11b`
+- 데이터 폴더 `~/Library/Application Support/com.bobpark.bobty.<이름>`와 로그 `~/Library/Logs/com.bobpark.bobty.<이름>`: `uitest`, `uitest3`, `uitest8`, `uitest10`, `uitest11a`, `uitest11b`, `uitest11c`, `uitest12`
+- 키체인 서비스 `com.bobpark.bobty.dev.<접미사>`: `uitest`, `uitest3`, `uitest8`, `uitest10`, `uitest11a`, `uitest11b`, `uitest12`
 - Docker 이미지 `bobty-test-sshd`(컨테이너는 지움)
 
 ### 첫 버전(v0.1.0)
