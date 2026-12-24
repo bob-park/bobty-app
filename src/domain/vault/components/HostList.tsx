@@ -209,6 +209,7 @@ export default function HostList() {
               <button
                 key={tag}
                 type="button"
+                title={tag}
                 aria-pressed={chosen.includes(tag)}
                 className={cx(
                   'max-w-40 cursor-pointer truncate rounded-lg px-2 py-0.5 text-xs',

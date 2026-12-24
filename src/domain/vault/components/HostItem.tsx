@@ -33,6 +33,7 @@ function Tags({ host, folder }: Pick<HostItemProps, 'host' | 'folder'>) {
       {host.tags.map((tag) => (
         <span
           key={tag}
+          title={tag}
           className="border-base-300 text-muted max-w-32 truncate rounded-md border px-1.5 text-[11px] leading-4.5"
         >
           {tag}
@@ -77,8 +78,8 @@ export default function HostItem({
       type="button"
       aria-label={t.vault.connectTo(host.name)}
       // It lies on top of the texts, which may be cut off.
-      title={[host.name, `${host.username}@${host.address}`, folder].filter(Boolean).join('\n')}
-      className="absolute inset-0 cursor-pointer rounded-[inherit]"
+      title={[host.name, `${host.username}@${host.address}`, folder, host.tags.join(', ')].filter(Boolean).join('\n')}
+      className="absolute inset-0 cursor-pointer rounded-[inherit] focus-visible:-outline-offset-2"
       // A click of the mouse never has 0 here: Enter and Space connect at once.
       onClick={(e) => e.detail === 0 && onConnect()}
       onDoubleClick={onConnect}

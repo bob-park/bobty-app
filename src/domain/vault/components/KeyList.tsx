@@ -90,7 +90,7 @@ export default function KeyList() {
                     'flex w-full cursor-pointer items-center text-left',
                     view === 'grid'
                       ? 'border-divider bg-base-200 hover:border-base-300 hover:shadow-lift gap-3.5 rounded-[14px] border p-3.5 hover:-translate-y-0.5'
-                      : 'hover:bg-subtle gap-3 px-3 py-2 hover:[--vee-muted:var(--color-base-content)]',
+                      : 'hover:bg-subtle gap-3 px-3 py-2 hover:[--vee-muted:var(--color-base-content)] focus-visible:-outline-offset-2',
                     chosen === key.id && 'outline-primary outline-2 -outline-offset-2',
                   )}
                   onClick={() => open({ kind: 'details', key })}
