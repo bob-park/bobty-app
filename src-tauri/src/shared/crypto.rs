@@ -7,6 +7,7 @@ use zeroize::Zeroizing;
 
 const NONCE_LEN: usize = 24;
 
+#[derive(Clone)]
 pub struct SecretKey(Zeroizing<[u8; 32]>);
 
 impl SecretKey {
@@ -59,7 +60,7 @@ pub fn open(key: &SecretKey, aad: &str, sealed: &[u8]) -> AppResult<Zeroizing<Ve
         .map_err(|_| AppError::SecretUnreadable)
 }
 
-fn fill_random(buf: &mut [u8]) -> AppResult<()> {
+pub fn fill_random(buf: &mut [u8]) -> AppResult<()> {
     getrandom::fill(buf).map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))
 }
 

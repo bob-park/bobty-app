@@ -27,6 +27,8 @@ russh-sftp = { version = "=4.0.0", features = ["raw-string"] }
 tokio = { version = "1", features = ["sync", "time", "net", "rt", "macros", "fs", "io-util"] }
 icu_normalizer = "2"
 chacha20poly1305 = "0.11"
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+base64 = "0.22"
 getrandom = "0.4"
 zeroize = "1"
 keyring = "4"
@@ -45,3 +47,10 @@ objc2-user-notifications = { version = "0.3", default-features = false, features
 
 [dev-dependencies]
 tempfile = "3"
+
+# Deriving the sync key takes seconds without this.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

@@ -80,6 +80,14 @@ pub enum AppError {
     Disconnected,
     #[error("cancelled")]
     Cancelled,
+    /// A newer app wrote the sync file. Never overwrite it.
+    #[error("the sync file has a newer format")]
+    SyncTooNew,
+    #[error("the sync file is damaged")]
+    SyncDamaged,
+    /// Or the encrypted part was changed: the two can't be told apart.
+    #[error("the passphrase doesn't open the sync file")]
+    SyncPassphraseWrong,
 }
 
 impl AppError {
@@ -117,6 +125,9 @@ impl AppError {
             AppError::PortInUse => "PORT_IN_USE",
             AppError::Disconnected => "DISCONNECTED",
             AppError::Cancelled => "CANCELLED",
+            AppError::SyncTooNew => "SYNC_TOO_NEW",
+            AppError::SyncDamaged => "SYNC_DAMAGED",
+            AppError::SyncPassphraseWrong => "SYNC_PASSPHRASE_WRONG",
         }
     }
 }
