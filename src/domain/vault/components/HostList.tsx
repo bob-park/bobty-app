@@ -8,6 +8,7 @@ import HostItem from '@/domain/vault/components/HostItem';
 import useEditor from '@/domain/vault/components/useEditor';
 import { useGroupDelete, useGroupSave, useGroups } from '@/domain/vault/queries/groups';
 import { useHostDelete, useHosts } from '@/domain/vault/queries/hosts';
+import call from '@/shared/api';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { FOCUS_RING } from '@/shared/components/form/Field';
 import TextField from '@/shared/components/form/TextField';
@@ -153,7 +154,12 @@ export default function HostList() {
           {isEmpty ? (
             <div className="grid h-full place-content-center justify-items-center gap-3 text-center">
               <p className="text-muted">{t.vault.empty}</p>
-              {addButton}
+              <div className="flex gap-2">
+                <Button icon="import" onClick={() => call('open_settings', { tab: 'sync' })}>
+                  {t.vault.importFromGist}
+                </Button>
+                {addButton}
+              </div>
             </div>
           ) : (
             <>

@@ -14,6 +14,7 @@ export interface Host {
   /** ID of its system, e.g. `ubuntu`. Unknown before the first login. */
   os?: string;
   createdAt: number;
+  updatedAt: number;
 }
 
 /** What to do with a stored secret when saving. The current value never leaves Rust. */
@@ -22,6 +23,8 @@ export type SecretInput = { action: 'keep' } | { action: 'clear' } | { action: '
 export interface HostInput {
   /** Empty adds a host. */
   id?: string;
+  /** `updatedAt` of the version that was edited. Saving fails when sync brought another one. */
+  basedOn?: number;
   name: string;
   address: string;
   port: number;

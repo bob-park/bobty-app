@@ -46,7 +46,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 pub fn on_event(app: &AppHandle, event: MenuEvent) {
     match event.id().as_ref() {
-        "settings" => window::show_settings(app),
+        "settings" => window::show_settings(app, None),
         "quit" => quit::request(app),
         _ => {}
     }

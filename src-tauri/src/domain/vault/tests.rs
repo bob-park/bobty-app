@@ -33,6 +33,7 @@ impl Fixture {
 fn input() -> HostInput {
     HostInput {
         id: None,
+        based_on: None,
         name: "web".into(),
         address: "web.example.com".into(),
         port: 22,
@@ -383,15 +384,15 @@ fn snippets_round_trip() {
     let f = Fixture::new();
     let v = f.vault();
     let s = v
-        .save_snippet(None, " logs ", "tail -f a\ntail -f b\n")
+        .save_snippet(None, None, " logs ", "tail -f a\ntail -f b\n")
         .unwrap();
     assert_eq!(
         (s.name.as_str(), s.command.as_str()),
         ("logs", "tail -f a\ntail -f b\n")
     );
-    v.save_snippet(Some(&s.id), "logs", "ls").unwrap();
+    v.save_snippet(Some(&s.id), None, "logs", "ls").unwrap();
     assert_eq!(v.snippets().unwrap()[0].command, "ls");
-    invalid(v.save_snippet(None, "x", " \n"));
+    invalid(v.save_snippet(None, None, "x", " \n"));
     v.delete_snippet(&s.id).unwrap();
     assert!(v.snippets().unwrap().is_empty());
 }
@@ -510,7 +511,7 @@ fn fill(v: &Vault) -> String {
         ..input()
     })
     .unwrap();
-    v.save_snippet(None, "logs", "tail -f a").unwrap();
+    v.save_snippet(None, None, "logs", "tail -f a").unwrap();
     v.trust_host_key("::1", 22, ECDSA_PUB).unwrap();
     v.trust_host_key("web.example.com", 22, ECDSA_PUB).unwrap();
     let known = v.known_host("web.example.com", 22).unwrap().unwrap();
@@ -641,4 +642,57 @@ fn export_fails_when_the_key_is_gone() {
     *f.store.key.lock().unwrap() = None;
     let doc = f.vault().export();
     assert!(matches!(doc, Err(AppError::SecretUnreadable)));
+}
+
+fn changed<T: std::fmt::Debug>(r: AppResult<T>) {
+    assert!(matches!(r, Err(AppError::ItemChanged)), "{r:?}");
+}
+
+#[test]
+fn saving_over_a_synced_change_is_refused() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let host = v.save_host(input()).unwrap();
+    let snippet = v.save_snippet(None, None, "logs", "ls").unwrap();
+    let mut doc = v.export().unwrap();
+    doc.hosts[0].updated_at += 1;
+    doc.hosts[0].content.as_mut().unwrap().name = "other".into();
+    doc.snippets[0].updated_at += 1;
+    doc.snippets[0].content.as_mut().unwrap().command = "other".into();
+    v.apply(&doc).unwrap();
+
+    let mine = |based_on| HostInput {
+        based_on: Some(based_on),
+        ..edit(&host, SecretInput::Keep)
+    };
+    changed(v.save_host(mine(host.updated_at)));
+    changed(v.save_snippet(Some(&snippet.id), Some(snippet.updated_at), "logs", "mine"));
+    let (host, snippet) = (
+        v.hosts().unwrap().remove(0),
+        v.snippets().unwrap().remove(0),
+    );
+    assert_eq!(
+        (host.name.as_str(), snippet.command.as_str()),
+        ("other", "other")
+    );
+    // Opened again, it can be saved.
+    v.save_host(mine(host.updated_at)).unwrap();
+    v.save_snippet(Some(&snippet.id), Some(snippet.updated_at), "logs", "mine")
+        .unwrap();
+}
+
+#[test]
+fn saving_a_server_deleted_elsewhere_is_refused() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let host = v.save_host(input()).unwrap();
+    let mut doc = v.export().unwrap();
+    doc.hosts[0].updated_at += 1;
+    doc.hosts[0].content = None;
+    v.apply(&doc).unwrap();
+    changed(v.save_host(HostInput {
+        based_on: Some(host.updated_at),
+        ..edit(&host, SecretInput::Keep)
+    }));
+    assert!(v.hosts().unwrap().is_empty());
 }

@@ -9,7 +9,7 @@ const MAX_TAG_CHARS: usize = 32;
 
 /// A folder that no longer exists (deleted on another device) reads as none.
 const SELECT: &str = "SELECT h.id, h.name, h.address, h.port, h.username, h.auth_kind,
-        h.password IS NOT NULL, h.key_id, g.id, h.tags, h.created_at, h.os
+        h.password IS NOT NULL, h.key_id, g.id, h.tags, h.created_at, h.os, h.updated_at
     FROM vault_hosts h LEFT JOIN vault_groups g ON g.id = h.group_id AND g.deleted_at IS NULL
     WHERE h.deleted_at IS NULL";
 
@@ -27,6 +27,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Host> {
         tags: serde_json::from_str(&r.get::<_, String>(9)?).unwrap_or_default(),
         created_at: r.get(10)?,
         os: r.get(11)?,
+        updated_at: r.get(12)?,
     })
 }
 
@@ -94,6 +95,7 @@ impl Vault<'_> {
             n => n.to_owned(),
         };
         let tags = serde_json::to_string(&normalize_tags(&input.tags)?).expect("strings serialize");
+        self.check_unchanged(TABLE, input.id.as_deref(), input.based_on)?;
         let (id, created, updated) = self.stamp(TABLE, input.id.as_deref())?;
         let password = match &input.password {
             SecretInput::Set(p) if !p.is_empty() => Some(self.seal(&password_aad(&id), p)?),
@@ -137,6 +139,7 @@ impl Vault<'_> {
         };
         self.save_host(HostInput {
             id: None,
+            based_on: None,
             name: name.to_owned(),
             address: host.address,
             port: host.port,

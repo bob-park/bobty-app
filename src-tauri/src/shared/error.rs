@@ -85,6 +85,12 @@ pub enum AppError {
     SyncTooNew,
     #[error("the sync file is damaged")]
     SyncDamaged,
+    /// The item is not the version the user edited: sync brought another one, or deleted it.
+    #[error("the item was changed on another device")]
+    ItemChanged,
+    /// The keychain entry with the token and the key is gone, e.g. after moving to a new computer.
+    #[error("the sync token and key are not in the keychain")]
+    SyncKeyLost,
     /// Another device changed the passphrase, which makes a new Gist.
     #[error("the passphrase was changed on another device")]
     SyncPassphraseChanged,
@@ -140,6 +146,8 @@ impl AppError {
             AppError::SyncTooNew => "SYNC_TOO_NEW",
             AppError::SyncDamaged => "SYNC_DAMAGED",
             AppError::SyncPassphraseWrong => "SYNC_PASSPHRASE_WRONG",
+            AppError::ItemChanged => "ITEM_CHANGED",
+            AppError::SyncKeyLost => "SYNC_KEY_LOST",
             AppError::SyncPassphraseChanged => "SYNC_PASSPHRASE_CHANGED",
             AppError::SyncTokenRejected => "SYNC_TOKEN_REJECTED",
             AppError::SyncTokenScope => "SYNC_TOKEN_SCOPE",

@@ -20,17 +20,18 @@ export function useHosts() {
   return { hosts: data ?? EMPTY, isLoading };
 }
 
-/** A login tells which system a server runs. Mount once. */
-export function useHostsListener() {
+/** A login tells which system a server runs, and a sync can change everything. Mount once. */
+export function useVaultListener() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    const unlisten = listen('vault://hosts', () => {
-      void queryClient.invalidateQueries({ queryKey: ['vault', 'hosts'] });
-    });
+    const unlisten = [
+      listen('vault://hosts', () => queryClient.invalidateQueries({ queryKey: ['vault', 'hosts'] })),
+      listen('sync://applied', () => queryClient.invalidateQueries({ queryKey: ['vault'] })),
+    ];
 
     return () => {
-      void unlisten.then((fn) => fn());
+      void Promise.all(unlisten).then((stops) => stops.forEach((stop) => stop()));
     };
   }, [queryClient]);
 }

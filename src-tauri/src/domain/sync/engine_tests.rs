@@ -96,6 +96,7 @@ impl Side {
 fn host(name: &str) -> HostInput {
     HostInput {
         id: None,
+        based_on: None,
         name: name.into(),
         address: "web.example.com".into(),
         port: 22,
@@ -139,7 +140,7 @@ async fn a_new_device_gets_everything() {
     a.add("api");
     let key = a.vault(|v| {
         v.save_group(None, "prod").unwrap();
-        v.save_snippet(None, "logs", "tail").unwrap();
+        v.save_snippet(None, None, "logs", "tail").unwrap();
         v.generate_key("work").unwrap().id
     });
     assert_eq!(a.engine.status(a.d()).unwrap(), SyncStatus::Off);
@@ -242,7 +243,9 @@ async fn an_edit_during_the_download_survives() {
             conn: &db.lock().unwrap(),
             store: &MemoryKeyStore::default(),
         };
-        vault.save_snippet(None, "typed meanwhile", "ls").unwrap();
+        vault
+            .save_snippet(None, None, "typed meanwhile", "ls")
+            .unwrap();
     }));
     a.synced().await;
     b.synced().await;
@@ -463,4 +466,16 @@ async fn secrets_are_nowhere_in_plain() {
             assert!(!found, "{secret}");
         }
     }
+}
+
+#[tokio::test]
+async fn a_lost_keychain_entry_says_so() {
+    let (fake, a, _b, _) = two().await;
+    // The data folder came from a backup, the keychain didn't.
+    a.keychain.delete().unwrap();
+    let before = fake.state.lock().unwrap().requests.len();
+    assert_eq!(a.stopped().await, "SYNC_KEY_LOST");
+    assert_eq!(fake.state.lock().unwrap().requests.len(), before);
+    a.engine.disconnect(a.d()).await.unwrap();
+    a.join(PASS).await;
 }

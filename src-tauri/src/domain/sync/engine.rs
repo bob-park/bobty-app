@@ -86,17 +86,16 @@ struct Stored {
 
 impl Access {
     fn load(store: &dyn KeyStore) -> AppResult<Self> {
-        let unreadable = || AppError::Keychain("the sync entry is missing".into());
-        let json = Zeroizing::new(store.get()?.ok_or_else(unreadable)?);
-        let stored: Stored = serde_json::from_slice(&json).map_err(|_| unreadable())?;
+        let json = Zeroizing::new(store.get()?.ok_or(AppError::SyncKeyLost)?);
+        let stored: Stored = serde_json::from_slice(&json).map_err(|_| AppError::SyncKeyLost)?;
         let bytes = |text: &str| BASE64.decode(text).map(Zeroizing::new).ok();
-        let key = bytes(&stored.key).ok_or_else(unreadable)?;
+        let key = bytes(&stored.key).ok_or(AppError::SyncKeyLost)?;
         let salt = bytes(&stored.salt).and_then(|s| s.as_slice().try_into().ok());
         Ok(Self {
             token: Zeroizing::new(stored.token),
             key: FileKey {
                 key: SecretKey::from_slice(&key)?,
-                salt: salt.ok_or_else(unreadable)?,
+                salt: salt.ok_or(AppError::SyncKeyLost)?,
             },
         })
     }

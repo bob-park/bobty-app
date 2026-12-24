@@ -18,7 +18,7 @@ pub use model::{
 use crate::shared::crypto::{self, SecretKey};
 use crate::shared::error::{AppError, AppResult};
 use crate::shared::local_key::{self, KeyStore};
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, params};
 use std::time::{SystemTime, UNIX_EPOCH};
 use zeroize::Zeroizing;
 
@@ -64,6 +64,24 @@ impl Vault<'_> {
         let plain = crypto::open(&self.key()?, aad, &sealed)?;
         let text = std::str::from_utf8(&plain).map_err(|_| AppError::SecretUnreadable)?;
         Ok(Some(Zeroizing::new(text.to_owned())))
+    }
+
+    /// Refuses to overwrite a version the user hasn't seen.
+    fn check_unchanged(
+        &self,
+        table: &str,
+        id: Option<&str>,
+        based_on: Option<i64>,
+    ) -> AppResult<()> {
+        if let (Some(id), Some(based_on)) = (id, based_on) {
+            let sql = format!(
+                "SELECT 1 FROM {table} WHERE id = ?1 AND updated_at = ?2 AND deleted_at IS NULL"
+            );
+            if !self.conn.prepare(&sql)?.exists(params![id, based_on])? {
+                return Err(AppError::ItemChanged);
+            }
+        }
+        Ok(())
     }
 
     /// `(id, created_at, updated_at)` for a write. An `id` must name an item that still exists.

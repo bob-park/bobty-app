@@ -33,7 +33,7 @@ export default function SnippetEditor({ snippet, onDirty, onClose }: SnippetEdit
     setShowErrors(true);
 
     if (name.trim() && command.trim() && !isLoading) {
-      saveSnippet({ id: snippet?.id, name, command });
+      saveSnippet({ id: snippet?.id, basedOn: snippet?.updatedAt, name, command });
     }
   };
 

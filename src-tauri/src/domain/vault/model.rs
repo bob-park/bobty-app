@@ -53,6 +53,7 @@ pub struct Host {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub os: Option<String>,
     pub created_at: i64,
+    pub updated_at: i64,
 }
 
 #[derive(Deserialize)]
@@ -60,6 +61,8 @@ pub struct Host {
 pub struct HostInput {
     /// `None` adds a host.
     pub id: Option<String>,
+    /// `updated_at` of the version the user edited. `None` overwrites any.
+    pub based_on: Option<i64>,
     pub name: String,
     pub address: String,
     pub port: u16,
@@ -91,10 +94,12 @@ pub struct Key {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Snippet {
     pub id: String,
     pub name: String,
     pub command: String,
+    pub updated_at: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

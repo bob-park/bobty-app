@@ -22,6 +22,8 @@ import { listen } from '@tauri-apps/api/event';
 export default function SettingsApp() {
   // state
   const [tab, setTab] = useState<SettingsTab>('general');
+  /** Counts the openings: a form starts empty each time. */
+  const [opened, setOpened] = useState(0);
 
   // hooks
   const { t } = useI18n();
@@ -30,8 +32,11 @@ export default function SettingsApp() {
 
   // useEffect
   useEffect(() => {
-    // The window is hidden, not destroyed, on close; every open starts on the general tab.
-    const unlisten = listen('settings://opened', () => setTab('general'));
+    // The window is hidden, not destroyed, on close, so it starts over then and at every open.
+    const unlisten = listen<SettingsTab | null>('settings://opened', (e) => {
+      setTab(e.payload ?? 'general');
+      setOpened((n) => n + 1);
+    });
 
     return () => {
       void unlisten.then((fn) => fn());
@@ -65,7 +70,7 @@ export default function SettingsApp() {
             <NotificationRow />
           </SettingSection>
         )}
-        {tab === 'sync' && <SyncSection onShowUpdates={() => setTab('updates')} />}
+        {tab === 'sync' && <SyncSection key={opened} onShowUpdates={() => setTab('updates')} />}
         {tab === 'shortcuts' && <ShortcutSection />}
         {tab === 'updates' && (
           <SettingSection>

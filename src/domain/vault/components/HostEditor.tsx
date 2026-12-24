@@ -103,6 +103,7 @@ export default function HostEditor({
     saveHost({
       ...form,
       id: host?.id,
+      basedOn: host?.updatedAt,
       port,
       password: password.action === 'set' && !password.value ? { action: 'clear' } : password,
       keyId: form.keyId || undefined,

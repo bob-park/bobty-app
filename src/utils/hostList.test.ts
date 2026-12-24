@@ -16,6 +16,7 @@ const host = (name: string, rest: Partial<Host> = {}): Host => ({
   hasPassword: false,
   tags: [],
   createdAt: 0,
+  updatedAt: 0,
   ...rest,
 });
 

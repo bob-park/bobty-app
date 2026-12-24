@@ -139,10 +139,11 @@ pub fn get_snippets(state: State<AppState>) -> AppResult<Vec<Snippet>> {
 pub fn save_snippet(
     state: State<AppState>,
     id: Option<String>,
+    based_on: Option<i64>,
     name: String,
     command: String,
 ) -> AppResult<Snippet> {
-    state.vault(|v| v.save_snippet(id.as_deref(), &name, &command))
+    state.vault(|v| v.save_snippet(id.as_deref(), based_on, &name, &command))
 }
 
 #[tauri::command]

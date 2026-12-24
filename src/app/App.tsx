@@ -14,7 +14,7 @@ import { useConnectionsListener } from '@/domain/ssh/queries/connections';
 import { usePortsListener } from '@/domain/ssh/queries/ports';
 import { copyText, readClipboard } from '@/domain/vault/apis/keys';
 import VaultScreen from '@/domain/vault/components/VaultScreen';
-import { useHostsListener } from '@/domain/vault/queries/hosts';
+import { useVaultListener } from '@/domain/vault/queries/hosts';
 import call from '@/shared/api';
 import TooltipLayer from '@/shared/components/TooltipLayer';
 import useSettingsShortcut from '@/shared/hooks/useSettingsShortcut';
@@ -47,7 +47,7 @@ export default function App() {
   useConnectionsListener();
   usePortsListener();
   usePortForwardingListener();
-  useHostsListener();
+  useVaultListener();
   useTransfersListener();
 
   /** Leaves the key alone in the vault. */
