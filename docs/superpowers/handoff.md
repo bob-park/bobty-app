@@ -26,7 +26,14 @@
 | 12 끌어서 옮기기(키보드 ⌘X/⌘V 포함) | 끝 |
 | 13 트리 너비 조절 | 끝 |
 
-**다음에 할 일: 브랜치 전체 리뷰**, 그다음 `better-interface`(바뀐 화면만, AGENTS.md "Before finishing a branch"), 마무리(`superpowers:finishing-a-development-branch`) 순서다.
+브랜치 전체 리뷰와 `better-interface`(바뀐 화면만)까지 끝났다. 전체 리뷰의 지적(빈 줄이 붙은 키 내보내기, 키 교체 확인을 건너뛰는 경우, 안 쓰는 `Select`)은 고쳤다. `better-interface`는 `HIGH` 여섯 건 중 모양이 바뀌지 않는 두 건(잘리는 포커스 테두리, 잘린 태그의 전체 값)만 고쳤다.
+
+**다음에 할 일: 사용자가 아래를 정한 뒤 마무리**(`superpowers:finishing-a-development-branch`)한다.
+
+- `better-interface`의 남은 `HIGH` 네 건. 모두 화면이 바뀐다: 지연 시간 글자의 대비(`HostItem.tsx`, 초록 → `text-muted`), 초록색 사용자 이름(`HostItem.tsx`), 반투명한 "대기" 연결 단계의 대비(`ConnectSteps.tsx`), 끌기나 ⌘X 없이 옮길 방법이 없음("옮기기" 버튼과 문구 추가, 설계 6절에 없음).
+- 아래 "미룬 작은 문제"의 "고친 내용 버리기".
+- 이전부터 있던 키 가져오기와 서버 저장이 입력한 비밀 값을 React Query에 5분쯤 남기는 것(`useVaultMutation`의 `secret: true` 두 줄).
+- `better-interface`의 `MEDIUM` 네 건과 `LOW` 다섯 건은 고치지 않았다. 패널을 닫거나 저장하면 포커스가 사라지는 것, 실패한 제출이 조용한 것, 입력칸 테두리 대비(1.48:1), 다음에 할 일이 없는 오류 문구 등이다.
 
 push, PR, 병합은 사용자가 정한다.
 
