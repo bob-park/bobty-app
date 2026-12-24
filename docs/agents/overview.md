@@ -17,10 +17,11 @@ related:
 - A desktop app. Everything runs on the user's machine; nothing is installed on the servers.
 - Built on a small app skeleton. Copy its patterns when adding a layer:
   - frontend → command → domain → SQLite: `settings` (theme, language, auto-update)
-  - secrets and tombstones for later sync: `vault` (servers, folders, keys, snippets, known hosts)
+  - secrets and tombstones for sync: `vault` (servers, folders, keys, snippets, known hosts)
   - long-running work with a stream to the page: `ssh` (connections, terminal sessions)
   - tools of a connected server, read with shell commands: `tools` (monitoring, processes, Docker, and the sidebar itself)
   - background work that outlives its screen: `files` (folders, transfers)
+  - an outside service and a background loop: `sync` (encrypted Gist)
   - app shell: window lifecycle, quit check, notifications, app menu, tray, updater, launch at login
   - release: `scripts/release-macos.sh`, `scripts/release-windows.ps1`, `scripts/latest-json.mjs`
   - versioning: `bump-version-up.sh` + `.github/workflows/bump-version.yml`

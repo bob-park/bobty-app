@@ -21,6 +21,7 @@ related:
 | SSH, SFTP | `russh` (exact version, `aws-lc-rs`) on `tokio`, `russh-sftp` (exact version, `raw-string` for names that aren't UTF-8) | `src-tauri/Cargo.toml` |
 | File names | `icu_normalizer` (Unicode forms: macOS and Linux may spell the same Korean name differently) | `src-tauri/Cargo.toml` |
 | Secrets | `keyring` (local key), `chacha20poly1305` + `getrandom` (field encryption), `zeroize` | `src-tauri/Cargo.toml` |
+| Sync | `reqwest` (HTTP to GitHub, the system's proxy), `argon2` (key from the passphrase), `base64` | `src-tauri/Cargo.toml` |
 | Errors | `thiserror` | `src-tauri/Cargo.toml` |
 | OS locale | `sys-locale` (native tray/menu labels) | `src-tauri/Cargo.toml` |
 | UI | React 19, TypeScript 6, Vite 8 | `package.json` |

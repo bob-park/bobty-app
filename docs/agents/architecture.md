@@ -43,7 +43,8 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 
 ## State
 
-- `AppState { db, key_store }` (`app/state.rs`) — one connection, locked per command. `state.vault(|v| …)` gives the vault domain the connection and the field-encryption key.
+- `AppState { db, key_store, sync_store, changed }` (`app/state.rs`) — one connection, locked per command. `state.vault(|v| …)` gives the vault domain the connection and the field-encryption key, and rings `changed` when something was written.
+- `sync::Engine` — one sync at a time, its last status, and a Gist that is unlocked but not imported yet.
 - `ssh::Sessions` — running terminals. Panes with an equal target share one SSH connection; it disconnects with its last pane.
 - `ssh::Ports` — forwarded ports of every connected server, owned by `Sessions`.
 - `ssh::commands::Prompts` — questions (host key, password, one-time code) waiting for the page's answer.
@@ -59,7 +60,7 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 2. Open + migrate `app.db` in the app data dir → `manage(AppState)`, then `Sessions`, `Prompts`, `FileLinks` and `Queue`.
 3. macOS app menu (needs `AppState` for its localized labels — keep it after `manage`).
 4. Build windows. They are `create: false` in `tauri.conf.json` so no webview can call a command before state exists.
-5. Tray, then the periodic updater thread.
+5. Tray, then the periodic updater thread and the sync loop.
 
 ## Windows
 
@@ -68,7 +69,7 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 | `main` | `src/app/App.tsx` | launch, tray "Open", Dock click (`RunEvent::Reopen`), second launch |
 | `settings` | `src/app/settings/SettingsApp.tsx` | `Cmd+,` app menu (macOS), `Ctrl+,` keydown (`useSettingsShortcut`), tray "Settings" |
 
-Closing any window **hides** it (`window::hide_on_close`); the app lives in the tray until "Quit". `show_settings` emits `settings://opened` so the page resets to its first tab. `Cmd+W` is a changeable shortcut, not a menu item: it closes a dialog, then a pane, and hides the window only when neither is there.
+Closing any window **hides** it (`window::hide_on_close`); the app lives in the tray until "Quit". `settings://opened` makes the settings page start over when it opens, on the tab it is given, and when it hides, so a typed token doesn't stay in it. `Cmd+W` is a changeable shortcut, not a menu item: it closes a dialog, then a pane, and hides the window only when neither is there.
 
 - `main` starts at 1200×760, at least 900×600. macOS uses an overlay title bar, so `TopBar` is the drag region and leaves room for the traffic lights.
 - `App` keeps the vault, the SFTP screen and every terminal mounted and hides what isn't shown. `TransferToasts` lies over all of them. `TerminalLayer` renders all panes of all tabs as one flat list, placed by rectangle: unmounting a pane ends its session, so a split, a move or a tab switch must only change its rectangle.
@@ -105,6 +106,16 @@ Closing any window **hides** it (`window::hide_on_close`); the app lives in the 
   4. When the folder isn't writable, or the owner would change, ask before writing into the file directly.
 - Names are checked for the side they go to (`files/names.rs`): Windows' reserved names and characters, Unicode forms, names that differ only in case.
 - **Dropping files:** Tauri's file drop turns HTML5 drag and drop off on Windows, so drags inside the app use pointer events (`utils/pointerDrag.ts`). A drop position is in points on macOS and in physical pixels on Windows (`useFinderDrop`).
+
+## Sync
+
+- `domain/sync`: `gist.rs` (the only HTTP to GitHub), `envelope.rs` (the encrypted file), `merge.rs` (two vaults into one, a pure function), `engine.rs` (a run and the connection), `commands.rs` (adapters and the loop). The vault comes and goes as one `Document` (`vault/document.rs`).
+- A run: read the Gist → open → merge with the vault → save here → upload when the result differs. The vault is read after the download and never locked across the network or the key derivation.
+- The loop runs at the start, 5 s after the last change and every 5 min. Offline is tried again; any other error stops it until the user acts (`SyncStatus::Stopped`). A file that doesn't open is never overwritten.
+- Merging needs no clock and no memory of the last sync: each item keeps the times of its earlier versions (`vault_versions`, filled by triggers). A version that has seen the other one's time replaces it. When neither has, both devices edited: the later one wins and the other becomes a "conflict copy" with an ID both devices compute alike.
+- Every write to a synced table must raise `updated_at` (`Vault::stamp`), or the change is lost to the next sync. An editor sends the `updatedAt` it started from (`basedOn`), and saving over a version the user hasn't seen fails with `ITEM_CHANGED`.
+- A new passphrase means a new Gist: the old one's history opens with the old passphrase. The old Gist is deleted once the new one is there and opens (`sync_state.old_gist` until then).
+- For development, `scripts/fake-gist.mjs` stands in for GitHub: `BOBTY_GIST_API=http://127.0.0.1:4848` (debug builds only).
 
 ## Quitting
 
