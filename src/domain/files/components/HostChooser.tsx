@@ -57,8 +57,11 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
   }, [isVisible]);
 
   useEffect(() => {
-    document.getElementById(`${id}-${marked}`)?.scrollIntoView({ block: 'nearest' });
-  }, [id, marked]);
+    // The marked row, as the input names it.
+    document
+      .getElementById(input.current?.getAttribute('aria-activedescendant') ?? '')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [marked]);
 
   // handle
   // A folder that is gone leaves no path: back at the top.
@@ -75,8 +78,10 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
     ...found.map((host) => ({ kind: 'host' as const, host })),
   ];
   const firstHost = folders.length;
-  const handleFolder = (id?: string) => {
-    setFolder(id);
+  // The list may shrink under the mark: a folder or a server removed elsewhere.
+  const at = Math.min(marked, items.length - 1);
+  const handleFolder = (folderId?: string) => {
+    setFolder(folderId);
     setMarked(0);
     input.current?.focus();
   };
@@ -95,12 +100,12 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
       return;
     }
 
-    const to = e.key.startsWith('Arrow') ? stepOption(items.length, marked, e.key) : undefined;
+    const to = e.key.startsWith('Arrow') ? stepOption(items.length, at, e.key) : undefined;
 
     if (to !== undefined) {
       setMarked(to);
-    } else if (e.key === 'Enter' && items[marked]) {
-      handlePick(items[marked]);
+    } else if (e.key === 'Enter' && items[at]) {
+      handlePick(items[at]);
     } else if (e.key === 'Escape' && query) {
       setQuery('');
       setMarked(0);
@@ -140,7 +145,7 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
           role="combobox"
           aria-expanded
           aria-controls={`${id}-list`}
-          aria-activedescendant={items[marked] && `${id}-${marked}`}
+          aria-activedescendant={items[at] && `${id}-${at}`}
           aria-label={t.vault.search}
           placeholder={t.vault.search}
           autoComplete="off"
@@ -157,7 +162,11 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
         />
       </label>
       {open && !flat && (
-        <nav aria-label={t.files.folderPath} className="text-muted mx-3 mb-1 flex min-w-0 flex-none items-center gap-1">
+        <nav
+          aria-label={t.files.folderPath}
+          className="text-muted mx-3 mb-1 flex flex-none flex-wrap items-center gap-1 [overflow-wrap:anywhere]"
+          onKeyDown={(e) => e.key === 'Escape' && handleKeyDown(e)}
+        >
           {[undefined, ...path].map((group, i) => {
             const name = group?.name ?? t.vault.all;
 
@@ -169,18 +178,13 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
                   </span>
                 )}
                 {i === path.length ? (
-                  <span
-                    aria-current="true"
-                    className="text-base-content min-w-0 truncate px-1.5 font-semibold"
-                    data-tip={name}
-                  >
+                  <span aria-current="true" className="text-base-content min-w-0 px-1.5 font-semibold">
                     {name}
                   </span>
                 ) : (
                   <button
                     type="button"
-                    className="hover:bg-subtle hover:text-base-content min-w-0 cursor-pointer truncate rounded-lg px-1.5 py-1"
-                    data-tip={name}
+                    className="hover:bg-subtle hover:text-base-content min-w-0 cursor-pointer rounded-lg px-1.5 py-1 text-left"
                     onClick={() => handleFolder(group?.id)}
                   >
                     {name}
@@ -198,7 +202,7 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
         className="min-h-0 overflow-y-auto px-1.5 pb-2"
       >
         {items.map((item, i) => {
-          const isMarked = i === marked;
+          const isMarked = i === at;
           const muted = cx('truncate text-xs', !isMarked && 'text-muted');
           const hostFolder = item.kind === 'host' && flat && folderPathName(groups, item.host.groupId);
 
@@ -265,11 +269,15 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
           );
         })}
       </div>
-      {flat && found.length === 0 && (
+      {items.length === 0 && (flat || open) && (
         <p role="status" className="text-muted px-4 py-5 text-center">
-          {t.vault.noResults}
+          {flat ? t.vault.noResults : t.vault.noServersHere}
         </p>
       )}
+      {/* Says which folder is open: the mark often stays on the first row. */}
+      <p role="status" className="sr-only">
+        {flat ? '' : (folderPathName(groups, open) ?? t.vault.all)}
+      </p>
     </div>
   );
 }
