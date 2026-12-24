@@ -139,7 +139,7 @@ export default function PassphraseForm({ mode, token, hint, onDone, onExists, on
           <p>
             {t.sync.foundLabel} <b className="font-semibold">{t.sync.found(counts)}</b>
           </p>
-          <p className="text-muted text-[11px]">{t.sync.mergeNote}</p>
+          <p className="text-[11px]">{t.sync.mergeNote}</p>
         </div>
       )}
       <div className="mt-3 flex justify-end gap-2">
