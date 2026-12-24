@@ -31,7 +31,11 @@ export default function StatusBar({ pane, sessionId }: { pane?: Pane; sessionId?
           {t.vault.latency(connection.latencyMs)}
         </span>
       )}
-      {pane?.server && <span className="min-w-0 flex-1 truncate">{pane.server.replace(/:\d+$/, '')}</span>}
+      {pane?.server && (
+        <span className="min-w-0 flex-1 truncate" data-tip={pane.server}>
+          {pane.server.replace(/:\d+$/, '')}
+        </span>
+      )}
       {ports.length > 0 && (
         <span className="flex items-center gap-1 [&_svg]:size-3.5">
           <Icon name="ports" />

@@ -193,7 +193,9 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
                 {item.kind === 'folder' && (
                   <>
                     <Icon name="folder" />
-                    <span className="min-w-0 flex-1 truncate">{item.group.name}</span>
+                    <span className="min-w-0 flex-1 truncate" data-tip={item.group.name}>
+                      {item.group.name}
+                    </span>
                     <span className={muted}>{t.vault.serverCount(item.count)}</span>
                   </>
                 )}
@@ -202,7 +204,9 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
                     <HostIcon os={item.host.os} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2 font-semibold">
-                        <span className="truncate">{item.host.name}</span>
+                        <span className="truncate" data-tip={item.host.name}>
+                          {item.host.name}
+                        </span>
                         {connections.some((c) => c.hostId === item.host.id) && (
                           <span
                             role="img"

@@ -24,14 +24,18 @@ export default function StatsPanel({ sessionId }: ToolPanelProps) {
   return (
     <ToolPanel title={t.tools.stats} isConnected={sessionId !== undefined} error={error} onRetry={refetch}>
       {samples && now && (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        // Nothing in it takes the focus, and without that the keyboard can't scroll it.
+        <div tabIndex={0} role="group" aria-label={t.tools.stats} className="min-h-0 flex-1 overflow-y-auto rounded-xl">
           <Graphs samples={samples} now={now} />
           {now.disks.map(({ mount, used, total }) => (
             <div key={mount} className="border-divider border-b px-3.5 py-2.5">
               <Row
                 label={
                   <>
-                    {t.tools.disk} <span className="font-mono text-xs">{mount}</span>
+                    {t.tools.disk}{' '}
+                    <span className="font-mono text-xs" data-tip={mount}>
+                      {mount}
+                    </span>
                   </>
                 }
                 value={`${formatSize(used, locale)} / ${formatSize(total, locale)}`}

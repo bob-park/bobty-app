@@ -87,7 +87,9 @@ export default function TagInput({ value, suggestions, onChange }: TagInputProps
             key={tag}
             className="bg-subtle flex max-w-full items-center gap-0.5 rounded-lg py-0.5 pr-0.5 pl-2 text-xs"
           >
-            <span className="truncate">{tag}</span>
+            <span className="truncate" data-tip={tag}>
+              {tag}
+            </span>
             <button
               type="button"
               aria-label={t.vault.removeTag(tag)}

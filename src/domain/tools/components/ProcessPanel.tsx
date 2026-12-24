@@ -98,7 +98,9 @@ export default function ProcessPanel({ sessionId }: ToolPanelProps) {
                     <td className="truncate py-1.5 pr-2 pl-3.5" data-tip={`${name} · PID ${pid}`}>
                       {name}
                     </td>
-                    <td className="text-muted truncate pr-2">{user}</td>
+                    <td className="text-muted truncate pr-2" data-tip={user}>
+                      {user}
+                    </td>
                     <td className="pr-2 text-right tabular-nums">
                       {cpu === undefined
                         ? '–'

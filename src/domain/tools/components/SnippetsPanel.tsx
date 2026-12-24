@@ -69,7 +69,9 @@ export default function SnippetsPanel({ pane }: ToolPanelProps) {
         {shown.map(({ id, name, command }) => (
           <li key={id} className="border-divider flex items-center gap-1 border-b py-2 pr-2 pl-3.5">
             <div className="min-w-0 flex-1">
-              <b className="block truncate font-semibold">{name}</b>
+              <b className="block truncate font-semibold" data-tip={name}>
+                {name}
+              </b>
               <span className="text-muted block truncate font-mono text-xs" data-tip={command}>
                 {command}
               </span>
