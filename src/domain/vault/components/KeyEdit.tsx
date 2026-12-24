@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { SecretInput } from '@/domain/vault/apis/hosts.dto';
 import { pickKeyFile, revealKeySecret } from '@/domain/vault/apis/keys';
-import type { Key } from '@/domain/vault/apis/keys.dto';
+import type { Key, KeyUpdate } from '@/domain/vault/apis/keys.dto';
 import EditorPanel from '@/domain/vault/components/EditorPanel';
 import SavedSecretField from '@/domain/vault/components/SavedSecretField';
 import { useHosts } from '@/domain/vault/queries/hosts';
@@ -32,6 +32,8 @@ interface KeyEditProps {
 export default function KeyEdit({ value, onDirty, onSaved, onCancel, onClose }: KeyEditProps) {
   // ref
   const passphraseInput = useRef<HTMLInputElement>(null);
+  // The update that was checked: the form can change while the check runs.
+  const submitted = useRef<KeyUpdate>(undefined);
 
   // state
   const [name, setName] = useState(value.name);
@@ -60,7 +62,13 @@ export default function KeyEdit({ value, onDirty, onSaved, onCancel, onClose }: 
     onError: (err) => handleError(err),
   });
   const { checkKeyUpdate, isLoading: isChecking } = useKeyUpdateCheck({
-    onSuccess: (changes) => (changes && users.length > 0 ? setIsConfirming(true) : updateKey(result.update)),
+    onSuccess: (changes) => {
+      if (changes && users.length > 0) {
+        setIsConfirming(true);
+      } else if (submitted.current) {
+        updateKey(submitted.current);
+      }
+    },
     onError: (err) => handleError(err),
   });
 
@@ -104,6 +112,7 @@ export default function KeyEdit({ value, onDirty, onSaved, onCancel, onClose }: 
     if (result.nameOnly) {
       updateKey(result.update);
     } else {
+      submitted.current = result.update;
       checkKeyUpdate(result.update);
     }
   };
@@ -193,7 +202,10 @@ export default function KeyEdit({ value, onDirty, onSaved, onCancel, onClose }: 
           confirmLabel={t.vault.replaceKey}
           onConfirm={() => {
             setIsConfirming(false);
-            updateKey(result.update);
+
+            if (submitted.current) {
+              updateKey(submitted.current);
+            }
           }}
           onClose={() => setIsConfirming(false)}
         >
