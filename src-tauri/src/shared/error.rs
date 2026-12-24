@@ -88,6 +88,15 @@ pub enum AppError {
     /// Or the encrypted part was changed: the two can't be told apart.
     #[error("the passphrase doesn't open the sync file")]
     SyncPassphraseWrong,
+    #[error("GitHub doesn't accept the token")]
+    SyncTokenRejected,
+    #[error("the token may not use Gists")]
+    SyncTokenScope,
+    #[error("the Gist is gone")]
+    SyncGone,
+    /// No connection, or GitHub can't answer now. Trying again later helps.
+    #[error("GitHub can't be reached: {0}")]
+    SyncOffline(String),
 }
 
 impl AppError {
@@ -128,6 +137,10 @@ impl AppError {
             AppError::SyncTooNew => "SYNC_TOO_NEW",
             AppError::SyncDamaged => "SYNC_DAMAGED",
             AppError::SyncPassphraseWrong => "SYNC_PASSPHRASE_WRONG",
+            AppError::SyncTokenRejected => "SYNC_TOKEN_REJECTED",
+            AppError::SyncTokenScope => "SYNC_TOKEN_SCOPE",
+            AppError::SyncGone => "SYNC_GONE",
+            AppError::SyncOffline(_) => "SYNC_OFFLINE",
         }
     }
 }
