@@ -1,5 +1,5 @@
 import FilePane from '@/domain/files/components/FilePane';
-import HostPicker from '@/domain/files/components/HostPicker';
+import HostChooser from '@/domain/files/components/HostChooser';
 import useFileLink from '@/domain/files/hooks/useFileLink';
 import type { FilePaneState } from '@/domain/files/hooks/useFilePane';
 import useFilePane from '@/domain/files/hooks/useFilePane';
@@ -19,6 +19,8 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
   // store
   const chosen = useStore((s) => s.sftpHostId);
   const drag = useStore((s) => s.fileDrag);
+  const wantsToChoose = useStore((s) => s.isChoosingSftpHost);
+  const setChoosing = useStore((s) => s.setChoosingSftpHost);
   const chooseSftpHost = useStore((s) => s.chooseSftpHost);
 
   // hooks
@@ -30,11 +32,12 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
 
   // handle
   const host = hosts.find((h) => h.id === chosen);
+  const isChoosing = !host || wantsToChoose;
   const link = useFileLink(host?.id);
   const local = useFilePane(undefined, true);
   const remote = useFilePane(host?.id, !!host && link.status === 'connected');
   const send = (from: FilePaneState, to: FilePaneState, sources = from.selection.paths) => {
-    if (host && to.folder?.path) {
+    if (host && !isChoosing && to.folder?.path) {
       startTransfer({
         hostId: host.id,
         direction: from === local ? 'upload' : 'download',
@@ -44,21 +47,17 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
     }
   };
   const canSend = (from: FilePaneState, to: FilePaneState) =>
-    !!from.folder?.path && !!to.folder?.path && from.selection.paths.length > 0;
+    !isChoosing && !!from.folder?.path && !!to.folder?.path && from.selection.paths.length > 0;
   /** Why an arrow is off. */
   const whyNot = (from: FilePaneState, to: FilePaneState, choose: string) =>
-    canSend(from, to) ? undefined : remote.folder ? choose : t.files.chooseServerFirst;
+    canSend(from, to) ? undefined : remote.folder && !isChoosing ? choose : t.files.chooseServerFirst;
 
-  useFinderDrop(isVisible && !!remote.folder, (sources) => send(local, remote, sources));
+  useFinderDrop(isVisible && !isChoosing && !!remote.folder, (sources) => send(local, remote, sources));
 
   let notice: React.ReactNode;
 
-  if (!host) {
-    notice = (
-      <p className="text-muted grid flex-1 place-items-center p-6 text-center">
-        {hosts.length ? t.files.chooseServerHint : t.files.noServers}
-      </p>
-    );
+  if (isChoosing) {
+    notice = <HostChooser current={host} isVisible={isVisible} onBack={host && (() => setChoosing(false))} />;
   } else if (link.status === 'connecting') {
     notice = (
       <div className="relative min-h-0 flex-1">
@@ -119,10 +118,30 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
           side="remote"
           label={host?.name ?? t.files.server}
           title={
-            <>
-              <HostIcon os={host?.os} />
-              <HostPicker hosts={hosts} value={host?.id} onChange={chooseSftpHost} />
-            </>
+            isChoosing ? (
+              <>
+                {host && <IconButton icon="back" label={t.files.backToFiles} onClick={() => setChoosing(false)} />}
+                <h2 className="truncate">{t.files.chooseServer}</h2>
+              </>
+            ) : (
+              <button
+                type="button"
+                aria-label={t.files.changeServer(host.name)}
+                className="hover:bg-subtle -ml-1.5 flex h-7.5 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5"
+                onClick={() => setChoosing(true)}
+              >
+                <HostIcon os={host.os} />
+                <span className="truncate">{host.name}</span>
+                <span className="text-muted">
+                  <Icon name="down" />
+                </span>
+              </button>
+            )
+          }
+          actions={
+            !isChoosing && (
+              <IconButton icon="disconnect" label={t.files.disconnect} onClick={() => chooseSftpHost(undefined)} />
+            )
           }
           pane={remote}
           onDragOut={(sources) => send(remote, local, sources)}

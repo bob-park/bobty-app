@@ -14,6 +14,9 @@ export interface FilesState {
   setFileDrag: (drag?: FileDrag) => void;
   /** The server of the right pane. */
   sftpHostId?: string;
+  /** The right pane shows the list of servers over the files of the current one. */
+  isChoosingSftpHost: boolean;
+  setChoosingSftpHost: (isChoosing: boolean) => void;
   /** The last folder of each server, and of this computer as `local`. Missing: its home. */
   openFolders: Record<string, string | undefined>;
   chooseSftpHost: (hostId?: string) => void;

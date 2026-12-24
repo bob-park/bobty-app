@@ -1,3 +1,4 @@
+import type { Group } from '@/domain/vault/apis/groups.dto';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
 
 export type HostSort = 'name' | 'added';
@@ -37,6 +38,14 @@ export function visibleHosts(hosts: Host[], folderIds: string[], { query, tags, 
   shown.sort((a, b) => (sort === 'added' ? b.createdAt - a.createdAt : byName.compare(a.name, b.name)));
 
   return { flat, hosts: shown };
+}
+
+/** Folders with servers in them, by name. */
+export function folderCounts(hosts: Host[], groups: Group[]) {
+  return groups
+    .map((group) => ({ group, count: hosts.filter((host) => host.groupId === group.id).length }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => byName.compare(a.group.name, b.group.name));
 }
 
 /** Each tag once, ignoring case. The oldest host's spelling wins. */

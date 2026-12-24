@@ -14,11 +14,21 @@ const createFilesSlice: SlicePattern<FilesState, BoundState> = (set) => ({
       'files/setFileDrag',
     ),
   sftpHostId: undefined,
+  isChoosingSftpHost: false,
+  setChoosingSftpHost: (isChoosing) =>
+    set(
+      (state) => {
+        state.isChoosingSftpHost = isChoosing;
+      },
+      false,
+      'files/setChoosingSftpHost',
+    ),
   openFolders: {},
   chooseSftpHost: (hostId) =>
     set(
       (state) => {
         state.sftpHostId = hostId;
+        state.isChoosingSftpHost = false;
       },
       false,
       'files/chooseSftpHost',
@@ -27,6 +37,7 @@ const createFilesSlice: SlicePattern<FilesState, BoundState> = (set) => ({
     set(
       (state) => {
         state.sftpHostId = hostId;
+        state.isChoosingSftpHost = false;
         state.activeTab = 'sftp';
       },
       false,

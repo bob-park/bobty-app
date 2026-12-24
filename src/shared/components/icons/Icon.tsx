@@ -16,6 +16,7 @@ const PATHS = {
       <path d="M16 4H4v12" />
     </>
   ),
+  disconnect: <path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-5 5M12 16v5M4 4l16 16" />,
   down: <path d="m6 9 6 6 6-6" />,
   download: <path d="M12 4v11M7 10l5 5 5-5M4 16v4h16v-4" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,

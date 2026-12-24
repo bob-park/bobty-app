@@ -27,6 +27,8 @@ interface FilePaneProps {
   pane: FilePaneState;
   /** Files of this pane were dropped on the other one. */
   onDragOut: (sources: string[]) => void;
+  /** More buttons in the header. */
+  actions?: React.ReactNode;
   /** Instead of the files, while there is no connection. */
   children?: React.ReactNode;
 }
@@ -39,7 +41,7 @@ const COLUMNS: { id: FileSort; className: string }[] = [
 
 type Dialog = { kind: 'create' } | { kind: 'rename'; entry: FileEntry } | { kind: 'delete'; entries: FileEntry[] };
 
-export default function FilePane({ side, label, title, pane, onDragOut, children }: FilePaneProps) {
+export default function FilePane({ side, label, title, pane, onDragOut, actions, children }: FilePaneProps) {
   // ref
   const list = useRef<HTMLDivElement>(null);
 
@@ -140,20 +142,25 @@ export default function FilePane({ side, label, title, pane, onDragOut, children
     >
       <div className="flex h-11 flex-none items-center gap-0.5 pr-2 pl-3">
         <div className="mr-auto flex min-w-0 items-center gap-2 font-semibold">{title}</div>
-        <IconButton
-          icon="plus"
-          label={t.files.newFolder}
-          disabled={!canCreate}
-          onClick={() => setDialog({ kind: 'create' })}
-        />
-        <IconButton
-          icon="eye"
-          label={pane.showsHidden ? t.files.hideHidden : t.files.showHidden}
-          aria-pressed={pane.showsHidden}
-          className={cx(pane.showsHidden && 'bg-accent-subtle')}
-          onClick={pane.toggleHidden}
-        />
-        <IconButton icon="redo" label={t.files.refresh} disabled={!!children} onClick={pane.refresh} />
+        {!children && (
+          <>
+            <IconButton
+              icon="plus"
+              label={t.files.newFolder}
+              disabled={!canCreate}
+              onClick={() => setDialog({ kind: 'create' })}
+            />
+            <IconButton
+              icon="eye"
+              label={pane.showsHidden ? t.files.hideHidden : t.files.showHidden}
+              aria-pressed={pane.showsHidden}
+              className={cx(pane.showsHidden && 'bg-accent-subtle')}
+              onClick={pane.toggleHidden}
+            />
+            <IconButton icon="redo" label={t.files.refresh} onClick={pane.refresh} />
+          </>
+        )}
+        {actions}
       </div>
       {children ?? (
         <>

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { HostFilter } from './hostList.ts';
-import { allTags, visibleHosts } from './hostList.ts';
+import { allTags, folderCounts, visibleHosts } from './hostList.ts';
 
 const host = (name: string, rest: Partial<Host> = {}): Host => ({
   id: name,
@@ -59,4 +59,21 @@ void test('sorting by added puts the newest first', () => {
 
 void test('allTags lists each tag once, whatever its case', () => {
   assert.deepEqual(allTags(HOSTS), ['prod', 'web']);
+});
+
+void test('folderCounts lists used folders by name', () => {
+  const groups = [
+    { id: 'empty', name: 'Empty' },
+    { id: 'b', name: 'team 10' },
+    { id: 'prod', name: 'team 2' },
+  ];
+  const counts = folderCounts([...HOSTS, host('x', { groupId: 'b' })], groups);
+
+  assert.deepEqual(
+    counts.map(({ group, count }) => [group.name, count]),
+    [
+      ['team 2', 2],
+      ['team 10', 1],
+    ],
+  );
 });
