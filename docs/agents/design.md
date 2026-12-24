@@ -37,6 +37,7 @@ When the two disagree, ask the user. Do not invent a third style.
   - `Button`
 - **Icons on buttons:** a button with a clear meaning gets an icon before its text (`icon` prop): add `plus`, delete `trash`, edit `edit`, copy `copy`, import `import`, reconnect and reset `redo`. Cancel and Save stay text only. One action uses one icon everywhere. Icons are inline SVG paths in `src/shared/components/icons/Icon.tsx`; don't add an icon library. An icon-only button is an `IconButton`, whose `label` is both its name and its tooltip (`TooltipLayer` shows any `data-tip`). `title` is only for the full text of something cut off.
 - **Dropdowns:** `Select` for choosing from a list; `Popover` for anything else that opens under a control. No native `<select>`, `<datalist>` or daisyUI `dropdown`: a panel would cut it off.
+- **Tool panels** use `ToolPanel` for the header, loading, "not connected" and errors. An error after the first answer stays above the old content.
 - Forms use `src/shared/components/form/*`, questions use `ConfirmDialog` (or `Modal` for more than two answers), never a system alert.
 - **Transfers** are toast cards (`TransferToasts`) at the bottom right of every tab. What succeeded leaves after 5 s; failures, questions and skipped links stay.
 - **Motion** lives in `globals.css`:

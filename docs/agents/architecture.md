@@ -45,6 +45,7 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 
 - `AppState { db, key_store }` (`app/state.rs`) — one connection, locked per command. `state.vault(|v| …)` gives the vault domain the connection and the field-encryption key.
 - `ssh::Sessions` — running terminals. Panes with an equal target share one SSH connection; it disconnects with its last pane.
+- `ssh::Ports` — forwarded ports of every connected server, owned by `Sessions`.
 - `ssh::commands::Prompts` — questions (host key, password, one-time code) waiting for the page's answer.
 - `ssh::FileLinks` — SFTP connections, one per server, apart from the terminals. An unused one closes after a minute.
 - `files::Queue` — transfers. In memory only: they end with the app.
@@ -78,6 +79,20 @@ Closing any window **hides** it (`window::hide_on_close`); the app lives in the 
 - Flow control: the page calls `ack_terminal` after drawing. With more than 256 KiB unacknowledged, the session stops reading, which holds back that channel only.
 - The page closes sessions it can't reach any more: `main.tsx` calls `close_all_terminals` once at startup, because a reload drops every pane.
 - `domain/ssh` is the only place that uses `russh`. Its core knows the app through two traits, `Delegate` (user and known hosts) and `Output` (the pane), so its tests run against a real SSH server in the same process.
+
+## Tools and commands on the server
+
+- `Sessions::exec(session_id, script)` runs a script over a connection that is already open, on the first one that still gives a channel. It never logs in, so nothing in the background can ask for a password. It ends after 10 s or 4 MiB.
+- A script is one line without `'`, `!` or a line break, because it goes to the server as `sh -c '…'` whatever the login shell is. No `sudo`. A value that came from the server or the page is checked before it goes into a script (`tools/docker.rs`: ids and names).
+- Scripts print a marker line before each part, so a greeting from a shell profile does no harm. The parsers (`tools/{stats,processes,docker}.rs`) skip what they can't read.
+- A panel asks only while it is shown. All panes of one server use its oldest connected session (`toolSession`), so a click into another pane keeps the panel. A panel is keyed by tool, host and session: nothing of one server shows under another.
+- Container logs and shells are panes with a `task` (`PaneTask`): the server runs that command instead of a shell.
+
+## Port forwarding
+
+- `ssh/ports.rs` has one watcher per connected server, from its first connection to the end of its last, whatever is on screen. Every 5 s it reads `/proc/net/tcp` and `tcp6` (`ssh/proc_net.rs`), opens new ports from 1024 up and closes the ones that are gone. A failed read closes nothing.
+- It listens on `127.0.0.1` only. A number counts as free when nobody answers on `127.0.0.1` or `::1` **and** it binds: macOS would let us bind next to a program on `0.0.0.0` and take its connections.
+- The page gets the whole list as `ssh://ports`. The setting works at once, in every window.
 
 ## Files and transfers
 

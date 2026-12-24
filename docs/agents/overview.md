@@ -19,6 +19,7 @@ related:
   - frontend → command → domain → SQLite: `settings` (theme, language, auto-update)
   - secrets and tombstones for later sync: `vault` (servers, folders, keys, snippets, known hosts)
   - long-running work with a stream to the page: `ssh` (connections, terminal sessions)
+  - tools of a connected server, read with shell commands: `tools` (monitoring, processes, Docker, and the sidebar itself)
   - background work that outlives its screen: `files` (folders, transfers)
   - app shell: window lifecycle, quit check, notifications, app menu, tray, updater, launch at login
   - release: `scripts/release-macos.sh`, `scripts/release-windows.ps1`, `scripts/latest-json.mjs`

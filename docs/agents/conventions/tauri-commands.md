@@ -50,9 +50,11 @@ export async function setTheme(theme: ThemePref) {
 | `settings://theme-changed` (`THEME_CHANGED`) | `ThemePref` | `set_theme` | `ThemeProvider` (every window) |
 | `settings://locale-changed` (`LOCALE_CHANGED`) | `LocalePref` | `set_locale` | `I18nProvider` (every window) |
 | `settings://shortcuts-changed` (`SHORTCUTS_CHANGED`) | `Overrides` | `set_shortcuts` | `useShortcuts` (every window) |
+| `settings://port-forwarding-changed` (`PORT_FORWARDING_CHANGED`) | `boolean` | `set_port_forwarding` | `usePortForwardingListener` |
 | `settings://opened` (`SETTINGS_OPENED`) | — | `window::show_settings` | `SettingsApp` (reset to first tab) |
 | `update://status` (`UPDATE_STATUS`) | `UpdateStatus` | `updater::set_status` | `useUpdateStatus` |
 | `ssh://connections` (`CONNECTIONS`) | `ConnectionInfo[]` | `ssh::Sessions` | the server list (latency) |
+| `ssh://ports` (`PORTS`) | `PortInfo[]`, always the whole list | `ssh::Ports` | `usePortsListener` |
 | `files://transfers` (`TRANSFERS`) | `Transfer[]`, always the whole list | `files::Queue` | `useTransfersListener` |
 | `app://confirm-quit` (`CONFIRM_QUIT`) | number of running transfers | `quit::confirm` | `QuitDialog` |
 

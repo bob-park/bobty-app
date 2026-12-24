@@ -43,5 +43,6 @@ related:
 | `GITHUB_TOKEN` | Actions-provided | `bump-version.yml` |
 
 - The local key is never replaced while encrypted values exist: without it the app shows `SECRET_UNREADABLE` and offers a reset. A debug build therefore can't read secrets a release build saved.
+- `reveal_password` is the only command that gives a stored secret to the page, one server's password on the user's click. Stored private keys and passphrases never leave Rust.
 - Don't print secrets in logs, scripts, or commit messages.
 - If the stored key is not the key **content** (a path, a truncated value), the build fails late with `Invalid symbol` ([release](../release.md#문제-해결)).
