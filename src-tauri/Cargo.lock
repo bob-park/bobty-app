@@ -499,7 +499,7 @@ dependencies = [
 
 [[package]]
 name = "bobty"
-version = "0.0.3"
+version = "0.1.0"
 dependencies = [
  "argon2",
  "base64 0.22.1",
