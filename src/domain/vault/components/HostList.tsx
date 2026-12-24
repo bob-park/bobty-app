@@ -333,9 +333,9 @@ export default function HostList() {
           folder={deletingFolder}
           groups={groups}
           hosts={hosts}
-          onDeleted={() => {
+          onDeleted={(parentId) => {
             setDeletingFolder(undefined);
-            handleOpenFolder(deletingFolder.parentId);
+            handleOpenFolder(parentId);
           }}
           onClose={() => setDeletingFolder(undefined)}
         />

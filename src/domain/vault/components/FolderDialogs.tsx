@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { Group } from '@/domain/vault/apis/groups.dto';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
@@ -59,30 +59,38 @@ interface FolderDeleteDialogProps {
   folder: Group;
   groups: Group[];
   hosts: Host[];
-  onDeleted: () => void;
+  /** Gets the folder its contents went to; empty for the top level. */
+  onDeleted: (parentId?: string) => void;
   onClose: () => void;
 }
 
 export function FolderDeleteDialog({ folder, groups, hosts, onDeleted, onClose }: FolderDeleteDialogProps) {
+  // ref
+  // The list may no longer have the folder when the deletion is done.
+  const parentId = useRef<string>(undefined);
+
   // hooks
   const { t } = useI18n();
 
   // queries
-  const { deleteGroup, isLoading } = useGroupDelete({ onSuccess: onDeleted });
+  const { deleteGroup, isLoading } = useGroupDelete({ onSuccess: () => onDeleted(parentId.current) });
 
   // handle
+  // A sync may have moved it since the dialog opened.
+  const current = groups.find((g) => g.id === folder.id) ?? folder;
   const folders = groups.filter((g) => g.parentId === folder.id).length;
   const servers = hosts.filter((h) => h.groupId === folder.id).length;
-  const target = groups.find((g) => g.id === folder.parentId)?.name;
+  const target = groups.find((g) => g.id === current.parentId)?.name;
   const handleConfirm = () => {
     if (!isLoading) {
+      parentId.current = current.parentId;
       deleteGroup(folder.id);
     }
   };
 
   return (
     <ConfirmDialog
-      title={t.vault.deleteTitle(folder.name)}
+      title={t.vault.deleteTitle(current.name)}
       confirmLabel={t.common.delete}
       icon="trash"
       danger
