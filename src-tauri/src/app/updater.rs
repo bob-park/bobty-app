@@ -145,11 +145,12 @@ pub async fn check(app: &AppHandle) -> UpdateStatus {
 }
 
 pub async fn install_and_restart(app: &AppHandle) -> Result<(), String> {
+    // A release may have shipped since the download; install the newest so one restart is enough.
+    // Before the question, because a yes stops the transfers and this may take a while.
+    refresh_ready(app).await;
     if !quit::confirm(app).await {
         return Ok(());
     }
-    // A release may have shipped since the download; install the newest so one restart is enough.
-    refresh_ready(app).await;
     // Borrow, don't take: a failed install keeps the download so the user can retry.
     let state = app.state::<UpdateState>();
     let pending = state.pending.lock().unwrap();
