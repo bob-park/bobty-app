@@ -84,6 +84,7 @@
   --vee-subtle: #0000000f;
   --vee-muted: #474747;
   --vee-accent-subtle: #d4d4d4;
+  --vee-control: #848484;
 
   --term-background: #ffffff;
   --term-foreground: #1b1b1b;
@@ -112,6 +113,7 @@
   --vee-subtle: #ffffff1a;
   --vee-muted: #9e9e9e;
   --vee-accent-subtle: #474747;
+  --vee-control: #777777;
 
   --term-background: #262626;
   --term-foreground: #f1f1f1;
@@ -152,6 +154,7 @@
   --color-subtle: var(--vee-subtle);
   --color-muted: var(--vee-muted);
   --color-accent-subtle: var(--vee-accent-subtle);
+  --color-control: var(--vee-control);
 }
 
 @layer base {

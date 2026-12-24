@@ -158,7 +158,7 @@ export default function HostList() {
         <div className="flex flex-none flex-wrap items-center gap-2 px-3 pt-3 pb-2">
           <label
             className={cx(
-              'border-base-300 bg-card text-muted flex h-8 max-w-75 min-w-45 flex-1 items-center gap-2 rounded-xl border px-3',
+              'border-control bg-card text-muted flex h-8 max-w-75 min-w-45 flex-1 items-center gap-2 rounded-xl border px-3',
               FOCUS_RING,
             )}
           >

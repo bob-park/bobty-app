@@ -23,12 +23,12 @@ When the two disagree, ask the user. Do not invent a third style.
 
 - **Colors live only in `src/app/globals.css`.**
   - The `light`/`dark` daisyUI theme blocks hold the core colors.
-  - Tokens daisyUI has no slot for live in the `[data-theme]` blocks: `card`, `divider`, `subtle`, `muted`, `accent-subtle`. The terminal's 16 colors are the `--term-*` variables there; `useTerminal` reads them.
+  - Tokens daisyUI has no slot for live in the `[data-theme]` blocks: `card`, `divider`, `subtle`, `muted`, `accent-subtle`, `control`. The terminal's 16 colors are the `--term-*` variables there; `useTerminal` reads them.
   - Never write a hex/rgb value in a component.
 - **Use semantic classes:**
   - surfaces: `bg-base-100`, `bg-card`, `bg-subtle`
   - text: `text-base-content`, `text-muted`, `text-primary`
-  - borders: `border-base-300`, `border-divider`
+  - borders: `border-base-300`, `border-divider`; the edge of a form control `border-control` (Astryx `--color-border-control`, ≥ 3:1)
 - A new token must get a value in **both** the light and dark blocks.
 - **Reuse the settings building blocks** in `src/shared/components/settings/` before writing new ones:
   - `SettingSection`, `SettingRow`

@@ -15,8 +15,8 @@ related:
 
 1. `@import "tailwindcss";` and `@plugin "daisyui" { themes: false; }`, which disables the built-in themes.
 2. Two `@plugin "daisyui/theme"` blocks, `light` (default) and `dark` (`prefersdark`). They hold the core palette and radius.
-3. `[data-theme="light"]` / `[data-theme="dark"]` blocks for the extra tokens: `--vee-card`, `--vee-divider`, `--vee-subtle`, `--vee-muted`, `--vee-accent-subtle`.
-4. `@theme inline` maps those to Tailwind colors (`bg-card`, `text-muted`, `border-divider`, `bg-subtle`, `bg-accent-subtle`) and sets `--font-sans`.
+3. `[data-theme="light"]` / `[data-theme="dark"]` blocks for the extra tokens: `--vee-card`, `--vee-divider`, `--vee-subtle`, `--vee-muted`, `--vee-accent-subtle`, `--vee-control`.
+4. `@theme inline` maps those to Tailwind colors (`bg-card`, `text-muted`, `border-divider`, `bg-subtle`, `bg-accent-subtle`, `border-control`) and sets `--font-sans`.
 5. `@layer base`: body font size (13px), `user-select: none`, and the focus ring.
 
 ## Rules
