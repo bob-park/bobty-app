@@ -39,6 +39,8 @@ impl<T> Item<T> {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct GroupContent {
     pub name: String,
+    #[serde(default)]
+    pub parent_id: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -202,8 +204,13 @@ impl Vault<'_> {
             groups: items(
                 self.conn,
                 versions,
-                "SELECT id, created_at, updated_at, deleted_at, name FROM vault_groups",
-                |r, _| Ok(GroupContent { name: r.get(4)? }),
+                "SELECT id, created_at, updated_at, deleted_at, name, parent_id FROM vault_groups",
+                |r, _| {
+                    Ok(GroupContent {
+                        name: r.get(4)?,
+                        parent_id: r.get(5)?,
+                    })
+                },
             )?,
             hosts: items(
                 self.conn,
@@ -294,16 +301,17 @@ impl Vault<'_> {
         for item in groups {
             let c = item.content.as_ref();
             tx.execute(
-                "INSERT INTO vault_groups (id, created_at, updated_at, deleted_at, name)
-                 VALUES (?1, ?2, ?3, ?4, ?5)
+                "INSERT INTO vault_groups (id, created_at, updated_at, deleted_at, name, parent_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                  ON CONFLICT (id) DO UPDATE SET created_at = ?2, updated_at = ?3, deleted_at = ?4,
-                     name = ?5",
+                     name = ?5, parent_id = ?6",
                 params![
                     item.id,
                     item.created_at,
                     item.updated_at,
                     c.is_none().then_some(item.updated_at),
                     c.map_or("", |c| &c.name),
+                    c.and_then(|c| c.parent_id.as_ref()),
                 ],
             )?;
             store_seen(&tx, item)?;

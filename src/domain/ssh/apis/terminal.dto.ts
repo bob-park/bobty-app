@@ -21,9 +21,14 @@ export type Prompt =
       questions: Question[];
     };
 
+/** Where a connection is. Each one is sent when it starts. */
+export type ConnectStep = 'tcp' | 'handshake' | 'auth' | 'shell';
+
 export type SessionEvent =
   | { type: 'connecting' }
+  | { type: 'step'; step: ConnectStep }
   | { type: 'prompt'; promptId: number; prompt: Prompt }
+  /** The server accepted the shell or the command. */
   | { type: 'connected' }
   /** `code` is an `AppError` code, missing when the shell exited by itself. */
   | { type: 'closed'; code?: string };

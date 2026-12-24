@@ -11,6 +11,7 @@ import Icon from '@/shared/components/icons/Icon';
 import Button from '@/shared/components/settings/Button';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
+import { folderPathName } from '@/utils/folderTree';
 import { folderCounts, visibleHosts } from '@/utils/hostList';
 import { stepOption } from '@/utils/listbox';
 
@@ -71,6 +72,7 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
     ...folders.map((f) => ({ kind: 'folder' as const, ...f })),
     ...found.map((host) => ({ kind: 'host' as const, host })),
   ];
+  const folderPath = folderPathName(groups, folder?.id);
   const firstHost = items.length - found.length;
   const handleFolder = (group?: Group) => {
     setFolder(group);
@@ -164,7 +166,7 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
         {items.map((item, i) => {
           const isMarked = i === marked;
           const muted = cx('truncate text-xs', !isMarked && 'text-muted');
-          const group = item.kind === 'host' && flat && groups.find((g) => g.id === item.host.groupId);
+          const hostFolder = item.kind === 'host' && flat && folderPathName(groups, item.host.groupId);
 
           return (
             <div
@@ -172,7 +174,7 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
               role="presentation"
             >
               {i === 0 && item.kind === 'folder' && <Heading text={t.vault.folders} />}
-              {i === firstHost && !flat && <Heading text={folder?.name ?? t.vault.servers} />}
+              {i === firstHost && !flat && <Heading text={folderPath ?? t.vault.servers} tip={folderPath} />}
               <div
                 id={`${id}-${i}`}
                 role="option"
@@ -193,8 +195,8 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
                 {item.kind === 'folder' && (
                   <>
                     <Icon name="folder" />
-                    <span className="min-w-0 flex-1 truncate" data-tip={item.group.name}>
-                      {item.group.name}
+                    <span className="min-w-0 flex-1 truncate" data-tip={folderPathName(groups, item.group.id)}>
+                      {folderPathName(groups, item.group.id)}
                     </span>
                     <span className={muted}>{t.vault.serverCount(item.count)}</span>
                   </>
@@ -219,10 +221,12 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
                         {item.host.username}@{item.host.address}
                       </span>
                     </span>
-                    {group && (
+                    {hostFolder && (
                       <span className={cx('flex max-w-40 min-w-0 items-center gap-1.5', muted)}>
                         <Icon name="folder" />
-                        <span className="truncate">{group.name}</span>
+                        <span className="truncate" data-tip={hostFolder}>
+                          {hostFolder}
+                        </span>
                       </span>
                     )}
                     {item.host.id === current?.id && <Icon name="check" />}
@@ -242,6 +246,10 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
   );
 }
 
-function Heading({ text }: { text: string }) {
-  return <p className="text-muted truncate px-3 pt-2.5 pb-1 text-xs font-semibold">{text}</p>;
+function Heading({ text, tip }: { text: string; tip?: string }) {
+  return (
+    <p className="text-muted truncate px-3 pt-2.5 pb-1 text-xs font-semibold" data-tip={tip}>
+      {text}
+    </p>
+  );
 }

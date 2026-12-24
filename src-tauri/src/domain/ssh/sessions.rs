@@ -1,7 +1,7 @@
 //! Terminal sessions. Panes of one target share a connection, each with its own channel.
 
 use super::connect::{Client, connect};
-use super::model::{ConnectionInfo, Delegate, Output, Reason, SessionEvent, Target};
+use super::model::{ConnectStep, ConnectionInfo, Delegate, Output, Reason, SessionEvent, Target};
 use super::os;
 use super::ports::Ports;
 use crate::domain::vault::Credentials;
@@ -273,6 +273,7 @@ impl Inner {
             if link.handle.is_closed() {
                 continue;
             }
+            delegate.step(ConnectStep::Shell);
             match timeout(CHANNEL_LIMIT, link.handle.channel_open_session()).await {
                 Ok(Ok(channel)) => return Ok((link, channel)),
                 // The server's channel limit is reached: try the next connection.
@@ -303,6 +304,7 @@ impl Inner {
             ports: self.ports.clone(),
             inner: Arc::downgrade(self),
         });
+        delegate.step(ConnectStep::Shell);
         let channel = timeout(CHANNEL_LIMIT, link.handle.channel_open_session())
             .await
             .map_err(|_| AppError::ConnectTimeout)??;
@@ -351,7 +353,6 @@ async fn run(
         Some(command) => channel.exec(true, command).await?,
         None => channel.request_shell(true).await?,
     }
-    output.event(SessionEvent::Connected);
     let (reader, writer) = channel.split();
     // Reading and writing go on independently: a server that stops reading still gets read.
     let result = tokio::select! {
@@ -365,8 +366,24 @@ async fn run(
 
 async fn read(mut reader: ChannelReadHalf, flow: &Flow, output: &dyn Output) -> AppResult<()> {
     let mut exited = false;
+    let mut connected = false;
     loop {
-        match reader.wait().await {
+        let message = if connected {
+            reader.wait().await
+        } else {
+            timeout(CHANNEL_LIMIT, reader.wait())
+                .await
+                .map_err(|_| AppError::ConnectTimeout)?
+        };
+        // The server's yes to the shell, or output that proves it.
+        let accepted = matches!(
+            message,
+            Some(ChannelMsg::Success | ChannelMsg::Data { .. } | ChannelMsg::ExtendedData { .. })
+        );
+        if accepted && !std::mem::replace(&mut connected, true) {
+            output.event(SessionEvent::Connected);
+        }
+        match message {
             Some(ChannelMsg::Data { data } | ChannelMsg::ExtendedData { data, .. }) => {
                 // russh joins waiting data into one message of up to a whole window.
                 for chunk in data.chunks(CHUNK) {
@@ -411,6 +428,7 @@ pub(super) mod tests {
     use crate::domain::ssh::model::{Answer, BoxFuture, Prompt};
     use crate::domain::ssh::test_server::*;
     use crate::domain::vault::{HostKeyCheck, KnownHost};
+    use ConnectStep::*;
     use zeroize::Zeroizing;
 
     #[derive(Default)]
@@ -576,6 +594,45 @@ pub(super) mod tests {
     }
 
     #[tokio::test]
+    async fn a_second_pane_only_opens_a_shell() {
+        let server = TestServer::start(Options::default()).await;
+        let s = sessions();
+        let first = TestDelegate::answering(&[]);
+        connected(&s, &server, first.clone()).await;
+        assert_eq!(first.steps(), [Tcp, Handshake, Auth, Shell]);
+        let second = TestDelegate::answering(&[]);
+        connected(&s, &server, second.clone()).await;
+        assert_eq!(second.steps(), [Shell]);
+    }
+
+    #[tokio::test]
+    async fn a_refused_shell_never_counts_as_connected() {
+        let server = TestServer::start(Options::default()).await;
+        let page = Arc::new(Page::default());
+        let d = TestDelegate::answering(&[]);
+        let command = Some("unknown".into());
+        sessions().open_task(
+            server.target(),
+            right(),
+            (80, 24),
+            command,
+            d.clone(),
+            page.clone(),
+        );
+        until("closed", || page.closed()).await;
+        let code = Some("CONNECT_FAILED");
+        assert_eq!(page.last(), Some(SessionEvent::Closed { code }));
+        assert!(
+            !page
+                .events
+                .lock()
+                .unwrap()
+                .contains(&SessionEvent::Connected)
+        );
+        assert_eq!(d.steps().last(), Some(&Shell));
+    }
+
+    #[tokio::test]
     async fn opens_another_connection_when_channels_run_out() {
         let server = TestServer::start(Options {
             max_sessions: 1,
@@ -584,7 +641,12 @@ pub(super) mod tests {
         .await;
         let s = sessions();
         let d = TestDelegate::answering(&["right"]);
-        for logins in 1..=2 {
+        let steps = [
+            vec![Tcp, Handshake, Auth, Shell],
+            vec![Shell, Tcp, Handshake, Auth, Shell],
+        ];
+        for (logins, steps) in (1..=2).zip(steps) {
+            let before = d.steps().len();
             let page = Arc::new(Page::default());
             let id = s.open(
                 server.target(),
@@ -597,6 +659,7 @@ pub(super) mod tests {
             s.write(id, b"hi".to_vec()).unwrap();
             until("echo", || page.len() == 2).await;
             assert_eq!(server.log.lock().unwrap().logins, logins);
+            assert_eq!(d.steps()[before..], steps);
         }
         assert_eq!(d.asked().len(), 2, "the typed password is reused");
     }

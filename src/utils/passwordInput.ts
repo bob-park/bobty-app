@@ -13,3 +13,8 @@ export function passwordToSave(hadPassword: boolean, input: SecretInput): Secret
 
   return input;
 }
+
+/** What typing means for a stored secret. `loaded` is the stored value. */
+export function secretInput(loaded: string | undefined, typed: string): SecretInput {
+  return loaded !== undefined && typed === loaded ? { action: 'keep' } : { action: 'set', value: typed };
+}

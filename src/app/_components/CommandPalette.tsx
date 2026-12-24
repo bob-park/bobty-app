@@ -7,6 +7,7 @@ import { useHosts } from '@/domain/vault/queries/hosts';
 import Icon from '@/shared/components/icons/Icon';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
+import { folderPathName } from '@/utils/folderTree';
 import { visibleHosts } from '@/utils/hostList';
 
 import cx from 'classnames';
@@ -96,7 +97,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       </div>
       <ul id="palette-list" role="listbox" aria-label={t.vault.servers} className="max-h-[50vh] overflow-y-auto p-1.5">
         {found.map((host, i) => {
-          const folder = groups.find((g) => g.id === host.groupId)?.name;
+          const folder = folderPathName(groups, host.groupId);
           const isConnected = connections.some((c) => c.hostId === host.id);
 
           return (
@@ -133,7 +134,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                   className={cx('flex max-w-40 min-w-0 items-center gap-1.5 text-xs', i !== selected && 'text-muted')}
                 >
                   <Icon name="folder" />
-                  <span className="truncate">{folder}</span>
+                  <span className="truncate" data-tip={folder}>
+                    {folder}
+                  </span>
                 </span>
               )}
             </li>

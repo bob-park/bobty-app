@@ -5,8 +5,8 @@ export async function getGroups() {
   return call<Group[]>('get_groups');
 }
 
-export async function saveGroup({ id, name }: { id?: string; name: string }) {
-  return call<Group>('save_group', { id, name });
+export async function saveGroup({ id, name, parentId }: { id?: string; name: string; parentId?: string }) {
+  return call<Group>('save_group', { id, name, parentId });
 }
 
 export async function deleteGroup(id: string) {

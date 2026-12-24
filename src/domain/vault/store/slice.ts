@@ -5,6 +5,7 @@ import { sidebarWidth } from '@/utils/sidebar';
 import type { SlicePattern } from 'zustand';
 
 export const SIDEBAR = { min: 140, initial: 180, max: 280 };
+export const FOLDER_TREE = { min: 140, initial: 200, max: 360 };
 
 // View choices of this window, kept in localStorage like `useStoredState`.
 const createVaultSlice: SlicePattern<VaultState, BoundState> = (set) => ({
@@ -37,6 +38,16 @@ const createVaultSlice: SlicePattern<VaultState, BoundState> = (set) => ({
       },
       false,
       'vault/setSidebarWidth',
+    ),
+  treeWidth: sidebarWidth(FOLDER_TREE, Number(localStorage.getItem('vault.treeWidth'))),
+  setTreeWidth: (width) =>
+    set(
+      (state) => {
+        state.treeWidth = sidebarWidth(FOLDER_TREE, width);
+        localStorage.setItem('vault.treeWidth', String(state.treeWidth));
+      },
+      false,
+      'vault/setTreeWidth',
     ),
 });
 

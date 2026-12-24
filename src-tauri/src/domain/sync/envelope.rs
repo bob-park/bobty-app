@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 pub const FILE: &str = "bobty-vault.json";
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
+const OLDEST: u32 = 1;
 const MIN_PASSPHRASE: usize = 12;
 
 const MEMORY_KIB: u32 = 64 * 1024;
@@ -48,7 +49,7 @@ struct Kdf {
 }
 
 impl Kdf {
-    /// The only settings of format 1.
+    /// The only settings of formats 1 and 2.
     fn current() -> Self {
         Self {
             name: "argon2id".into(),
@@ -60,9 +61,9 @@ impl Kdf {
 }
 
 /// Ties the header to the encrypted part, so a changed header doesn't open either.
-fn aad(salt: &[u8; 16]) -> String {
+fn aad(format: u32, salt: &[u8; 16]) -> String {
     format!(
-        "bobty-vault:{FORMAT}:argon2id:{MEMORY_KIB}:{ITERATIONS}:{PARALLELISM}:{}",
+        "bobty-vault:{format}:argon2id:{MEMORY_KIB}:{ITERATIONS}:{PARALLELISM}:{}",
         BASE64.encode(salt)
     )
 }
@@ -106,7 +107,9 @@ fn parse(file: &str) -> AppResult<(Envelope, [u8; 16])> {
     let salt = BASE64.decode(&envelope.salt).ok();
     match salt.and_then(|s| s.try_into().ok()) {
         // Other settings could ask for gigabytes of memory.
-        Some(salt) if format == FORMAT && envelope.kdf == Kdf::current() => Ok((envelope, salt)),
+        Some(salt) if (OLDEST..=FORMAT).contains(&format) && envelope.kdf == Kdf::current() => {
+            Ok((envelope, salt))
+        }
         _ => Err(AppError::SyncDamaged),
     }
 }
@@ -117,11 +120,16 @@ pub fn salt_of(file: &str) -> AppResult<[u8; 16]> {
 
 pub fn seal(doc: &Document, key: &FileKey) -> AppResult<String> {
     let plain = Zeroizing::new(serde_json::to_vec(doc).expect("plain data serializes"));
+    seal_as(FORMAT, &plain, key)
+}
+
+/// `seal` with a chosen format number. Tests write older files with it.
+pub(super) fn seal_as(format: u32, plain: &[u8], key: &FileKey) -> AppResult<String> {
     let envelope = Envelope {
-        format: FORMAT,
+        format,
         kdf: Kdf::current(),
         salt: BASE64.encode(key.salt),
-        data: BASE64.encode(crypto::seal(&key.key, &aad(&key.salt), &plain)?),
+        data: BASE64.encode(crypto::seal(&key.key, &aad(format, &key.salt), plain)?),
     };
     Ok(serde_json::to_string(&envelope).expect("plain data serializes"))
 }
@@ -131,8 +139,8 @@ pub fn open(file: &str, key: &FileKey) -> AppResult<Document> {
     let sealed = BASE64
         .decode(&envelope.data)
         .map_err(|_| AppError::SyncDamaged)?;
-    let plain =
-        crypto::open(&key.key, &aad(&salt), &sealed).map_err(|_| AppError::SyncPassphraseWrong)?;
+    let plain = crypto::open(&key.key, &aad(envelope.format, &salt), &sealed)
+        .map_err(|_| AppError::SyncPassphraseWrong)?;
     serde_json::from_slice(&plain).map_err(|_| AppError::SyncDamaged)
 }
 
@@ -210,9 +218,32 @@ pub mod tests {
     }
 
     #[test]
+    fn a_file_of_the_first_version_opens() {
+        let old = r#"{"groups":[{"id":"g","created_at":1,"updated_at":2,"seen":[],
+            "content":{"name":"prod"}}],"hosts":[],"keys":[],"snippets":[],"known_hosts":[]}"#;
+        let file = seal_as(1, old.as_bytes(), &key()).unwrap();
+        let doc = open(&file, &key()).unwrap();
+        let group = doc.groups[0].content.as_ref().unwrap();
+        assert_eq!(
+            (group.name.as_str(), group.parent_id.as_ref()),
+            ("prod", None)
+        );
+    }
+
+    #[test]
+    fn writes_format_2_and_binds_it() {
+        let file: Value = serde_json::from_str(&seal(&doc(), &key()).unwrap()).unwrap();
+        assert_eq!(file["format"], 2);
+        assert_eq!(
+            code(changed(|f| f["format"] = json!(1))),
+            "SYNC_PASSPHRASE_WRONG"
+        );
+    }
+
+    #[test]
     fn a_newer_format_is_not_opened() {
         assert_eq!(
-            code(changed(|f| *f = json!({"format": 2, "other": 1}))),
+            code(changed(|f| *f = json!({"format": 3, "other": 1}))),
             "SYNC_TOO_NEW"
         );
         assert_eq!(code(changed(|f| f["format"] = json!(0))), "SYNC_DAMAGED");

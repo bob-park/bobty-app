@@ -1,4 +1,4 @@
-import type { Key, KeyImport } from '@/domain/vault/apis/keys.dto';
+import type { Key, KeyImport, KeySecret, KeyUpdate } from '@/domain/vault/apis/keys.dto';
 import call from '@/shared/api';
 
 export async function getKeys() {
@@ -20,8 +20,23 @@ export async function generateKey(name: string) {
   return call<Key>('generate_key', { name });
 }
 
-export async function renameKey({ id, name }: { id: string; name: string }) {
-  return call<void>('rename_key', { id, name });
+export async function updateKey(input: KeyUpdate) {
+  return call<Key>('update_key', { input });
+}
+
+/** Whether saving would change the public key. Saves nothing. */
+export async function checkKeyUpdate(input: KeyUpdate) {
+  return call<boolean>('check_key_update', { input });
+}
+
+/** Keep the answer in the component that shows it: not in a query, not in the store. */
+export async function revealKeySecret(id: string, secret: KeySecret) {
+  return call<string | null>('reveal_key_secret', { id, secret });
+}
+
+/** Rust asks where and writes the file. False when cancelled. */
+export async function exportKey(id: string) {
+  return call<boolean>('export_key', { id });
 }
 
 export async function deleteKey(id: string) {

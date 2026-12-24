@@ -78,3 +78,27 @@ void test('folderCounts lists used folders by name', () => {
     ],
   );
 });
+
+void test('folderCounts orders nested folders like the tree', () => {
+  const groups = [
+    { id: 'old', name: 'a (old)' },
+    { id: 'b', name: 'b' },
+    { id: 'ba', name: 'a', parentId: 'b' },
+    { id: 'ab', name: 'b', parentId: 'a' },
+    { id: 'a', name: 'a' },
+  ];
+  const counts = folderCounts(
+    ['old', 'ba', 'ab', 'a'].map((groupId) => host(groupId, { groupId })),
+    groups,
+  );
+
+  assert.deepEqual(
+    counts.map(({ group, count }) => [group.id, count]),
+    [
+      ['a', 1],
+      ['ab', 1],
+      ['old', 1],
+      ['ba', 1],
+    ],
+  );
+});

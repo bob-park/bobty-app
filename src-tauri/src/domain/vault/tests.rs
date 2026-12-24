@@ -173,7 +173,7 @@ fn tags_are_normalized() {
 fn deleting_a_group_keeps_its_hosts() {
     let f = Fixture::new();
     let v = f.vault();
-    let group = v.save_group(None, " prod ").unwrap();
+    let group = v.save_group(None, " prod ", None).unwrap();
     assert_eq!(group.name, "prod");
     let host = v
         .save_host(HostInput {
@@ -182,12 +182,154 @@ fn deleting_a_group_keeps_its_hosts() {
         })
         .unwrap();
     assert_eq!(host.group_id.as_ref(), Some(&group.id));
-    v.save_group(Some(&group.id), "production").unwrap();
+    v.save_group(Some(&group.id), "production", None).unwrap();
     assert_eq!(v.groups().unwrap()[0].name, "production");
     v.delete_group(&group.id).unwrap();
     assert!(v.groups().unwrap().is_empty());
     assert_eq!(v.hosts().unwrap()[0].group_id, None);
-    invalid(v.save_group(None, "  "));
+    invalid(v.save_group(None, "  ", None));
+}
+
+/// `name` or `parent/name`, sorted.
+fn tree(v: &Vault) -> Vec<String> {
+    let groups = v.groups().unwrap();
+    let name = |id: &str| groups.iter().find(|g| g.id == id).unwrap().name.clone();
+    let mut rows: Vec<String> = groups
+        .iter()
+        .map(|g| match &g.parent_id {
+            Some(p) => format!("{}/{}", name(p), g.name),
+            None => g.name.clone(),
+        })
+        .collect();
+    rows.sort();
+    rows
+}
+
+fn set_parent(f: &Fixture, id: &str, parent: &str) {
+    f.conn
+        .execute(
+            "UPDATE vault_groups SET parent_id = ?2 WHERE id = ?1",
+            [id, parent],
+        )
+        .unwrap();
+}
+
+#[test]
+fn folders_nest_and_move() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let prod = v.save_group(None, "prod", None).unwrap();
+    let web = v.save_group(None, "web", Some(&prod.id)).unwrap();
+    let eu = v.save_group(None, "eu", Some(&web.id)).unwrap();
+    assert_eq!(tree(&v), ["prod", "prod/web", "web/eu"]);
+    invalid(v.save_group(Some(&prod.id), "prod", Some(&prod.id)));
+    invalid(v.save_group(Some(&prod.id), "prod", Some(&eu.id)));
+    invalid(v.save_group(None, "x", Some("gone")));
+    assert_eq!(tree(&v), ["prod", "prod/web", "web/eu"]);
+    v.save_group(Some(&eu.id), "eu", None).unwrap();
+    assert_eq!(tree(&v), ["eu", "prod", "prod/web"]);
+}
+
+#[test]
+fn deleting_a_folder_moves_its_contents_one_level_up() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let prod = v.save_group(None, "prod", None).unwrap();
+    let web = v.save_group(None, "web", Some(&prod.id)).unwrap();
+    let eu = v.save_group(None, "eu", Some(&web.id)).unwrap();
+    v.save_host(HostInput {
+        group_id: Some(web.id.clone()),
+        ..input()
+    })
+    .unwrap();
+    let host = || v.hosts().unwrap().remove(0);
+    let times = || {
+        let eu: i64 = f
+            .conn
+            .query_row(
+                "SELECT updated_at FROM vault_groups WHERE id = ?1",
+                [&eu.id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        (eu, host().updated_at)
+    };
+
+    let before = times();
+    v.delete_group(&web.id).unwrap();
+    assert_eq!(tree(&v), ["prod", "prod/eu"]);
+    assert_eq!(host().group_id.as_ref(), Some(&prod.id));
+    let after = times();
+    assert!(after.0 > before.0 && after.1 > before.1);
+
+    v.delete_group(&prod.id).unwrap();
+    assert_eq!(tree(&v), ["eu"]);
+    assert_eq!(host().group_id, None);
+    let last = times();
+    assert!(last.0 > after.0 && last.1 > after.1);
+}
+
+#[test]
+fn a_folder_with_a_missing_parent_is_at_the_top() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let web = v.save_group(None, "web", None).unwrap();
+    set_parent(&f, &web.id, "gone");
+    assert_eq!(tree(&v), ["web"]);
+}
+
+#[test]
+fn a_cycle_is_opened_at_the_smallest_id() {
+    for delete_top in [false, true] {
+        let f = Fixture::new();
+        let v = f.vault();
+        let a = v.save_group(None, "a", None).unwrap();
+        let b = v.save_group(None, "b", None).unwrap();
+        v.save_group(None, "c", Some(&b.id)).unwrap();
+        set_parent(&f, &a.id, &b.id);
+        set_parent(&f, &b.id, &a.id);
+        let (top, inner) = if a.id < b.id { (&a, &b) } else { (&b, &a) };
+        let nested = format!("{}/{}", top.name, inner.name);
+        let mut expected = vec![top.name.clone(), nested, "b/c".into()];
+        expected.sort();
+        assert_eq!(tree(&v), expected);
+
+        let (gone, left) = if delete_top {
+            (top, inner)
+        } else {
+            (inner, top)
+        };
+        v.delete_group(&gone.id).unwrap();
+        // c was in b, so it moves up only when b is the deleted one.
+        let expected = if delete_top && gone.id == b.id {
+            vec!["a".into(), "c".into()]
+        } else {
+            vec![left.name.clone(), format!("{}/c", left.name)]
+        };
+        assert_eq!(tree(&v), expected);
+
+        // `groups` hides a wrong parent, so look at what is stored.
+        let own_parent: i64 = f
+            .conn
+            .query_row(
+                "SELECT count(*) FROM vault_groups WHERE parent_id = id",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(own_parent, 0);
+        if delete_top {
+            let stored: Option<String> = f
+                .conn
+                .query_row(
+                    "SELECT parent_id FROM vault_groups WHERE id = ?1",
+                    [&left.id],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(stored, None);
+        }
+    }
 }
 
 #[test]
@@ -314,7 +456,11 @@ fn imported_key_logs_in_with_its_passphrase() {
         }
         _ => panic!("expected a key"),
     }
-    v.rename_key(&key.id, "deploy-2").unwrap();
+    v.update_key(&KeyUpdate {
+        name: "deploy-2",
+        ..key_update(&key, None, None)
+    })
+    .unwrap();
     assert_eq!(v.keys().unwrap()[0].name, "deploy-2");
 }
 
@@ -501,7 +647,8 @@ fn a_password_can_be_revealed_only_while_its_host_exists() {
 
 /// Every kind of item, secrets and a deleted server. Returns the id of the server with a password.
 fn fill(v: &Vault) -> String {
-    let group = v.save_group(None, "prod").unwrap();
+    let group = v.save_group(None, "prod", None).unwrap();
+    v.save_group(None, "web", Some(&group.id)).unwrap();
     let key = v.import_key("deploy", ED25519, Some("secret")).unwrap();
     v.save_host(HostInput {
         auth_kind: AuthKind::Key,
@@ -537,6 +684,7 @@ fn export_then_apply_gives_the_same_document() {
         hosts
     };
     assert_eq!(sorted(&v), sorted(&a.vault()));
+    assert_eq!(tree(&v), tree(&a.vault()));
     let known = v.known_host("::1", 22).unwrap().unwrap();
     assert_eq!(known.algorithm, "ecdsa-sha2-nistp256");
     let key_host = v.hosts().unwrap().into_iter().find(|h| h.key_id.is_some());
@@ -695,4 +843,190 @@ fn saving_a_server_deleted_elsewhere_is_refused() {
         ..edit(&host, SecretInput::Keep)
     }));
     assert!(v.hosts().unwrap().is_empty());
+}
+
+const RSA: &str = include_str!("../ssh/fixtures/rsa_pem.pem");
+const RSA_ENCRYPTED: &str = include_str!("../ssh/fixtures/rsa_pem_encrypted.pem");
+
+fn key_update<'a>(
+    key: &'a Key,
+    pem: Option<&'a str>,
+    passphrase: Option<&'a str>,
+) -> KeyUpdate<'a> {
+    KeyUpdate {
+        id: &key.id,
+        based_on: None,
+        name: &key.name,
+        pem,
+        passphrase,
+    }
+}
+
+#[test]
+fn a_key_can_be_renamed_even_without_its_private_key() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let key = v.import_key("deploy", ED25519, Some("secret")).unwrap();
+    v.reset_secrets().unwrap();
+    let renamed = v
+        .update_key(&KeyUpdate {
+            name: " deploy-2 ",
+            ..key_update(&key, None, None)
+        })
+        .unwrap();
+    assert_eq!(renamed.name, "deploy-2");
+    assert!(!renamed.has_private_key);
+    assert_eq!(v.keys().unwrap(), vec![renamed]);
+
+    // A rename alone never reads the keychain.
+    let other = v.import_key("other", ECDSA, None).unwrap();
+    *f.store.key.lock().unwrap() = None;
+    v.update_key(&KeyUpdate {
+        name: "other-2",
+        ..key_update(&other, None, None)
+    })
+    .unwrap();
+}
+
+#[test]
+fn a_replaced_private_key_keeps_the_id() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let key = v.import_key("deploy", ED25519, Some("secret")).unwrap();
+    assert!(key.has_passphrase);
+    let host = v
+        .save_host(HostInput {
+            auth_kind: AuthKind::Key,
+            key_id: Some(key.id.clone()),
+            ..input()
+        })
+        .unwrap();
+    let replaced = v.update_key(&key_update(&key, Some(RSA), None)).unwrap();
+    let expected = crate::domain::ssh::key::inspect(RSA, None).unwrap();
+    assert_eq!(replaced.id, key.id);
+    assert_eq!(
+        (
+            &replaced.public_key,
+            &replaced.algorithm,
+            &replaced.fingerprint
+        ),
+        (
+            &expected.public_key,
+            &expected.algorithm,
+            &expected.fingerprint
+        )
+    );
+    assert!(!replaced.has_passphrase);
+    assert_eq!(v.keys().unwrap(), vec![replaced]);
+    match v.credentials(&host.id).unwrap().1 {
+        Credentials::Key {
+            pem, passphrase, ..
+        } => {
+            assert_eq!(pem.as_str(), RSA);
+            assert!(passphrase.is_none());
+        }
+        _ => panic!("expected a key"),
+    }
+}
+
+#[test]
+fn a_wrong_key_or_passphrase_saves_nothing() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let key = v.import_key("deploy", ED25519, Some("secret")).unwrap();
+    let before = v.keys().unwrap();
+    let refused = |pem, passphrase, code: &str| {
+        let r = v.update_key(&key_update(&key, pem, passphrase));
+        assert_eq!(r.err().map(|e| e.code()), Some(code));
+        assert_eq!(v.keys().unwrap(), before);
+    };
+    refused(Some("garbage"), None, "KEY_INVALID");
+    refused(Some(RSA_ENCRYPTED), Some(""), "KEY_PASSPHRASE_REQUIRED");
+    refused(Some(RSA_ENCRYPTED), Some("nope"), "KEY_PASSPHRASE_WRONG");
+    refused(None, Some("nope"), "KEY_PASSPHRASE_WRONG");
+
+    // The stored passphrase opens the new key.
+    let saved = v
+        .update_key(&key_update(&key, Some(RSA_ENCRYPTED), None))
+        .unwrap();
+    assert!(saved.has_passphrase);
+    assert_eq!(
+        saved.public_key,
+        crate::domain::ssh::key::inspect(RSA_ENCRYPTED, Some("secret"))
+            .unwrap()
+            .public_key
+    );
+}
+
+#[test]
+fn only_another_key_changes_the_public_key() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let key = v.import_key("deploy", ECDSA, None).unwrap();
+    let padded = format!("\n\n  {ECDSA}\n\n");
+    let renamed = KeyUpdate {
+        name: "new name",
+        ..key_update(&key, None, None)
+    };
+    assert!(!v.changes_public_key(&renamed).unwrap());
+    assert!(
+        !v.changes_public_key(&key_update(&key, Some(&padded), None))
+            .unwrap()
+    );
+    assert!(
+        v.changes_public_key(&key_update(&key, Some(RSA), None))
+            .unwrap()
+    );
+    assert_eq!(v.keys().unwrap(), vec![key]);
+}
+
+#[test]
+fn saving_over_a_synced_key_is_refused() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let key = v.import_key("deploy", ECDSA, None).unwrap();
+    let mut doc = v.export().unwrap();
+    doc.keys[0].updated_at += 1;
+    doc.keys[0].content.as_mut().unwrap().name = "other".into();
+    v.apply(&doc).unwrap();
+
+    let mine = |based_on| KeyUpdate {
+        based_on: Some(based_on),
+        name: "mine",
+        ..key_update(&key, None, None)
+    };
+    changed(v.update_key(&mine(key.updated_at)));
+    changed(v.changes_public_key(&mine(key.updated_at)));
+    let key = v.keys().unwrap().remove(0);
+    assert_eq!(key.name, "other");
+    // Opened again, it can be saved.
+    v.update_key(&mine(key.updated_at)).unwrap();
+}
+
+#[test]
+fn key_secrets_are_given_one_at_a_time() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let key = v.import_key("deploy", ED25519, Some("secret")).unwrap();
+    let secret = |id: &str, which| v.key_secret(id, which).unwrap().map(|s| s.to_string());
+    assert_eq!(
+        secret(&key.id, KeySecret::PrivateKey).as_deref(),
+        Some(ED25519)
+    );
+    assert_eq!(
+        secret(&key.id, KeySecret::Passphrase).as_deref(),
+        Some("secret")
+    );
+    let json = serde_json::to_string(&v.keys().unwrap()).unwrap();
+    assert!(
+        !json.contains("PRIVATE") && !json.contains("secret"),
+        "{json}"
+    );
+
+    let other = v.import_key("other", ECDSA, None).unwrap();
+    v.delete_key(&other.id).unwrap();
+    assert_eq!(secret(&other.id, KeySecret::PrivateKey), None);
+    v.reset_secrets().unwrap();
+    assert_eq!(secret(&key.id, KeySecret::PrivateKey), None);
+    assert_eq!(secret(&key.id, KeySecret::Passphrase), None);
 }

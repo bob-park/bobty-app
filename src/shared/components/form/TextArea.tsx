@@ -13,11 +13,13 @@ type TextAreaProps = Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'on
   error?: string;
   /** Hidden until the user presses its show button. */
   secret?: boolean;
+  /** Called when the show button reveals the value. */
+  onShow?: () => void;
   onChange: (value: string) => void;
 };
 
 /** Monospace, for commands and keys. */
-export default function TextArea({ label, hint, error, secret, className, onChange, ...props }: TextAreaProps) {
+export default function TextArea({ label, hint, error, secret, className, onShow, onChange, ...props }: TextAreaProps) {
   // state
   const [isShown, setIsShown] = useState(false);
 
@@ -50,7 +52,13 @@ export default function TextArea({ label, hint, error, secret, className, onChan
             icon={isShown ? 'eyeOff' : 'eye'}
             label={isShown ? t.common.hide(label) : t.common.show(label)}
             className="absolute top-0.5 right-0.5 size-7!"
-            onClick={() => setIsShown(!isShown)}
+            onClick={() => {
+              if (!isShown) {
+                onShow?.();
+              }
+
+              setIsShown(!isShown);
+            }}
           />
         )}
       </div>

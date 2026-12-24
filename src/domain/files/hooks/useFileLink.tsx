@@ -47,6 +47,7 @@ export default function useFileLink(hostId?: string) {
 
       switch (event.type) {
         case 'connecting':
+        case 'step':
           break;
         case 'prompt':
           setLink({ hostId, status: 'connecting', prompt: event });

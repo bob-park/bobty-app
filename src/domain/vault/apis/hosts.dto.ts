@@ -17,7 +17,7 @@ export interface Host {
   updatedAt: number;
 }
 
-/** What to do with a stored secret when saving. The current value never leaves Rust. */
+/** What to do with a stored secret when saving. The current value comes only from `revealPassword`. */
 export type SecretInput = { action: 'keep' } | { action: 'clear' } | { action: 'set'; value: string };
 
 export interface HostInput {

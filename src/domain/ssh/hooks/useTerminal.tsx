@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ackTerminal, closeTerminal, openTerminal, resizeTerminal, writeTerminal } from '@/domain/ssh/apis/terminal';
-import type { Prompt, SessionEvent } from '@/domain/ssh/apis/terminal.dto';
+import type { ConnectStep, Prompt, SessionEvent } from '@/domain/ssh/apis/terminal.dto';
 import { terminals } from '@/domain/ssh/hooks/terminals';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
 import type { AppError } from '@/shared/api/common.dto';
@@ -50,6 +50,8 @@ export default function useTerminal(paneId: string, hostId: string) {
   const [prompt, setPrompt] = useState<{ promptId: number; prompt: Prompt }>();
   const [attempt, setAttempt] = useState(0);
   const [terminal, setTerminal] = useState<Terminal>();
+  const [step, setStep] = useState<ConnectStep>('tcp');
+  const [wasConnected, setWasConnected] = useState(false);
 
   // store
   const updatePane = useStore((s) => s.updatePane);
@@ -151,11 +153,15 @@ export default function useTerminal(paneId: string, hostId: string) {
       switch (event.type) {
         case 'connecting':
           break;
+        case 'step':
+          setStep(event.step);
+          break;
         case 'prompt':
           setPrompt(event);
           break;
         case 'connected':
           setPrompt(undefined);
+          setWasConnected(true);
           updatePane(paneId, { status: 'connected' });
           refreshKnownHosts();
           break;
@@ -247,8 +253,16 @@ export default function useTerminal(paneId: string, hostId: string) {
       terminal.focus();
     }
 
+    setStep('tcp');
     setAttempt((n) => n + 1);
   };
 
-  return { containerRef, prompt, clearPrompt: () => setPrompt(undefined), reconnect: handleReconnect };
+  return {
+    containerRef,
+    prompt,
+    step,
+    wasConnected,
+    clearPrompt: () => setPrompt(undefined),
+    reconnect: handleReconnect,
+  };
 }

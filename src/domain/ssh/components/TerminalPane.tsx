@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import ConnectSteps from '@/domain/ssh/components/ConnectSteps';
 import PaneClosed from '@/domain/ssh/components/PaneClosed';
 import PromptDialog from '@/domain/ssh/components/PromptDialog';
 import StatusDot from '@/domain/ssh/components/StatusDot';
@@ -9,6 +10,7 @@ import useTerminal from '@/domain/ssh/hooks/useTerminal';
 import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
+import { showsSteps } from '@/utils/connectSteps';
 import type { Edge, Rect } from '@/utils/splitTree';
 
 import cx from 'classnames';
@@ -44,8 +46,11 @@ export default function TerminalPane({ paneId, name, rect, isVisible, isActive, 
 
   // hooks
   const { t } = useI18n();
-  const { containerRef, prompt, clearPrompt, reconnect } = useTerminal(paneId, pane.hostId);
+  const { containerRef, prompt, step, wasConnected, clearPrompt, reconnect } = useTerminal(paneId, pane.hostId);
   const { handlePointerDown } = usePaneDrag({ kind: 'pane', id: paneId });
+
+  // handle
+  const hasSteps = showsSteps(pane.status, wasConnected);
 
   // useEffect
   useEffect(() => {
@@ -92,10 +97,16 @@ export default function TerminalPane({ paneId, name, rect, isVisible, isActive, 
         )}
         <div className="relative min-h-0 flex-1 py-2.5 pr-1 pl-3.5">
           <div ref={containerRef} className="h-full select-text" />
-          {pane.status === 'connecting' && !prompt && (
-            <p role="status" className="text-muted absolute top-3 left-4">
-              {t.terminal.connecting(name)}
-            </p>
+          {hasSteps && (
+            <ConnectSteps
+              hostId={pane.hostId}
+              name={name}
+              step={step}
+              hasFailed={pane.status === 'closed'}
+              code={pane.code}
+              onClose={() => closePane(paneId)}
+              onReconnect={reconnect}
+            />
           )}
           {prompt && (
             <PromptDialog
@@ -106,7 +117,7 @@ export default function TerminalPane({ paneId, name, rect, isVisible, isActive, 
             />
           )}
         </div>
-        {pane.status === 'closed' && (
+        {pane.status === 'closed' && !hasSteps && (
           <PaneClosed code={pane.code} onReconnect={reconnect} onClose={() => closePane(paneId)} />
         )}
         {drop && (

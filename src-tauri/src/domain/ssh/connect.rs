@@ -1,7 +1,7 @@
 //! Opens one SSH connection: TCP, key exchange, host key check, login.
 
 use super::key;
-use super::model::{Answer, Delegate, Prompt, Question, Reason, Target};
+use super::model::{Answer, ConnectStep, Delegate, Prompt, Question, Reason, Target};
 use crate::domain::vault::{Credentials, HostKeyCheck};
 use crate::shared::error::{AppError, AppResult};
 use russh::client::{self, AuthResult, Handle, KeyboardInteractiveAuthResponse as Reply};
@@ -11,6 +11,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
+use tokio::net::TcpStream;
 use tokio::sync::watch;
 use zeroize::Zeroizing;
 
@@ -125,7 +126,6 @@ async fn connect_within(
     config.preferred.key = Cow::Owned(host_key_order(stored.map(|k| k.algorithm).as_deref()));
     config.keepalive_interval = Some(Duration::from_secs(15));
     config.keepalive_max = 3;
-    config.nodelay = true;
     let (_alive, gone) = watch::channel(());
     let asker = Arc::new(Asker {
         gone,
@@ -138,12 +138,21 @@ async fn connect_within(
         asker: asker.clone(),
     };
     let address = (target.address.as_str(), target.port);
-    let mut handle = within(
-        limit,
-        &asker,
-        client::connect(Arc::new(config), address, client),
-    )
-    .await?;
+    let delegate = &asker.delegate;
+    // As `client::connect`, split to tell the steps apart.
+    let open = async {
+        delegate.step(ConnectStep::Tcp);
+        let socket = TcpStream::connect(address)
+            .await
+            .map_err(russh::Error::IO)?;
+        if let Err(e) = socket.set_nodelay(true) {
+            log::warn!("nodelay not set: {e}");
+        }
+        delegate.step(ConnectStep::Handshake);
+        client::connect_stream(Arc::new(config), socket, client).await
+    };
+    let mut handle = within(limit, &asker, open).await?;
+    delegate.step(ConnectStep::Auth);
     let used = login(&mut handle, credentials, &asker).await?;
     Ok((handle, used))
 }
@@ -401,6 +410,8 @@ mod tests {
         }
     }
 
+    use ConnectStep::*;
+
     const ED25519: &str = include_str!("fixtures/ed25519_encrypted.pem");
     const RSA: &str = include_str!("fixtures/rsa_pem.pem");
 
@@ -410,6 +421,7 @@ mod tests {
         let d = TestDelegate::answering(&[]);
         assert_eq!(code(&server, password("right"), d.clone()).await, "OK");
         assert_eq!(server.credentials(), ["password:right"]);
+        assert_eq!(d.steps(), [Tcp, Handshake, Auth]);
         assert_eq!(d.asked().len(), 1, "only the host key");
         assert_eq!(code(&server, password("right"), d.clone()).await, "OK");
         assert_eq!(d.asked().len(), 1, "a trusted key is not asked about again");
@@ -510,7 +522,11 @@ mod tests {
     async fn cancelling_a_password_prompt_cancels() {
         let server = TestServer::start(Options::default()).await;
         let d = TestDelegate::answering(&[]);
-        assert_eq!(code(&server, Credentials::Ask, d).await, "CANCELLED");
+        assert_eq!(
+            code(&server, Credentials::Ask, d.clone()).await,
+            "CANCELLED"
+        );
+        assert_eq!(d.steps(), [Tcp, Handshake, Auth]);
     }
 
     struct Refusing(TestDelegate);
@@ -562,6 +578,7 @@ mod tests {
             );
             assert!(server.credentials().is_empty());
             assert!(d.asked().is_empty());
+            assert_eq!(d.steps(), [Tcp, Handshake]);
         }
     }
 
@@ -613,10 +630,13 @@ mod tests {
         let limit = Duration::from_millis(200);
         let r = connect_within(limit, &target, &Credentials::Ask, None, d.clone()).await;
         assert_eq!(r.err().unwrap().code(), "CONNECT_TIMEOUT");
+        assert_eq!(d.steps(), [Tcp, Handshake]);
 
         drop(listener);
-        let r = connect(&target, &Credentials::Ask, None, d).await;
+        let d = TestDelegate::answering(&[]);
+        let r = connect(&target, &Credentials::Ask, None, d.clone()).await;
         assert_eq!(r.err().unwrap().code(), "CONNECT_FAILED");
+        assert_eq!(d.steps(), [Tcp]);
     }
 
     #[tokio::test]

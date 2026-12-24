@@ -76,7 +76,8 @@ Closing any window **hides** it (`window::hide_on_close`); the app lives in the 
 
 ## Terminal sessions
 
-- `open_terminal` returns an id at once. Output and events (`connecting`, `prompt`, `connected`, `closed`) share one `ipc::Channel`, raw bytes and JSON, so their order is kept.
+- `open_terminal` returns an id at once. Output and events (`connecting`, `prompt`, `step`, `connected`, `closed`) share one `ipc::Channel`, raw bytes and JSON, so their order is kept.
+- `step` is sent when the connection really enters a step: `tcp`, `handshake` (TCP is up), `auth` (host key checked), `shell` (logged in, or reusing a connection that is already open). Nothing is faked with a timer. `connected` comes at the server's answer accepting the shell or the command, or at the first output, whichever comes first; a refused shell fails at the `shell` step. The page shows the steps over the pane (`ConnectSteps`) until `connected`; a pane that had output before shows a failure in its bottom bar instead, so the old output stays readable.
 - Flow control: the page calls `ack_terminal` after drawing. With more than 256 KiB unacknowledged, the session stops reading, which holds back that channel only.
 - The page closes sessions it can't reach any more: `main.tsx` calls `close_all_terminals` once at startup, because a reload drops every pane.
 - `domain/ssh` is the only place that uses `russh`. Its core knows the app through two traits, `Delegate` (user and known hosts) and `Output` (the pane), so its tests run against a real SSH server in the same process.
@@ -116,6 +117,8 @@ Closing any window **hides** it (`window::hide_on_close`); the app lives in the 
 - An import while not connected first restores what was deleted here but is still in the Gist (`merge::restore_deleted`). A normal run passes deletions on.
 - Every write to a synced table must raise `updated_at` (`Vault::stamp`), or the change is lost to the next sync. An editor sends the `updatedAt` it started from (`basedOn`), and saving over a version the user hasn't seen fails with `ITEM_CHANGED`.
 - A new passphrase means a new Gist: the old one's history opens with the old passphrase. The old Gist is deleted once the new one is there and opens (until then its ID is kept). Token, key and Gist IDs are one keychain entry, so they change together.
+- The file is format 2: folders carry their parent (`parent_id`). A format 1 file (v0.1.0) still opens, its folders at the top; it becomes format 2 at the next write that changes something, never only for the number. The format is part of the AAD, so a file is opened with its own number. v0.1.0 stops at a format 2 file with `SYNC_TOO_NEW` and writes nothing.
+- Folders are a tree (`vault_groups.parent_id`), and two devices can each make a change the other can't fit: a parent deleted on one while a folder goes into it on the other, or two folders moved into each other. Nothing is repaired in the table; `Vault::groups` tidies the tree on reading (`groups.rs`, `tidy`): a parent that is gone counts as none, and a cycle opens at its smallest id, so every device shows the same tree. Saving checks that the parent exists and is not the folder or inside it. Deleting a folder moves what is directly in it one level up, in one transaction.
 - For development, `scripts/fake-gist.mjs` stands in for GitHub: `BOBTY_GIST_API=http://127.0.0.1:4848` (debug builds only).
 
 ## Quitting

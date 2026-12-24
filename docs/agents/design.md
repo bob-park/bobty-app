@@ -23,12 +23,12 @@ When the two disagree, ask the user. Do not invent a third style.
 
 - **Colors live only in `src/app/globals.css`.**
   - The `light`/`dark` daisyUI theme blocks hold the core colors.
-  - Tokens daisyUI has no slot for live in the `[data-theme]` blocks: `card`, `divider`, `subtle`, `muted`, `accent-subtle`. The terminal's 16 colors are the `--term-*` variables there; `useTerminal` reads them.
+  - Tokens daisyUI has no slot for live in the `[data-theme]` blocks: `card`, `divider`, `subtle`, `muted`, `accent-subtle`, `control`. The terminal's 16 colors are the `--term-*` variables there; `useTerminal` reads them.
   - Never write a hex/rgb value in a component.
 - **Use semantic classes:**
   - surfaces: `bg-base-100`, `bg-card`, `bg-subtle`
   - text: `text-base-content`, `text-muted`, `text-primary`
-  - borders: `border-base-300`, `border-divider`
+  - borders: `border-base-300`, `border-divider`; the edge of a form control `border-control` (Astryx `--color-border-control`, ≥ 3:1)
 - A new token must get a value in **both** the light and dark blocks.
 - **Reuse the settings building blocks** in `src/shared/components/settings/` before writing new ones:
   - `SettingSection`, `SettingRow`
@@ -36,7 +36,7 @@ When the two disagree, ask the user. Do not invent a third style.
   - `Switch`: for on/off
   - `Button`
 - **Icons on buttons:** a button with a clear meaning gets an icon before its text (`icon` prop): add `plus`, delete `trash`, edit `edit`, copy `copy`, import `import`, reconnect and reset `redo`. Cancel and Save stay text only. One action uses one icon everywhere. Icons are inline SVG paths in `src/shared/components/icons/Icon.tsx`; don't add an icon library. An icon-only button is an `IconButton`, whose `label` is both its name and its tooltip (`TooltipLayer` shows any `data-tip`). `title` is only for the full text of something cut off.
-- **Dropdowns:** `Select` for choosing from a list; `Popover` for anything else that opens under a control. No native `<select>`, `<datalist>` or daisyUI `dropdown`: a panel would cut it off.
+- **Dropdowns:** `SearchSelect` for choosing from a list, with a search field above it (the key picker, `KeySelect`); `Popover` for anything else that opens under a control. No native `<select>`, `<datalist>` or daisyUI `dropdown`: a panel would cut it off.
 - **Tool panels** use `ToolPanel` for the header, loading, "not connected" and errors. An error after the first answer stays above the old content.
 - Forms use `src/shared/components/form/*`, questions use `ConfirmDialog` (or `Modal` for more than two answers), never a system alert.
 - **Transfers** are toast cards (`TransferToasts`) at the bottom right of every tab. What succeeded leaves after 5 s; failures, questions and skipped links stay.

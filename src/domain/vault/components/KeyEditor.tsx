@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { pickKeyFile } from '@/domain/vault/apis/keys';
 import type { Key } from '@/domain/vault/apis/keys.dto';
 import EditorPanel from '@/domain/vault/components/EditorPanel';
-import { useKeyGenerate, useKeyImport, useKeyRename } from '@/domain/vault/queries/keys';
+import { useKeyGenerate, useKeyImport } from '@/domain/vault/queries/keys';
 import type { AppError } from '@/shared/api/common.dto';
 import TextArea from '@/shared/components/form/TextArea';
 import TextField from '@/shared/components/form/TextField';
@@ -12,23 +12,24 @@ import Segmented from '@/shared/components/settings/Segmented';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { errorMessage } from '@/utils/errorMessage';
 
-export type KeyEditorMode = { kind: 'import' } | { kind: 'generate' } | { kind: 'rename'; key: Key };
+export type KeyEditorMode = { kind: 'import' } | { kind: 'generate' };
 
 interface KeyEditorProps {
   mode: KeyEditorMode;
   onDirty: () => void;
+  onSaved: (key: Key) => void;
   onClose: () => void;
 }
 
 const PASSPHRASE_ERRORS = ['KEY_PASSPHRASE_REQUIRED', 'KEY_PASSPHRASE_WRONG'];
 
 /** Unmounting it forgets a pasted key. */
-export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
+export default function KeyEditor({ mode, onDirty, onSaved, onClose }: KeyEditorProps) {
   // ref
   const passphraseInput = useRef<HTMLInputElement>(null);
 
   // state
-  const [name, setName] = useState(mode.kind === 'rename' ? mode.key.name : '');
+  const [name, setName] = useState('');
   const [source, setSource] = useState<'file' | 'paste'>('file');
   const [path, setPath] = useState<string>();
   const [pem, setPem] = useState('');
@@ -40,9 +41,8 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
   const { t } = useI18n();
 
   // queries
-  const { importKey, isLoading: isImporting } = useKeyImport({ onSuccess: onClose, onError: setError });
-  const { generateKey, isLoading: isGenerating } = useKeyGenerate({ onSuccess: onClose });
-  const { renameKey, isLoading: isRenaming } = useKeyRename({ onSuccess: onClose });
+  const { importKey, isLoading: isImporting } = useKeyImport({ onSuccess: onSaved, onError: setError });
+  const { generateKey, isLoading: isGenerating } = useKeyGenerate({ onSuccess: onSaved });
 
   // useEffect
   useEffect(() => {
@@ -52,7 +52,7 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
   }, [error]);
 
   // handle
-  const isBusy = isImporting || isGenerating || isRenaming;
+  const isBusy = isImporting || isGenerating;
   const text = error && errorMessage(error, t.errors);
   const isPassphraseError = !!error && PASSPHRASE_ERRORS.includes(error.code);
   const hasSource = source === 'file' ? !!path : !!pem.trim();
@@ -79,8 +79,6 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
 
     if (mode.kind === 'generate') {
       generateKey(name);
-    } else if (mode.kind === 'rename') {
-      renameKey({ id: mode.key.id, name });
     } else if (hasSource) {
       importKey({ name, passphrase: passphrase || undefined, ...(source === 'file' ? { path } : { pem }) });
     }
@@ -88,7 +86,7 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
 
   return (
     <EditorPanel
-      title={{ import: t.vault.importKey, generate: t.vault.newKey, rename: t.vault.renameKey }[mode.kind]}
+      title={mode.kind === 'import' ? t.vault.importKey : t.vault.newKey}
       onSubmit={handleSubmit}
       onClose={onClose}
       footer={
@@ -98,7 +96,7 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
             {t.common.cancel}
           </Button>
           <Button type="submit" variant="primary" disabled={isBusy}>
-            {{ import: t.vault.importAction, generate: t.vault.generate, rename: t.common.save }[mode.kind]}
+            {mode.kind === 'import' ? t.vault.importAction : t.vault.generate}
           </Button>
         </>
       }
