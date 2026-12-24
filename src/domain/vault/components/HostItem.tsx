@@ -54,7 +54,7 @@ function Latency({ connection }: Pick<HostItemProps, 'connection'>) {
   );
 }
 
-/** One host. The whole surface connects; edit and delete are separate buttons on top of it. */
+/** One host. A double-click anywhere on it connects; edit and delete are separate buttons on top of it. */
 export default function HostItem({
   view,
   host,
@@ -76,7 +76,9 @@ export default function HostItem({
       // It lies on top of the texts, which may be cut off.
       title={`${host.name}\n${host.username}@${host.address}`}
       className="absolute inset-0 cursor-pointer rounded-[inherit]"
-      onClick={onConnect}
+      // A click of the mouse never has 0 here: Enter and Space connect at once.
+      onClick={(e) => e.detail === 0 && onConnect()}
+      onDoubleClick={onConnect}
     />
   );
   const actions = (
