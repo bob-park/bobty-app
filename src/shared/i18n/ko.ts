@@ -252,6 +252,7 @@ export const ko: Dict = {
     computer: '내 컴퓨터',
     server: '서버',
     chooseServer: '서버 선택',
+    folderPath: '폴더 경로',
     backToFiles: '파일로 돌아가기',
     changeServer: (name) => `${name}, 서버 바꾸기`,
     disconnect: '연결 끊기',

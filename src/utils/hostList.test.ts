@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { HostFilter } from './hostList.ts';
-import { allTags, folderCounts, visibleHosts } from './hostList.ts';
+import { allTags, childFolders, visibleHosts } from './hostList.ts';
 
 const host = (name: string, rest: Partial<Host> = {}): Host => ({
   id: name,
@@ -62,43 +62,28 @@ void test('allTags lists each tag once, whatever its case', () => {
   assert.deepEqual(allTags(HOSTS), ['prod', 'web']);
 });
 
-void test('folderCounts lists used folders by name', () => {
-  const groups = [
-    { id: 'empty', name: 'Empty' },
-    { id: 'b', name: 'team 10' },
-    { id: 'prod', name: 'team 2' },
-  ];
-  const counts = folderCounts([...HOSTS, host('x', { groupId: 'b' })], groups);
+const GROUPS = [
+  { id: 'prod', name: 'prod' },
+  { id: 'web', name: 'web 10', parentId: 'prod' },
+  { id: 'db', name: 'web 2', parentId: 'prod' },
+  { id: 'deep', name: 'deep', parentId: 'db' },
+  { id: 'empty', name: 'empty' },
+];
+const NESTED = [host('a', { groupId: 'web' }), host('b', { groupId: 'deep' }), host('c')];
+const counts = (parentId?: string) =>
+  childFolders(NESTED, GROUPS, parentId).map(({ group, count }) => [group.id, count]);
 
-  assert.deepEqual(
-    counts.map(({ group, count }) => [group.name, count]),
-    [
-      ['team 2', 2],
-      ['team 10', 1],
-    ],
-  );
+void test('childFolders lists the top folders that hold servers, counting sub-folders', () => {
+  assert.deepEqual(counts(), [['prod', 2]]);
 });
 
-void test('folderCounts orders nested folders like the tree', () => {
-  const groups = [
-    { id: 'old', name: 'a (old)' },
-    { id: 'b', name: 'b' },
-    { id: 'ba', name: 'a', parentId: 'b' },
-    { id: 'ab', name: 'b', parentId: 'a' },
-    { id: 'a', name: 'a' },
-  ];
-  const counts = folderCounts(
-    ['old', 'ba', 'ab', 'a'].map((groupId) => host(groupId, { groupId })),
-    groups,
-  );
+void test('childFolders lists only the folders directly inside, by name', () => {
+  assert.deepEqual(counts('prod'), [
+    ['db', 1],
+    ['web', 1],
+  ]);
+});
 
-  assert.deepEqual(
-    counts.map(({ group, count }) => [group.id, count]),
-    [
-      ['a', 1],
-      ['ab', 1],
-      ['old', 1],
-      ['ba', 1],
-    ],
-  );
+void test('childFolders is empty for a folder that is gone', () => {
+  assert.deepEqual(counts('deleted'), []);
 });

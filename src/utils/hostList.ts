@@ -1,7 +1,8 @@
 import type { Group } from '@/domain/vault/apis/groups.dto';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
 
-import { byName, folderTree, visibleRows } from './folderTree.ts';
+import type { FolderNode } from './folderTree.ts';
+import { byName, folderTree } from './folderTree.ts';
 
 export type HostSort = 'name' | 'added';
 
@@ -40,13 +41,22 @@ export function visibleHosts(hosts: Host[], folderIds: string[], { query, tags, 
   return { flat, hosts: shown };
 }
 
-/** Folders with servers directly in them, in the order of the tree. */
-export function folderCounts(hosts: Host[], groups: Group[]) {
-  const all = groups.map((group) => group.id);
+/** The folders directly inside one (the top ones when `undefined`) that hold servers, sub-folders counted. */
+export function childFolders(hosts: Host[], groups: Group[], parentId?: string) {
+  const inside = (nodes: FolderNode[]): FolderNode[] | undefined => {
+    for (const node of nodes) {
+      const found = node.group.id === parentId ? node.children : inside(node.children);
 
-  return visibleRows(folderTree(groups, hosts), all)
-    .map(({ group }) => ({ group, count: hosts.filter((host) => host.groupId === group.id).length }))
-    .filter(({ count }) => count > 0);
+      if (found) {
+        return found;
+      }
+    }
+  };
+  const tree = folderTree(groups, hosts);
+
+  return ((parentId ? inside(tree) : tree) ?? [])
+    .filter(({ count }) => count > 0)
+    .map(({ group, count }) => ({ group, count }));
 }
 
 /** Each tag once, ignoring case. The oldest host's spelling wins. */
