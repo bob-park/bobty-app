@@ -526,3 +526,58 @@ fn speed_counts_from_the_first_bytes() {
     assert!((495..=500).contains(&half), "{half}");
     assert_eq!(speed(&[(ago(4000), 900)].into()), 0);
 }
+
+/// Sets the mode, and gives it back so the folder can be deleted.
+struct Mode(PathBuf);
+
+impl Mode {
+    fn set(path: PathBuf, mode: u32) -> Self {
+        fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for Mode {
+    fn drop(&mut self) {
+        let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o755));
+    }
+}
+
+#[tokio::test]
+async fn an_unreadable_file_or_folder_fails_alone() {
+    let c = Case::new(SftpOptions::default()).await;
+    write(c.here("a/ok.txt"), "ok");
+    write(c.here("a/file.txt"), "x");
+    write(c.here("a/folder/x.txt"), "x");
+    let _file = Mode::set(c.here("a/file.txt"), 0o000);
+    let _folder = Mode::set(c.here("a/folder"), 0o000);
+    c.up(&["a"]);
+    let t = c.end().await;
+    assert_eq!(
+        (t.status, t.done_files, t.failed_files),
+        (Status::Failed, 1, 2)
+    );
+    assert_eq!(c.there("a/ok.txt"), "ok");
+}
+
+#[tokio::test]
+async fn an_entry_without_details_fails_alone() {
+    let c = Case::new(SftpOptions::default()).await;
+    write(c.here("a/x.txt"), "x");
+    write(c.here("a/y.txt"), "y");
+    // The names can be listed, but not what they are.
+    let folder = Mode::set(c.here("a"), 0o444);
+    c.up(&["a"]);
+    let t = c.end().await;
+    let paths: Vec<_> = t.failures.iter().map(|f| f.path.clone()).collect();
+    assert_eq!(t.failed_files, 2, "{paths:?}");
+    assert!(paths[0].ends_with("a/x.txt") && paths[1].ends_with("a/y.txt"));
+
+    drop(folder);
+    c.queue.retry_failed(t.id);
+    assert_eq!(c.end().await.status, Status::Done);
+    assert_eq!(
+        (c.there("a/x.txt"), c.there("a/y.txt")),
+        ("x".into(), "y".into())
+    );
+}

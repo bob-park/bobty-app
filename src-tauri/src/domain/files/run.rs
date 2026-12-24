@@ -216,6 +216,14 @@ impl Run {
                     name,
                     found,
                 } = child;
+                let path = format!("{}/{shown}", node.from.display());
+                let found = match found {
+                    Ok(found) => found,
+                    Err(e) => {
+                        node.broken.push((Some(from), path, e.code()));
+                        continue;
+                    }
+                };
                 match found.kind {
                     EntryKind::Link => {
                         self.update(|t| t.skipped_links += 1);
@@ -227,7 +235,6 @@ impl Run {
                     }
                     EntryKind::File | EntryKind::Folder => {}
                 }
-                let path = format!("{}/{shown}", node.from.display());
                 let name = match name {
                     Ok(name) => name,
                     Err(e) => {

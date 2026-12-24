@@ -29,7 +29,8 @@ pub struct Child {
     pub shown: String,
     /// On the other side. An error when it has no such name there.
     pub name: AppResult<String>,
-    pub found: Found,
+    /// An error when only its name can be read.
+    pub found: AppResult<Found>,
 }
 
 impl From<&RemoteEntry> for Found {
@@ -133,12 +134,12 @@ impl Side {
                 while let Some(entry) = entries.next_entry().await.map_err(io_error)? {
                     let from = Side::Here(entry.path());
                     // Of the link itself.
-                    let m = entry.metadata().await.map_err(io_error)?;
+                    let found = entry.metadata().await.map_err(io_error);
                     children.push(Child {
                         shown: from.shown(),
                         name: from.name(),
                         from,
-                        found: Found::from(&m),
+                        found: found.map(|m| Found::from(&m)),
                     });
                 }
             }
@@ -149,7 +150,7 @@ impl Side {
                     let name = there_to_here(&entry.path.as_bytes()[folder..]);
                     children.push(Child {
                         name,
-                        found: Found::from(&entry),
+                        found: Ok(Found::from(&entry)),
                         shown: entry.name,
                         from: Side::There(entry.path),
                     });
