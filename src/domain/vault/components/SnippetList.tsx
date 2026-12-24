@@ -17,7 +17,7 @@ export default function SnippetList() {
 
   // hooks
   const { t } = useI18n();
-  const { editing, form, open, close, markDirty, discardDialog } = useEditor<Snippet>();
+  const { editing, form, open, close, dismiss, markDirty, discardDialog } = useEditor<Snippet>();
 
   // queries
   const { snippets, isLoading } = useSnippets();
@@ -26,7 +26,7 @@ export default function SnippetList() {
   // handle
   const handleDelete = () => {
     if (deleting) {
-      close();
+      dismiss();
       deleteSnippet(deleting.id);
     }
   };
@@ -70,6 +70,7 @@ export default function SnippetList() {
           key={form}
           snippet={editing === 'new' ? undefined : editing}
           onDirty={markDirty}
+          onSaved={dismiss}
           onClose={close}
         />
       )}

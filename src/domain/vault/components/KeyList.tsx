@@ -32,7 +32,7 @@ export default function KeyList() {
 
   // hooks
   const { t } = useI18n();
-  const { editing, form, open, replace, close, markDirty, discardDialog } = useEditor<KeyPanel>();
+  const { editing, form, open, leave, replace, close, dismiss, markDirty, discardDialog } = useEditor<KeyPanel>();
 
   // queries
   const { keys, isLoading } = useKeys();
@@ -48,7 +48,7 @@ export default function KeyList() {
   const handleDelete = () => {
     if (deleting) {
       if (chosen === deleting.id) {
-        close();
+        dismiss();
       }
 
       deleteKey(deleting.id);
@@ -137,8 +137,7 @@ export default function KeyList() {
           value={panel.key}
           onDirty={markDirty}
           onSaved={showDetails}
-          onCancel={() => showDetails(panel.key)}
-          onClose={close}
+          onCancel={() => leave(() => showDetails(panel.key))}
         />
       )}
       {discardDialog}

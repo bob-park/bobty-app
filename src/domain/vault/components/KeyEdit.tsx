@@ -24,12 +24,12 @@ interface KeyEditProps {
   value: Key;
   onDirty: () => void;
   onSaved: (key: Key) => void;
+  /** Cancel, × and Escape: back to the key's details. */
   onCancel: () => void;
-  onClose: () => void;
 }
 
 /** Edits a saved key. Mount it with a `key` per edit: the form starts from the props once. */
-export default function KeyEdit({ value, onDirty, onSaved, onCancel, onClose }: KeyEditProps) {
+export default function KeyEdit({ value, onDirty, onSaved, onCancel }: KeyEditProps) {
   // ref
   const passphraseInput = useRef<HTMLInputElement>(null);
   // The update that was checked: the form can change while the check runs.
@@ -122,7 +122,7 @@ export default function KeyEdit({ value, onDirty, onSaved, onCancel, onClose }: 
       <EditorPanel
         title={t.vault.editKey}
         onSubmit={handleSubmit}
-        onClose={onClose}
+        onClose={onCancel}
         footer={
           <>
             <span className="flex-1" />

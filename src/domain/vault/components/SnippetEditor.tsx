@@ -12,10 +12,11 @@ interface SnippetEditorProps {
   /** Empty adds a snippet. */
   snippet?: Snippet;
   onDirty: () => void;
+  onSaved: () => void;
   onClose: () => void;
 }
 
-export default function SnippetEditor({ snippet, onDirty, onClose }: SnippetEditorProps) {
+export default function SnippetEditor({ snippet, onDirty, onSaved, onClose }: SnippetEditorProps) {
   // state
   const [name, setName] = useState(snippet?.name ?? '');
   const [command, setCommand] = useState(snippet?.command ?? '');
@@ -25,7 +26,7 @@ export default function SnippetEditor({ snippet, onDirty, onClose }: SnippetEdit
   const { t } = useI18n();
 
   // queries
-  const { saveSnippet, isLoading } = useSnippetSave({ onSuccess: onClose });
+  const { saveSnippet, isLoading } = useSnippetSave({ onSuccess: onSaved });
 
   // handle
   const required = (value: string) => (showErrors && !value.trim() ? t.vault.required : undefined);

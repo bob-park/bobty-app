@@ -34,7 +34,10 @@ export default function useEditor<T extends object>() {
     leave: handleLeave,
     /** Shows `item` without asking, e.g. after saving. */
     replace: (item: T | 'new') => handleShow({ item }),
-    close: () => handleShow(),
+    /** Escape, × and Cancel: asks before losing unsaved edits. */
+    close: () => handleLeave(() => handleShow()),
+    /** Closes without asking, e.g. after saving or deleting. */
+    dismiss: () => handleShow(),
     markDirty: () => {
       dirty.current = true;
     },

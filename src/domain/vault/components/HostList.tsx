@@ -52,12 +52,12 @@ export default function HostList() {
 
   // hooks
   const { t } = useI18n();
-  const { editing, form, open, leave, close, markDirty, discardDialog } = useEditor<Host>();
+  const { editing, form, open, leave, close, dismiss, markDirty, discardDialog } = useEditor<Host>();
   const { startMove, handlePointerDown, dragged, over, dropClass, dragGhost, status } = useVaultMove({
     openFolder,
     editedId: editing === 'new' ? undefined : editing?.id,
     onLeave: leave,
-    onCloseEditor: close,
+    onCloseEditor: dismiss,
     onHold: (id) => !openInTree.includes(id) && handleToggle(id),
   });
 
@@ -108,7 +108,7 @@ export default function HostList() {
     }
 
     if (editing !== 'new' && editing?.id === deleting.id) {
-      close();
+      dismiss();
     }
 
     deleteHost(deleting.id);
@@ -362,7 +362,7 @@ export default function HostList() {
           onDirty={markDirty}
           onLeave={leave}
           onDelete={() => editing !== 'new' && setDeleting(editing)}
-          onSaved={close}
+          onSaved={dismiss}
           onClose={close}
         />
       )}
