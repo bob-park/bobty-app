@@ -47,20 +47,23 @@ export function useKeyUpdate(handle: QueryMutationHandle<Key> = {}) {
     name: 'updateKey',
     mutationFn: updateKey,
     inlineError: true,
+    secret: true,
     ...handle,
   });
 
   return { updateKey: mutate, isLoading: isPending };
 }
 
-/** Changes nothing, so no list reloads. */
+/** Changes nothing, so no list reloads. Like `updateKey`, the secret is dropped once settled. */
 export function useKeyUpdateCheck({ onSuccess, onError }: QueryMutationHandle<boolean> = {}) {
-  const { mutate, isPending } = useMutation<boolean, AppError, KeyUpdate>({
+  const { mutate, isPending, reset } = useMutation<boolean, AppError, KeyUpdate>({
     mutationKey: ['vault', 'checkKeyUpdate'],
     mutationFn: checkKeyUpdate,
     meta: { inlineError: true },
+    gcTime: 0,
     onSuccess: (data) => onSuccess?.(data),
     onError: (err) => onError?.(err),
+    onSettled: (): void => reset(),
   });
 
   return { checkKeyUpdate: mutate, isLoading: isPending };

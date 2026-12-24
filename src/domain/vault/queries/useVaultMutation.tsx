@@ -8,6 +8,8 @@ interface VaultMutation<T, V> extends QueryMutationHandle<T> {
   mutationFn: (variables: V) => Promise<T>;
   /** The form shows the error, not `ErrorAlert`. */
   inlineError?: boolean;
+  /** The variables hold a secret: drop the mutation from the cache once it settles. */
+  secret?: boolean;
 }
 
 /** Reloads the vault lists after a change. They refer to each other and are all small. */
@@ -15,12 +17,13 @@ export default function useVaultMutation<T, V>({
   name,
   mutationFn,
   inlineError,
+  secret,
   onSuccess,
   onError,
 }: VaultMutation<T, V>) {
   const queryClient = useQueryClient();
 
-  return useMutation<T, AppError, V>({
+  const mutation = useMutation<T, AppError, V>({
     mutationKey: ['vault', name],
     mutationFn,
     meta: { inlineError },
@@ -32,5 +35,9 @@ export default function useVaultMutation<T, V>({
     onError: (err) => {
       onError?.(err);
     },
+    // Runs after `onSuccess`/`onError`, so the form already has the result.
+    ...(secret && { gcTime: 0, onSettled: (): void => mutation.reset() }),
   });
+
+  return mutation;
 }
