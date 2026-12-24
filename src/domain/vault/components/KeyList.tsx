@@ -79,7 +79,7 @@ export default function KeyList() {
           </Button>
         </ListHeader>
         <div data-key-list className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
-          {!isLoading && keys.length === 0 && <p className="text-muted py-8 text-center">{t.vault.noKeys}</p>}
+          {!isLoading && keys.length === 0 && <p className="text-muted py-8 text-center">{t.vault.keysEmpty}</p>}
           <ul className={view === 'grid' ? CARDS : 'overflow-hidden rounded-xl'}>
             {keys.map((key) => (
               <li key={key.id} className={cx(view === 'list' && 'border-divider border-b last:border-b-0')}>

@@ -226,11 +226,10 @@ export default function SearchSelect({
                 </div>
               ))}
             </div>
-            {options.length === 0 && (
-              <p role="status" className="text-muted px-2.5 py-1.5">
-                {emptyText}
-              </p>
-            )}
+            {/* Mounted while the list is open, so the change of its text is announced. */}
+            <p role="status" className={cx('text-muted', options.length === 0 && 'px-2.5 py-1.5')}>
+              {options.length === 0 && emptyText}
+            </p>
           </div>
         </Popover>
       )}
