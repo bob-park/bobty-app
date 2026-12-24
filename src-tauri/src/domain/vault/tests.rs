@@ -300,11 +300,35 @@ fn a_cycle_is_opened_at_the_smallest_id() {
             (inner, top)
         };
         v.delete_group(&gone.id).unwrap();
-        let groups = v.groups().unwrap();
-        let mut names: Vec<&str> = groups.iter().map(|g| g.name.as_str()).collect();
-        names.sort();
-        assert_eq!(names, [left.name.as_str(), "c"]);
-        assert!(groups.iter().all(|g| g.parent_id.as_ref() != Some(&g.id)));
+        // c was in b, so it moves up only when b is the deleted one.
+        let expected = if delete_top && gone.id == b.id {
+            vec!["a".into(), "c".into()]
+        } else {
+            vec![left.name.clone(), format!("{}/c", left.name)]
+        };
+        assert_eq!(tree(&v), expected);
+
+        // `groups` hides a wrong parent, so look at what is stored.
+        let own_parent: i64 = f
+            .conn
+            .query_row(
+                "SELECT count(*) FROM vault_groups WHERE parent_id = id",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(own_parent, 0);
+        if delete_top {
+            let stored: Option<String> = f
+                .conn
+                .query_row(
+                    "SELECT parent_id FROM vault_groups WHERE id = ?1",
+                    [&left.id],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(stored, None);
+        }
     }
 }
 
