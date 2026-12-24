@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { findByText, placeBelow, stepOption } from './listbox.ts';
+import { placeBelow, stepOption } from './listbox.ts';
 
 test('stepOption wraps and jumps', () => {
   assert.equal(stepOption(3, 2, 'ArrowDown'), 0);
@@ -12,13 +12,6 @@ test('stepOption wraps and jumps', () => {
   assert.equal(stepOption(3, 1, 'End'), 2);
   assert.equal(stepOption(3, 1, 'a'), undefined);
   assert.equal(stepOption(0, -1, 'ArrowDown'), undefined);
-});
-
-test('findByText starts after the current option and ignores case', () => {
-  assert.equal(findByText(['회사', '고객사'], '고', 0), 1);
-  assert.equal(findByText(['Alpha', 'beta', 'also'], 'a', 0), 2);
-  assert.equal(findByText(['Alpha', 'beta', 'also'], 'AL', 2), 0);
-  assert.equal(findByText(['a'], 'x', 0), -1);
 });
 
 test('placeBelow prefers below, flips near the bottom and stays inside', () => {

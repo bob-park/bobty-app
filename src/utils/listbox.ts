@@ -35,21 +35,6 @@ export function stepOption(count: number, current: number, key: string): number 
   }
 }
 
-/** The next option after `from` that starts with what was typed, or -1. */
-export function findByText(labels: string[], typed: string, from: number) {
-  const text = typed.toLowerCase();
-
-  for (let i = 1; i <= labels.length; i++) {
-    const at = (from + i) % labels.length;
-
-    if (labels[at].toLowerCase().startsWith(text)) {
-      return at;
-    }
-  }
-
-  return -1;
-}
-
 /** Below the anchor, or above it when it only fits there or there is more room. */
 export function placeBelow(anchor: Box, size: Size, view: Size) {
   const below = view.height - anchor.bottom - GAP - MARGIN;
