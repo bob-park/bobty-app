@@ -18,6 +18,7 @@ export interface HostItemProps {
   onConnect: () => void;
   onOpenFiles: () => void;
   onEdit: () => void;
+  onMove: () => void;
   onDelete: () => void;
 }
 
@@ -68,6 +69,7 @@ export default function HostItem({
   onConnect,
   onOpenFiles,
   onEdit,
+  onMove,
   onDelete,
 }: HostItemProps & { view: 'grid' | 'list' }) {
   // hooks
@@ -89,6 +91,7 @@ export default function HostItem({
     <div data-no-drag className="relative flex">
       <IconButton icon="trash" label={t.vault.deleteItem(host.name)} onClick={onDelete} />
       <IconButton icon="edit" label={t.vault.editItem(host.name)} onClick={onEdit} />
+      <IconButton icon="right" label={t.vault.moveItem(host.name)} onClick={onMove} />
       <IconButton icon="folder" label={t.vault.openFiles(host.name)} onClick={onOpenFiles} />
     </div>
   );
@@ -148,8 +151,9 @@ export default function HostItem({
         </div>
         <Latency connection={connection} />
       </div>
+      {/* The address strip leaves room for the four buttons, also on a narrow card. */}
       <div className="absolute bottom-2 left-2">{actions}</div>
-      <span className="bg-card pointer-events-none absolute right-0 bottom-0 w-[62%] truncate rounded-tl-[10px] px-3 py-2 text-center font-mono text-[11px]">
+      <span className="bg-card pointer-events-none absolute right-0 bottom-0 w-[62%] max-w-[calc(100%-8.5rem)] truncate rounded-tl-[10px] px-3 py-2 text-center font-mono text-[11px]">
         {host.username}@{host.address}
       </span>
     </li>

@@ -32,6 +32,7 @@ export const en = {
     newFolderIn: (path: string) => `Created in “${path}”.`,
     moving: (name: string) => `Moving “${name}”. Open the folder it should go to.`,
     moveHere: 'Move here',
+    moveItem: (name: string) => `Move ${name}`,
     moved: (name: string, target?: string) => `Moved “${name}” to ${target ? `“${target}”` : 'the top level'}.`,
     all: 'All',
     serverCount: (n: number) => (n === 1 ? '1 server' : `${n} servers`),

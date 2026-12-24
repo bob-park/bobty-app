@@ -53,7 +53,7 @@ export default function HostList() {
   // hooks
   const { t } = useI18n();
   const { editing, form, open, leave, close, markDirty, discardDialog } = useEditor<Host>();
-  const { handlePointerDown, dragged, over, dropClass, dragGhost, status } = useVaultMove({
+  const { startMove, handlePointerDown, dragged, over, dropClass, dragGhost, status } = useVaultMove({
     openFolder,
     editedId: editing === 'new' ? undefined : editing?.id,
     onLeave: leave,
@@ -267,6 +267,11 @@ export default function HostList() {
                   </div>
                   <IconButton icon="edit" label={t.vault.renameFolder} onClick={() => setNamingFolder(folder)} />
                   <IconButton
+                    icon="right"
+                    label={t.vault.moveItem(folder.name)}
+                    onClick={() => startMove({ kind: 'folder', id: folder.id })}
+                  />
+                  <IconButton
                     icon="trash"
                     label={t.vault.deleteItem(folder.name)}
                     onClick={() => setDeletingFolder(folder)}
@@ -330,6 +335,7 @@ export default function HostList() {
                       onConnect={() => openTab(host.id)}
                       onOpenFiles={() => openInSftp(host.id)}
                       onEdit={() => open(host)}
+                      onMove={() => startMove({ kind: 'host', id: host.id })}
                       onDelete={() => setDeleting(host)}
                     />
                   ))}

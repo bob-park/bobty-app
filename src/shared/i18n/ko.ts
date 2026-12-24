@@ -32,6 +32,7 @@ export const ko: Dict = {
     newFolderIn: (path) => `“${path}” 안에 만들어요.`,
     moving: (name) => `“${name}” 옮기는 중. 옮길 폴더를 여세요.`,
     moveHere: '여기로 옮기기',
+    moveItem: (name) => `${name} 옮기기`,
     moved: (name, target) => `“${name}”을(를) ${target ? `“${target}” 폴더로` : '맨 위로'} 옮겼어요.`,
     all: '전체',
     serverCount: (n) => `서버 ${n}개`,

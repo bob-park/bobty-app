@@ -158,19 +158,7 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
     const listeners = new AbortController();
     const { signal } = listeners;
     /** The name of what was cut. */
-    const handleCut = () => {
-      const item = itemAt(document.activeElement ?? undefined);
-      const moving = find(item);
-
-      if (!moving || isCovered()) {
-        return undefined;
-      }
-
-      setMoved(undefined);
-      setCut(item);
-
-      return moving.kind === 'host' ? moving.host.name : moving.folder.name;
-    };
+    const handleCut = () => handleStartMove(itemAt(document.activeElement ?? undefined));
     const handlePaste = (e: Event) => {
       if (cut && cutItem && !isCovered() && !document.activeElement?.matches('input, textarea, select')) {
         e.preventDefault();
@@ -227,11 +215,25 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
   });
 
   // handle
+  const nameOf = (moving: Moving) => (moving.kind === 'host' ? moving.host.name : moving.folder.name);
   const find = (item?: Item): Moving | undefined => {
     const host = item?.kind === 'host' && hosts.find((h) => h.id === item.id);
     const folder = item?.kind === 'folder' && groups.find((g) => g.id === item.id);
 
     return host ? { kind: 'host', host } : folder ? { kind: 'folder', folder } : undefined;
+  };
+  /** Marks `item` as moving, for "Move here" to finish; the name of it, or nothing if it can't move now. */
+  const handleStartMove = (item?: Item) => {
+    const moving = find(item);
+
+    if (!moving || isCovered()) {
+      return undefined;
+    }
+
+    setMoved(undefined);
+    setCut(item);
+
+    return nameOf(moving);
   };
   const accepts = (item: Item, target?: string) => {
     const moving = find(item);
@@ -357,9 +359,11 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
     setCut(undefined);
   }
 
-  const nameOf = (moving: Moving) => (moving.kind === 'host' ? moving.host.name : moving.folder.name);
-
   return {
+    /** Starts a move without dragging or a shortcut; "Move here" in the bar finishes it. */
+    startMove: (item: Item) => {
+      handleStartMove(item);
+    },
     /** For the elements around sources. */
     handlePointerDown,
     /** The id of what is dragged. */
