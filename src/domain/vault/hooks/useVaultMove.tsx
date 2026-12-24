@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useGroupSave, useGroups } from '@/domain/vault/queries/groups';
 import { useHostSave, useHosts } from '@/domain/vault/queries/hosts';
-import Icon from '@/shared/components/icons/Icon';
 import Button from '@/shared/components/settings/Button';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
@@ -11,10 +10,14 @@ import { canMoveTo, movedHost } from '@/utils/folderTree';
 import { isMac } from '@/utils/platform';
 import { startPointerDrag } from '@/utils/pointerDrag';
 
+import { createPortal } from 'react-dom';
+
 /** A closed folder in the tree opens when the pointer rests on it this long. */
 const HOLD = 600;
 /** What can be moved: an element with one of these holds the id. */
 const SOURCE = '[data-move-host], [data-move-folder]';
+/** Where the focus goes when it was lost with the bar or a question, the first one on screen. */
+const FALLBACK = '[role="treeitem"][tabindex="0"], [data-host-list] button';
 /** Dashed, unlike the outline of the focus. */
 export const DROP_OUTLINE = 'outline-primary outline-2 -outline-offset-2 outline-dashed';
 
@@ -28,11 +31,28 @@ interface Target {
   id?: string;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** How the dragged element looks. */
+interface Shape {
+  /** A copy of it, so it is right in every view. */
+  copy: Node;
+  width: number;
+  radius: string;
+  /** From its top left corner to the pointer. */
+  grip: Point;
+}
+
 interface Drag {
   item: Item;
   /** Only a place that takes the item. */
   over?: Target;
-  at: { x: number; y: number };
+  shape: Shape;
+  /** Its top left corner. */
+  at: Point;
 }
 
 interface VaultMoveOptions {
@@ -78,8 +98,8 @@ const isCovered = () => !!document.querySelector('dialog[open], [popover]:popove
  */
 export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEditor, onHold }: VaultMoveOptions) {
   // ref
-  const label = useRef<HTMLSpanElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
+  const ghost = useRef<HTMLDivElement>(null);
+  const hadCut = useRef(false);
   /** A drag and a question outlive a render, and a sync may change everything meanwhile. */
   const latest = useRef<{
     accepts: (item: Item, target?: string) => boolean;
@@ -119,6 +139,16 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
   useEffect(() => {
     latest.current = { accepts, save, move: handleMove, hold: onHold };
   });
+
+  useEffect(() => {
+    if (hadCut.current && !cut && document.activeElement === document.body) {
+      [...document.querySelectorAll<HTMLElement>(FALLBACK)]
+        .find((element) => element.getClientRects().length > 0)
+        ?.focus({ preventScroll: true });
+    }
+
+    hadCut.current = !!cut;
+  }, [cut]);
 
   useEffect(() => {
     if (!isShown) {
@@ -165,7 +195,7 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
           handlePaste(e);
         } else if (e.key === 'Escape' && !isCovered() && !(e.target as Element).closest('form, [role="dialog"]')) {
           // In a form Escape closes the form.
-          handleUncut();
+          setCut(undefined);
         }
       },
       { signal },
@@ -187,6 +217,13 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
     document.addEventListener('paste', handlePaste, { signal });
 
     return () => listeners.abort();
+  });
+
+  // useLayoutEffect
+  useLayoutEffect(() => {
+    if (drag) {
+      ghost.current?.firstElementChild?.replaceChildren(drag.shape.copy);
+    }
   });
 
   // handle
@@ -226,41 +263,34 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
       save(item, target);
     }
   };
-  const handleUncut = () => {
-    // The bar goes, and the focus with it.
-    if (bar.current?.contains(document.activeElement)) {
-      document.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
-    }
-
-    setCut(undefined);
-  };
   const handleMoved = (id: string, name: string, parentId?: string) => {
     setMoved({ name, target: groups.find((g) => g.id === parentId)?.name });
 
     if (id === cut?.id) {
-      handleUncut();
+      setCut(undefined);
     }
   };
 
   const handlePointerDown = (down: React.PointerEvent) => {
     const element = down.target as HTMLElement;
+    const source = element.closest<HTMLElement>(SOURCE);
     const item = itemAt(element);
 
-    if (down.button !== 0 || !item || element.closest('[data-no-drag]')) {
+    if (down.button !== 0 || !source || !item || element.closest('[data-no-drag]')) {
       return;
     }
 
-    const at = { x: down.clientX, y: down.clientY };
+    const pointer = { x: down.clientX, y: down.clientY };
     const listeners = new AbortController();
-    let isDragging = false;
+    let shape: Shape | undefined;
     let over: Target | undefined;
     let place: HTMLElement | undefined;
     let hold: ReturnType<typeof setTimeout> | undefined;
 
-    const update = () => {
+    const update = (dragged: Shape) => {
       const previous = place;
 
-      place = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>('[data-drop]') ?? undefined;
+      place = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>('[data-drop]') ?? undefined;
 
       const id = place?.dataset.drop || undefined;
 
@@ -275,26 +305,32 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
       }
 
       // Not a render for every step of the pointer.
-      if (label.current) {
-        Object.assign(label.current.style, { left: `${at.x + 12}px`, top: `${at.y + 12}px` });
+      const at = { x: pointer.x - dragged.grip.x, y: pointer.y - dragged.grip.y };
+
+      if (ghost.current) {
+        Object.assign(ghost.current.style, { left: `${at.x}px`, top: `${at.y}px` });
       }
 
       setDrag((prev) =>
-        prev && !prev.over === !over && prev.over?.id === over?.id ? prev : { item, over, at: { ...at } },
+        prev && !prev.over === !over && prev.over?.id === over?.id ? prev : { item, over, shape: dragged, at },
       );
     };
 
     startPointerDrag(down, {
       onMove: (e) => {
-        Object.assign(at, { x: e.clientX, y: e.clientY });
+        if (!shape) {
+          const { left, top, width } = source.getBoundingClientRect();
+          const radius = getComputedStyle(source).borderRadius;
+          const grip = { x: pointer.x - left, y: pointer.y - top };
+          const started = { copy: source.cloneNode(true), width, radius, grip };
 
-        if (!isDragging) {
-          isDragging = true;
+          shape = started;
           // The wheel moves the places under a pointer that rests.
-          window.addEventListener('scroll', update, { capture: true, signal: listeners.signal });
+          window.addEventListener('scroll', () => update(started), { capture: true, signal: listeners.signal });
         }
 
-        update();
+        Object.assign(pointer, { x: e.clientX, y: e.clientY });
+        update(shape);
       },
       onDrop: () => {
         if (over) {
@@ -306,7 +342,7 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
         listeners.abort();
         setDrag(undefined);
 
-        if (isDragging) {
+        if (shape) {
           swallowClick();
         }
       },
@@ -315,13 +351,19 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
 
   const here = groups.some((g) => g.id === openFolder) ? openFolder : undefined;
   const cutItem = find(cut);
-  const dragged = find(drag?.item);
+
+  // A later sync must not bring the mark back.
+  if (cut && !cutItem) {
+    setCut(undefined);
+  }
+
   const nameOf = (moving: Moving) => (moving.kind === 'host' ? moving.host.name : moving.folder.name);
 
   return {
     /** For the elements around sources. */
     handlePointerDown,
-    isDragging: !!drag,
+    /** The id of what is dragged. */
+    dragged: drag?.item.id,
     /** The place an item is dragged over, if it takes it. */
     over: drag?.over,
     /** For a target that can't be opened by resting on it. */
@@ -333,31 +375,44 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
       return drag.over && drag.over.id === id
         ? DROP_OUTLINE
         : // Without it a refused place would still show its hover style.
-          !accepts(drag.item, id) && 'pointer-events-none';
+          !accepts(drag.item, id) && ['pointer-events-none', id === drag.item.id && 'opacity-50'];
     },
-    dragLabel: drag && dragged && (
-      <span
-        ref={label}
-        className="bg-primary text-primary-content pointer-events-none fixed z-20 flex max-w-75 items-center gap-1.5 rounded-lg px-2 py-1 text-xs"
-        style={{ left: drag.at.x + 12, top: drag.at.y + 12 }}
-      >
-        <Icon name={dragged.kind === 'host' ? 'server' : 'folder'} />
-        <span className="truncate">{nameOf(dragged)}</span>
-        {drag.over && <b className="flex-none font-semibold">· {t.vault.moveHere}</b>}
-      </span>
-    ),
+    /** On `body`: a container query around it would shift a fixed element. */
+    dragGhost:
+      drag &&
+      find(drag.item) &&
+      createPortal(
+        <div
+          ref={ghost}
+          inert
+          className="pointer-events-none fixed z-50"
+          style={{ left: drag.at.x, top: drag.at.y, width: drag.shape.width }}
+        >
+          {/* As in the list: a container for its queries, and no bullet for an `li`. The outline is for rows, which have no edge. */}
+          <div
+            className="bg-card outline-base-300 shadow-lift @container list-none opacity-70 outline"
+            style={{ borderRadius: drag.shape.radius }}
+          />
+          {drag.over && (
+            <span
+              className="bg-primary text-primary-content absolute rounded-lg px-2 py-1 text-xs font-semibold whitespace-nowrap"
+              style={{ left: drag.shape.grip.x + 12, top: drag.shape.grip.y + 12 }}
+            >
+              {t.vault.moveHere}
+            </span>
+          )}
+        </div>,
+        document.body,
+      ),
     status: (
       <div role="status" className="flex-none">
         {cut && cutItem && (
-          <div
-            ref={bar}
-            className="bg-subtle mx-3 my-1 flex flex-wrap items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3"
-          >
+          <div className="bg-subtle mx-3 my-1 flex flex-wrap items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
             <span className="min-w-40 flex-1 break-words">{t.vault.moving(nameOf(cutItem))}</span>
             <Button disabled={!accepts(cut, here)} onClick={() => handleMove(cut, here)}>
               {t.vault.moveHere}
             </Button>
-            <Button variant="ghost" onClick={handleUncut}>
+            <Button variant="ghost" onClick={() => setCut(undefined)}>
               {t.common.cancel}
             </Button>
           </div>

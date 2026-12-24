@@ -18,7 +18,8 @@ interface FolderTreeProps {
   selected?: string;
   /** Ids of the open folders. */
   open: string[];
-  isDragging: boolean;
+  /** The id of what is dragged, also a server. */
+  dragged?: string;
   /** The row a dragged item would go to. */
   dragOver?: { id?: string };
   onToggle: (id: string) => void;
@@ -47,7 +48,7 @@ export default function FolderTree({
   total,
   selected,
   open,
-  isDragging,
+  dragged,
   dragOver,
   onToggle,
   onSelect,
@@ -148,7 +149,8 @@ export default function FolderTree({
                   // Muted text is too faint on these colors in the dark theme.
                   isSelected
                     ? 'bg-accent-subtle font-semibold [--vee-muted:var(--color-base-content)]'
-                    : !isDragging && 'hover:bg-subtle hover:[--vee-muted:var(--color-base-content)]',
+                    : !dragged && 'hover:bg-subtle hover:[--vee-muted:var(--color-base-content)]',
+                  dragged && dragged === id && 'opacity-50',
                   dragOver && dragOver.id === id && DROP_OUTLINE,
                 )}
                 style={{ paddingLeft: 4 + depth * 14 }}

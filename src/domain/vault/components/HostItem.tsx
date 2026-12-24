@@ -13,6 +13,8 @@ export interface HostItemProps {
   /** Only while connected. */
   connection?: { latencyMs?: number };
   selected: boolean;
+  /** While a copy of it follows the pointer. */
+  isDragged: boolean;
   onConnect: () => void;
   onOpenFiles: () => void;
   onEdit: () => void;
@@ -61,6 +63,7 @@ export default function HostItem({
   folder,
   connection,
   selected,
+  isDragged,
   onConnect,
   onOpenFiles,
   onEdit,
@@ -88,7 +91,7 @@ export default function HostItem({
       <IconButton icon="folder" label={t.vault.openFiles(host.name)} onClick={onOpenFiles} />
     </div>
   );
-  const ring = selected && 'outline-primary outline-2 -outline-offset-2';
+  const state = [selected && 'outline-primary outline-2 -outline-offset-2', isDragged && 'opacity-50'];
 
   if (view === 'list') {
     return (
@@ -98,7 +101,7 @@ export default function HostItem({
         className={cx(
           // Muted text is too faint on the hover color of the dark theme.
           'border-divider hover:bg-subtle relative flex items-center gap-3 border-b px-3 py-1.5 last:border-b-0 hover:[--vee-muted:var(--color-base-content)]',
-          ring,
+          state,
         )}
       >
         {connect}
@@ -126,7 +129,7 @@ export default function HostItem({
       data-move-host={host.id}
       className={cx(
         'border-divider bg-base-200 hover:border-base-300 hover:shadow-lift relative h-28 overflow-hidden rounded-[14px] border p-3 hover:-translate-y-0.5',
-        ring,
+        state,
       )}
     >
       {connect}

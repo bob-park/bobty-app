@@ -49,7 +49,7 @@ export default function HostList() {
   // hooks
   const { t } = useI18n();
   const { editing, form, open, leave, close, markDirty, discardDialog } = useEditor<Host>();
-  const { handlePointerDown, isDragging, over, dropClass, dragLabel, status } = useVaultMove({
+  const { handlePointerDown, dragged, over, dropClass, dragGhost, status } = useVaultMove({
     openFolder,
     editedId: editing === 'new' ? undefined : editing?.id,
     onLeave: leave,
@@ -132,7 +132,7 @@ export default function HostList() {
           total={hosts.length}
           selected={folder?.id}
           open={openInTree}
-          isDragging={isDragging}
+          dragged={dragged}
           dragOver={over}
           onToggle={handleToggle}
           onSelect={handleOpenFolder}
@@ -210,6 +210,7 @@ export default function HostList() {
         {/* The key: each folder starts at its top. */}
         <div
           key={folder?.id}
+          data-host-list
           className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3"
           onPointerDown={handlePointerDown}
         >
@@ -298,7 +299,7 @@ export default function HostList() {
                   className={cx(
                     view === 'grid' ? CARDS : '@container overflow-hidden rounded-xl',
                     // Servers take nothing, so they don't react to the pointer either.
-                    isDragging && 'pointer-events-none',
+                    dragged && 'pointer-events-none',
                   )}
                 >
                   {shown.map((host) => (
@@ -309,6 +310,7 @@ export default function HostList() {
                       folder={flat ? folderPathName(groups, host.groupId) : undefined}
                       connection={connections.find((c) => c.hostId === host.id)}
                       selected={editing !== 'new' && editing?.id === host.id}
+                      isDragged={dragged === host.id}
                       onConnect={() => openTab(host.id)}
                       onOpenFiles={() => openInSftp(host.id)}
                       onEdit={() => open(host)}
@@ -342,7 +344,7 @@ export default function HostList() {
           onClose={close}
         />
       )}
-      {dragLabel}
+      {dragGhost}
       {discardDialog}
       {deleting && (
         <ConfirmDialog
