@@ -29,8 +29,9 @@ pub fn file_name(key_name: &str) -> String {
     }
 }
 
-/// Writes `pem` with a final newline, readable only by the user on Unix.
+/// Writes `pem` trimmed, with one final newline, readable only by the user on Unix.
 pub fn write(path: &Path, pem: &str) -> AppResult<()> {
+    let pem = pem.trim();
     let mut options = std::fs::OpenOptions::new();
     // Not truncated on open: an existing file is made private before its content goes.
     options.create(true).write(true).truncate(false);
@@ -41,9 +42,7 @@ pub fn write(path: &Path, pem: &str) -> AppResult<()> {
     file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
     file.set_len(0)?;
     file.write_all(pem.as_bytes())?;
-    if !pem.ends_with('\n') {
-        file.write_all(b"\n")?;
-    }
+    file.write_all(b"\n")?;
     Ok(())
 }
 
@@ -79,6 +78,9 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "PEM\n");
         write(&path, "PEM\n").unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "PEM\n");
+        // OpenSSH rejects a key file that starts with blank lines.
+        write(&path, "\n  \nBEGIN\nEND  \n\n\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "BEGIN\nEND\n");
     }
 
     #[cfg(unix)]
