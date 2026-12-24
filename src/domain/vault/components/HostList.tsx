@@ -11,8 +11,10 @@ import useEditor from '@/domain/vault/components/useEditor';
 import useVaultMove from '@/domain/vault/hooks/useVaultMove';
 import { useGroups } from '@/domain/vault/queries/groups';
 import { useHostDelete, useHosts } from '@/domain/vault/queries/hosts';
+import { FOLDER_TREE } from '@/domain/vault/store/slice';
 import call from '@/shared/api';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
+import SidebarDivider from '@/shared/components/SidebarDivider';
 import { FOCUS_RING } from '@/shared/components/form/Field';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
@@ -45,6 +47,8 @@ export default function HostList() {
   // store
   const openTab = useStore((s) => s.openTab);
   const openInSftp = useStore((s) => s.openInSftp);
+  const treeWidth = useStore((s) => s.treeWidth);
+  const setTreeWidth = useStore((s) => s.setTreeWidth);
 
   // hooks
   const { t } = useI18n();
@@ -126,7 +130,11 @@ export default function HostList() {
   return (
     <>
       {/* Beside an editor a narrow window has no room for it. */}
-      <div className={cx('flex-none', editing ? 'hidden @min-[900px]:flex' : 'flex')} onPointerDown={handlePointerDown}>
+      <div
+        className={cx('relative flex-none', editing ? 'hidden max-w-1/4 @min-[900px]:block' : 'max-w-1/2')}
+        style={{ width: treeWidth }}
+        onPointerDown={handlePointerDown}
+      >
         <FolderTree
           nodes={tree}
           total={hosts.length}
@@ -137,6 +145,13 @@ export default function HostList() {
           onToggle={handleToggle}
           onSelect={handleOpenFolder}
           onNew={handleNewFolder}
+        />
+        <SidebarDivider
+          edge="right"
+          width={treeWidth}
+          limits={FOLDER_TREE}
+          label={t.vault.resizeFolders}
+          onChange={setTreeWidth}
         />
       </div>
       <div className="bg-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl">

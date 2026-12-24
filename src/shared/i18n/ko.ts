@@ -26,6 +26,7 @@ export const ko: Dict = {
     addServer: '서버 추가',
     editServer: '서버 편집',
     folders: '폴더',
+    resizeFolders: '폴더 영역 크기 조절',
     newFolder: '새 폴더',
     renameFolder: '폴더 이름 변경',
     newFolderIn: (path) => `“${path}” 안에 만들어요.`,

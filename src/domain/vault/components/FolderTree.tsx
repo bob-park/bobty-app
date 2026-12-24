@@ -113,7 +113,7 @@ export default function FolderTree({
   };
 
   return (
-    <div className="bg-card flex w-50 flex-none flex-col overflow-hidden rounded-xl">
+    <div className="bg-card flex h-full flex-col overflow-hidden rounded-xl">
       <div className="flex flex-none items-center pt-3 pr-2 pb-2 pl-4">
         <h2 className="flex-1 truncate font-semibold">{t.vault.folders}</h2>
         <IconButton icon="newFolder" label={t.vault.newFolder} onClick={onNew} />

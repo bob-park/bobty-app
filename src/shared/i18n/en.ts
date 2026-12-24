@@ -26,6 +26,7 @@ export const en = {
     addServer: 'Add server',
     editServer: 'Edit server',
     folders: 'Folders',
+    resizeFolders: 'Resize folders',
     newFolder: 'New folder',
     renameFolder: 'Rename folder',
     newFolderIn: (path: string) => `Created in “${path}”.`,
