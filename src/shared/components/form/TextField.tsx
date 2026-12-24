@@ -13,11 +13,22 @@ type TextFieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChang
   error?: string;
   /** Hidden until the user presses its show button. */
   secret?: boolean;
+  /** Called when the show button reveals the value. */
+  onShow?: () => void;
   onChange: (value: string) => void;
   ref?: React.Ref<HTMLInputElement>;
 };
 
-export default function TextField({ label, hint, error, secret, className, onChange, ...props }: TextFieldProps) {
+export default function TextField({
+  label,
+  hint,
+  error,
+  secret,
+  className,
+  onShow,
+  onChange,
+  ...props
+}: TextFieldProps) {
   // state
   const [isShown, setIsShown] = useState(false);
 
@@ -46,7 +57,13 @@ export default function TextField({ label, hint, error, secret, className, onCha
             icon={isShown ? 'eyeOff' : 'eye'}
             label={isShown ? t.common.hide(label) : t.common.show(label)}
             className="absolute top-0.5 right-0.5 size-7!"
-            onClick={() => setIsShown(!isShown)}
+            onClick={() => {
+              if (!isShown) {
+                onShow?.();
+              }
+
+              setIsShown(!isShown);
+            }}
           />
         )}
       </div>

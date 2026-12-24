@@ -3,13 +3,12 @@ import { useState } from 'react';
 import type { Group } from '@/domain/vault/apis/groups.dto';
 import { revealPassword } from '@/domain/vault/apis/hosts';
 import type { AuthKind, Host, SecretInput } from '@/domain/vault/apis/hosts.dto';
-import { copyText } from '@/domain/vault/apis/keys';
 import EditorPanel from '@/domain/vault/components/EditorPanel';
 import KeySelect from '@/domain/vault/components/KeySelect';
+import SavedSecretField from '@/domain/vault/components/SavedSecretField';
 import TagInput from '@/domain/vault/components/TagInput';
 import { useHostDuplicate, useHostSave } from '@/domain/vault/queries/hosts';
 import { useKeys } from '@/domain/vault/queries/keys';
-import type { AppError } from '@/shared/api/common.dto';
 import TextField from '@/shared/components/form/TextField';
 import IconButton from '@/shared/components/icons/IconButton';
 import Button from '@/shared/components/settings/Button';
@@ -62,7 +61,7 @@ export default function HostEditor({
   const [showErrors, setShowErrors] = useState(false);
 
   // store
-  const isShown = useStore((s) => s.activeTab === 'vault');
+  const isShown = useStore((s) => s.activeTab === 'vault' && s.vaultSection === 'servers');
 
   // hooks
   const { t } = useI18n();
@@ -181,30 +180,18 @@ export default function HostEditor({
           onChange={(authKind) => change({ authKind })}
         />
       </div>
-      {form.authKind === 'password' &&
-        (password.action === 'keep' && host ? (
-          <div>
-            <span className="mb-1.5 block text-xs font-medium">{t.vault.password}</span>
-            <div className="flex items-center gap-1">
-              {/* The key: another tab hides the Vault without unmounting it. */}
-              <SavedPassword key={String(isShown)} hostId={host.id} />
-              <Button variant="ghost" onClick={() => changePassword({ action: 'set', value: '' })}>
-                {t.vault.replace}
-              </Button>
-              <Button variant="ghost" onClick={() => changePassword({ action: 'clear' })}>
-                {t.vault.remove}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <TextField
-            secret
-            label={t.vault.password}
-            hint={t.vault.passwordHint}
-            value={password.action === 'set' ? password.value : ''}
-            onChange={(value) => changePassword({ action: 'set', value })}
-          />
-        ))}
+      {form.authKind === 'password' && (
+        <SavedSecretField
+          // The key forgets a loaded password when the servers are hidden without unmounting this.
+          key={String(isShown)}
+          label={t.vault.password}
+          hint={t.vault.passwordHint}
+          hasSaved={!!host?.hasPassword}
+          load={() => revealPassword(host!.id)}
+          value={password}
+          onChange={changePassword}
+        />
+      )}
       {form.authKind === 'key' && (
         <KeySelect keys={keys} value={form.keyId} error={shown.keyId} onChange={(keyId) => change({ keyId })} />
       )}
@@ -216,47 +203,5 @@ export default function HostEditor({
       )}
       <TagInput value={form.tags} suggestions={tags} onChange={(value) => change({ tags: value })} />
     </EditorPanel>
-  );
-}
-
-/** Holds the saved password only while it is on screen. */
-function SavedPassword({ hostId }: { hostId: string }) {
-  // state
-  const [revealed, setRevealed] = useState<string>();
-
-  // store
-  const showError = useStore((s) => s.showError);
-
-  // hooks
-  const { t } = useI18n();
-
-  // handle
-  const handleReveal = () => {
-    if (revealed !== undefined) {
-      setRevealed(undefined);
-    } else {
-      revealPassword(hostId).then(
-        (saved) => setRevealed(saved ?? ''),
-        (error: AppError) => showError(error),
-      );
-    }
-  };
-
-  return (
-    <>
-      {revealed === undefined ? (
-        <span className="text-muted flex-1">{t.vault.saved}</span>
-      ) : (
-        <>
-          <span className="min-w-0 flex-1 font-mono text-xs break-all select-text">{revealed}</span>
-          <IconButton icon="copy" label={t.vault.copyPassword} onClick={() => copyText(revealed)} />
-        </>
-      )}
-      <IconButton
-        icon={revealed === undefined ? 'eye' : 'eyeOff'}
-        label={(revealed === undefined ? t.common.show : t.common.hide)(t.vault.password)}
-        onClick={handleReveal}
-      />
-    </>
   );
 }

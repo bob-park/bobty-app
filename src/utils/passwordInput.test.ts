@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { passwordToSave } from './passwordInput.ts';
+import { passwordToSave, secretInput } from './passwordInput.ts';
 
 test('an empty field of a server without a password changes nothing', () => {
   // The password may only be missing here, and sync brings it back.
@@ -16,4 +16,12 @@ test('emptying or removing a saved password clears it', () => {
 test('a typed or untouched password goes as it is', () => {
   assert.deepEqual(passwordToSave(false, { action: 'set', value: 'pw' }), { action: 'set', value: 'pw' });
   assert.deepEqual(passwordToSave(true, { action: 'keep' }), { action: 'keep' });
+});
+
+test('typing into a stored secret keeps, sets or empties it', () => {
+  assert.deepEqual(secretInput('pw', 'pw'), { action: 'keep' });
+  assert.deepEqual(secretInput('pw', 'x'), { action: 'set', value: 'x' });
+  assert.deepEqual(secretInput('pw', ''), { action: 'set', value: '' });
+  assert.deepEqual(passwordToSave(true, secretInput('pw', '')), { action: 'clear' });
+  assert.deepEqual(secretInput(undefined, 'x'), { action: 'set', value: 'x' });
 });
