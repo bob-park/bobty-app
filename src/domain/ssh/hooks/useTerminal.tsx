@@ -129,7 +129,7 @@ export default function useTerminal(paneId: string, hostId: string) {
     const handleClosed = (code?: string) => {
       setPrompt(undefined);
       refreshKnownHosts();
-      updatePane(paneId, { status: 'closed', code });
+      updatePane(paneId, { status: 'closed', code, sessionId: undefined });
     };
     const handleEvent = (event: SessionEvent) => {
       if (isDone) {
@@ -163,7 +163,7 @@ export default function useTerminal(paneId: string, hostId: string) {
       }
     });
 
-    updatePane(paneId, { status: 'connecting', code: undefined });
+    updatePane(paneId, { status: 'connecting', code: undefined, sessionId: undefined });
     openTerminal({
       hostId,
       ...size,
@@ -182,6 +182,7 @@ export default function useTerminal(paneId: string, hostId: string) {
         }
 
         sessionId = id;
+        updatePane(paneId, { sessionId: id });
         ack(early);
 
         // Resized while opening.

@@ -2,6 +2,7 @@
 
 pub mod commands;
 mod connect;
+mod exec;
 mod file_links;
 pub mod key;
 mod model;

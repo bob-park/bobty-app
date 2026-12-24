@@ -308,6 +308,7 @@ export const en = {
     CONNECT_TIMEOUT: "The server didn't answer in time.",
     AUTH_FAILED: 'The server rejected the login. Check the username, password or key.',
     UNSUPPORTED_SERVER: "This server only supports old, unsafe encryption, so Bobty can't connect.",
+    CHANNEL_REFUSED: 'The server accepts no more channels. Try closing a terminal pane.',
     DISCONNECTED: 'The connection was lost.',
     SFTP_UNAVAILABLE: "This server doesn't offer file transfer (SFTP).",
     NOT_FOUND: 'It is no longer there. Refresh the list.',

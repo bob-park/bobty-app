@@ -58,6 +58,9 @@ pub enum AppError {
     /// The server refused a file operation without a precise reason.
     #[error("the server refused: {0}")]
     Remote(String),
+    /// The server's limit for channels is reached on every connection.
+    #[error("the server opens no more channels")]
+    ChannelRefused,
     #[error("the connection was lost")]
     Disconnected,
     #[error("cancelled")]
@@ -90,6 +93,7 @@ impl AppError {
             AppError::SourceChanged => "SOURCE_CHANGED",
             AppError::ReplaceInterrupted => "REPLACE_INTERRUPTED",
             AppError::Remote(_) => "REMOTE_FAILED",
+            AppError::ChannelRefused => "CHANNEL_REFUSED",
             AppError::Disconnected => "DISCONNECTED",
             AppError::Cancelled => "CANCELLED",
         }

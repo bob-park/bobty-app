@@ -7,7 +7,7 @@ use russh::keys::{Algorithm, PrivateKey, PublicKey};
 use russh::server::{Auth, Handler, Msg, Response, Session};
 use russh::{Channel, ChannelId, MethodKind, MethodSet, server};
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use zeroize::Zeroizing;
@@ -44,6 +44,16 @@ pub struct Options {
     pub max_sessions: usize,
     /// What the server answers to the question about its system.
     pub os: Option<&'static str>,
+    /// Answers to commands that contain the text. Others are refused.
+    pub commands: Vec<(&'static str, Reply)>,
+}
+
+#[derive(Clone, Default)]
+pub struct Reply {
+    pub stdout: Vec<u8>,
+    pub stderr: &'static str,
+    pub status: u32,
+    pub delay: Duration,
 }
 
 impl Default for Options {
@@ -61,6 +71,7 @@ impl Default for Options {
             sftp: None,
             max_sessions: 10,
             os: None,
+            commands: vec![],
         }
     }
 }
@@ -74,6 +85,9 @@ pub struct Log {
     pub disconnects: usize,
     /// Shells running right now.
     pub shells: usize,
+    /// Session channels open right now, with the port of their connection.
+    pub channels: HashSet<(u16, ChannelId)>,
+    pub commands: Vec<String>,
     pub term: String,
     pub size: (u32, u32),
 }
@@ -125,7 +139,7 @@ impl TestServer {
                     methods: config.methods.clone(),
                     log: log2.clone(),
                     round: 0,
-                    sessions: 0,
+                    peer: stream.peer_addr().unwrap().port(),
                     logged_in: false,
                 };
                 let config = config.clone();
@@ -190,7 +204,7 @@ struct Client {
     methods: MethodSet,
     log: Arc<Mutex<Log>>,
     round: usize,
-    sessions: usize,
+    peer: u16,
     logged_in: bool,
 }
 
@@ -204,6 +218,11 @@ impl Drop for Client {
 }
 
 impl Client {
+    fn sessions(&self) -> usize {
+        let log = self.log.lock().unwrap();
+        log.channels.iter().filter(|c| c.0 == self.peer).count()
+    }
+
     fn saw(&self, credential: String) {
         self.log.lock().unwrap().credentials.push(credential);
     }
@@ -302,16 +321,27 @@ impl Handler for Client {
         reply: server::ChannelOpenHandle,
         _: &mut Session,
     ) -> Result<(), Self::Error> {
-        if self.options.first_stalls && self.sessions > 0 && self.log.lock().unwrap().logins == 1 {
+        let sessions = self.sessions();
+        if self.options.first_stalls && sessions > 0 && self.log.lock().unwrap().logins == 1 {
             std::future::pending::<()>().await;
         }
-        if self.sessions >= self.options.max_sessions {
+        if sessions >= self.options.max_sessions {
             // Dropping the reply refuses the channel.
             return Ok(());
         }
-        self.sessions += 1;
+        self.log
+            .lock()
+            .unwrap()
+            .channels
+            .insert((self.peer, channel.id()));
         reply.accept().await;
         self.waiting.insert(channel.id(), channel);
+        Ok(())
+    }
+
+    /// Only called when the client closes first.
+    async fn channel_close(&mut self, id: ChannelId, _: &mut Session) -> Result<(), Self::Error> {
+        self.log.lock().unwrap().channels.remove(&(self.peer, id));
         Ok(())
     }
 
@@ -336,14 +366,37 @@ impl Handler for Client {
     async fn exec_request(
         &mut self,
         channel: ChannelId,
-        _: &[u8],
+        command: &[u8],
         session: &mut Session,
     ) -> Result<(), Self::Error> {
+        let command = String::from_utf8(command.to_vec()).unwrap();
+        self.log.lock().unwrap().commands.push(command.clone());
+        let known = |(text, _): &&(&str, Reply)| command.contains(text);
+        if let Some((_, reply)) = self.options.commands.iter().find(known).cloned() {
+            session.channel_success(channel)?;
+            let channel = self.waiting.remove(&channel).unwrap();
+            let (log, id) = (self.log.clone(), (self.peer, channel.id()));
+            tokio::spawn(async move {
+                tokio::time::sleep(reply.delay).await;
+                let _ = channel.data_bytes(reply.stdout).await;
+                let _ = channel.extended_data(1, reply.stderr.as_bytes()).await;
+                let _ = channel.exit_status(reply.status).await;
+                if channel.close().await.is_ok() {
+                    log.lock().unwrap().channels.remove(&id);
+                }
+            });
+            return Ok(());
+        }
         let Some(os) = self.options.os else {
             return session.channel_failure(channel);
         };
         session.channel_success(channel)?;
         session.data(channel, os)?;
+        self.log
+            .lock()
+            .unwrap()
+            .channels
+            .remove(&(self.peer, channel));
         session.close(channel)
     }
 

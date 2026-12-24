@@ -19,7 +19,7 @@ use tokio::time::timeout;
 const HIGH_WATER: usize = 256 * 1024;
 const CHUNK: usize = 32 * 1024;
 /// For opening a channel. russh itself notices a dead connection only after a minute.
-const CHANNEL_LIMIT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
+pub(super) const CHANNEL_LIMIT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
 const PING_EVERY: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
@@ -37,6 +37,8 @@ struct Inner {
 struct Session {
     input: mpsc::UnboundedSender<Input>,
     flow: Arc<Flow>,
+    /// Once connected.
+    link: Option<(Target, Weak<Link>)>,
     /// Dropped to close the session.
     _open: oneshot::Sender<()>,
 }
@@ -99,16 +101,20 @@ impl Sessions {
         let session = Session {
             input,
             flow: flow.clone(),
+            link: None,
             _open: open,
         };
         inner.sessions.lock().unwrap().insert(id, session);
         tokio::spawn(async move {
             output.event(SessionEvent::Connecting);
             let work = async {
-                let (_link, channel) = tokio::select! {
+                let (link, channel) = tokio::select! {
                     r = inner.channel(&target, &credentials, delegate) => r?,
                     _ = &mut closed => return Ok(()),
                 };
+                if let Some(session) = inner.sessions.lock().unwrap().get_mut(&id) {
+                    session.link = Some((target.clone(), Arc::downgrade(&link)));
+                }
                 run(channel, size, input_rx, &flow, &*output, closed).await
             };
             let code = work.await.err().map(|e: AppError| {
@@ -161,6 +167,36 @@ impl Sessions {
 
     pub fn connections(&self) -> Vec<ConnectionInfo> {
         self.0.list()
+    }
+
+    /// `None` until the session is connected.
+    pub fn target(&self, id: u64) -> Option<Target> {
+        let sessions = self.0.sessions.lock().unwrap();
+        Some(sessions.get(&id)?.link.as_ref()?.0.clone())
+    }
+
+    /// The live connections to the session's server, its own first.
+    pub(super) fn handles(&self, id: u64) -> Vec<Arc<Handle<Client>>> {
+        let own = {
+            let sessions = self.0.sessions.lock().unwrap();
+            sessions.get(&id).and_then(|s| s.link.clone())
+        };
+        let Some((target, own)) = own else {
+            return vec![];
+        };
+        let mut links = vec![own.clone()];
+        let slot = self.0.links.lock().unwrap().get(&target).cloned();
+        // Locked while a pane logs in, maybe for as long as its question is open: don't wait.
+        if let Some(others) = slot.as_ref().and_then(|s| s.try_lock().ok()) {
+            links.extend(others.iter().filter(|l| !l.ptr_eq(&own)).cloned());
+        }
+        links
+            .iter()
+            .filter_map(Weak::upgrade)
+            .filter(|l| !l.handle.is_closed())
+            // Not the link itself: the server counts as disconnected with its last pane.
+            .map(|l| l.handle.clone())
+            .collect()
     }
 
     /// Those of a live connection. `None` while one is still logging in.
@@ -336,7 +372,7 @@ async fn write(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::domain::ssh::model::{Answer, BoxFuture, Prompt};
     use crate::domain::ssh::test_server::*;
@@ -344,7 +380,7 @@ mod tests {
     use zeroize::Zeroizing;
 
     #[derive(Default)]
-    struct Page {
+    pub struct Page {
         data: Mutex<Vec<u8>>,
         events: Mutex<Vec<SessionEvent>>,
     }
@@ -372,7 +408,7 @@ mod tests {
         }
     }
 
-    async fn until(what: &str, check: impl Fn() -> bool) {
+    pub async fn until(what: &str, check: impl Fn() -> bool) {
         for _ in 0..500 {
             if check() {
                 return;
@@ -382,7 +418,7 @@ mod tests {
         panic!("timed out: {what}");
     }
 
-    fn sessions() -> Sessions {
+    pub fn sessions() -> Sessions {
         Sessions::new(|_| {})
     }
 
@@ -390,7 +426,7 @@ mod tests {
         Credentials::Password(Zeroizing::new("right".into()))
     }
 
-    async fn connected(
+    pub async fn connected(
         s: &Sessions,
         server: &TestServer,
         d: Arc<TestDelegate>,

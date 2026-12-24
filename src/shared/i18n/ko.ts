@@ -305,6 +305,7 @@ export const ko: Dict = {
     CONNECT_TIMEOUT: '서버가 제때 응답하지 않았어요.',
     AUTH_FAILED: '서버가 로그인을 거부했어요. 사용자 이름과 비밀번호 또는 키를 확인해 주세요.',
     UNSUPPORTED_SERVER: '오래되고 안전하지 않은 암호 방식만 지원하는 서버라 접속할 수 없어요.',
+    CHANNEL_REFUSED: '서버가 연결을 더 받지 않아요. 터미널 칸을 하나 닫아 보세요.',
     DISCONNECTED: '연결이 끊겼어요.',
     SFTP_UNAVAILABLE: '파일 전송(SFTP)을 지원하지 않는 서버예요.',
     NOT_FOUND: '더 이상 없는 항목이에요. 목록을 새로고침해 주세요.',

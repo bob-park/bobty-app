@@ -1,45 +1,25 @@
 //! Which system a server runs, for its icon.
 
 use super::connect::Client;
+use super::exec;
 use super::model::{Delegate, Target};
-use russh::ChannelMsg;
 use russh::client::Handle;
 use std::sync::Arc;
-use std::time::Duration;
 
 /// Linux knows the first, macOS and BSD the second, Windows the third.
 const QUESTION: &str = "cat /etc/os-release || uname -s || ver";
-const LIMIT: Duration = Duration::from_secs(10);
-const MAX_ANSWER: usize = 16 * 1024;
 
 /// Asks in the background. A server that doesn't answer keeps the icon it has. Call it after the
 /// channel the user waits for is open: some servers allow only one.
 pub fn detect(handle: Arc<Handle<Client>>, target: &Target, delegate: Arc<dyn Delegate>) {
     let host_id = target.host_id.clone();
     tokio::spawn(async move {
-        if let Ok(Some(answer)) = tokio::time::timeout(LIMIT, ask(&handle)).await
-            && let Some(os) = parse(&answer)
+        if let Ok(answer) = exec::on(&handle, QUESTION).await
+            && let Some(os) = parse(&String::from_utf8_lossy(&answer.stdout))
         {
             delegate.found_os(&host_id, &os);
         }
     });
-}
-
-async fn ask(handle: &Handle<Client>) -> Option<String> {
-    let mut channel = handle.channel_open_session().await.ok()?;
-    channel.exec(true, QUESTION).await.ok()?;
-    let mut answer = Vec::new();
-    while let Some(msg) = channel.wait().await {
-        match msg {
-            ChannelMsg::Data { data } => answer.extend_from_slice(&data),
-            ChannelMsg::Failure => break,
-            _ => {}
-        }
-        if answer.len() > MAX_ANSWER {
-            break;
-        }
-    }
-    Some(String::from_utf8_lossy(&answer).into_owned())
 }
 
 fn parse(answer: &str) -> Option<String> {
