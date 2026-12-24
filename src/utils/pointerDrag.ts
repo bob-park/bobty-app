@@ -24,14 +24,6 @@ export function startPointerDrag(down: React.PointerEvent, { onMove, onDrop, onE
   window.addEventListener(
     'pointermove',
     (e) => {
-      // The release was missed, e.g. taken by a native menu.
-      // eslint-disable-next-line no-bitwise -- one bit per button, the first is the main one
-      if (!(e.buttons & 1)) {
-        handleEnd();
-
-        return;
-      }
-
       isDragging ||= Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > THRESHOLD;
 
       if (isDragging) {
@@ -52,6 +44,11 @@ export function startPointerDrag(down: React.PointerEvent, { onMove, onDrop, onE
     { signal },
   );
   window.addEventListener('pointercancel', handleEnd, { signal });
+  // The release was missed: a native menu took it, or this is already the next press. Not told by
+  // `buttons`: WebKit reads them late, so the last move before a release can come without one.
+  window.addEventListener('contextmenu', handleEnd, { signal, capture: true });
+  // Not reached by the press that started the drag: it has passed the capture phase of the window.
+  window.addEventListener('pointerdown', handleEnd, { signal, capture: true });
   window.addEventListener(
     'keydown',
     (e) => {

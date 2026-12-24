@@ -22,6 +22,8 @@ function start() {
     log,
     move: (x: number, buttons = 1) => send('pointermove', { clientX: x, clientY: 0, buttons }),
     up: () => send('pointerup'),
+    down: () => send('pointerdown'),
+    contextMenu: () => send('contextmenu'),
     key: (key: string) => send('keydown', { key }),
   };
 }
@@ -47,26 +49,37 @@ void test('a click does not drop', () => {
   assert.deepEqual(log, ['end']);
 });
 
-void test('a missed release ends the drag without a drop', () => {
+void test('a move that no longer has a button does not lose the drop', () => {
   const { log, move, up } = start();
 
   move(10);
-  // Another button is no reason to go on.
-  move(20, 2);
-  move(30);
+  // WebKit reads the buttons late, so the last move can come without one before its pointerup.
+  move(20, 0);
+  up();
+
+  assert.deepEqual(log, ['move 10', 'move 20', 'end', 'drop']);
+});
+
+void test('after a missed release the next press ends the drag without a drop', () => {
+  const { log, move, up, down } = start();
+
+  move(10);
+  down();
+  move(20);
   up();
 
   assert.deepEqual(log, ['move 10', 'end']);
 });
 
-void test('a release missed before the threshold starts no drag later', () => {
-  const { log, move, up } = start();
+void test('a context menu ends the drag without a drop', () => {
+  const { log, move, up, contextMenu } = start();
 
-  move(10, 0);
+  move(10);
+  contextMenu();
   move(20);
   up();
 
-  assert.deepEqual(log, ['end']);
+  assert.deepEqual(log, ['move 10', 'end']);
 });
 
 void test('Escape cancels', () => {
