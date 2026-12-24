@@ -60,6 +60,29 @@ export default function SearchSelect({
   // hooks
   const id = useId();
 
+  // useEffect
+  useEffect(() => {
+    if (isOpen) {
+      const marked = search.current?.getAttribute('aria-activedescendant');
+
+      document.getElementById(marked ?? '')?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [isOpen, moved, query]);
+
+  // useLayoutEffect
+  useLayoutEffect(() => {
+    if (isOpen) {
+      search.current?.focus({ preventScroll: true });
+    }
+  }, [isOpen]);
+
+  // Never shorter while open, or the search field would jump when the list lies above the control.
+  useLayoutEffect(() => {
+    if (list.current) {
+      list.current.style.minHeight = `${list.current.offsetHeight}px`;
+    }
+  });
+
   // handle
   const chosen = query.trim() ? 0 : options.findIndex((o) => o.value === value);
   // -1 only without options: a sync may shorten the list.
@@ -112,27 +135,6 @@ export default function SearchSelect({
       setMoved(stepOption(options.length, marked, e.key));
     }
   };
-
-  // useEffect
-  useEffect(() => {
-    if (isOpen) {
-      document.getElementById(`${id}-list-${marked}`)?.scrollIntoView({ block: 'nearest' });
-    }
-  }, [id, isOpen, marked, query]);
-
-  // useLayoutEffect
-  useLayoutEffect(() => {
-    if (isOpen) {
-      search.current?.focus({ preventScroll: true });
-    }
-  }, [isOpen]);
-
-  // Never shorter while open, or the search field would jump when the list lies above the control.
-  useLayoutEffect(() => {
-    if (list.current) {
-      list.current.style.minHeight = `${list.current.offsetHeight}px`;
-    }
-  });
 
   return (
     <Field id={id} label={label} hint={hint} error={error}>
