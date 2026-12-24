@@ -17,22 +17,25 @@ related:
 | Field | Notes |
 | ----- | ----- |
 | `version` | source of truth for the app version — changed only by `bump-version-up.sh` ([versioning](./workflow/versioning.md)) |
-| `productName`, `identifier` | placeholders `App` / `com.bobpark.app`; release scripts depend on `productName` for file names |
+| `productName`, `identifier` | `Bobty` / `com.bobpark.bobty`; release scripts depend on `productName` for file names |
 | `app.windows` | `main` and `settings`, both `create: false` (built in `setup` after state exists) |
+| `app.security.csp` | only the app's own files and Tauri IPC (GitHub is asked from Rust). Inline styles are allowed (xterm sets them), so `dangerousDisableAssetCspModification` keeps Tauri from adding a nonce that would turn `'unsafe-inline'` off. Doesn't apply under `tauri dev`: check a `--no-bundle` build after touching it |
 | `bundle.createUpdaterArtifacts` | `true` — full builds need the signing key |
-| `plugins.updater.pubkey` | public half of the updater key; empty in the template, filled per app with the same text as `src-tauri/updater.key.pub` ([release](../release.md)) |
+| `plugins.updater.pubkey` | public half of the updater key, the same text as `src-tauri/updater.key.pub` ([release](../release.md)) |
 | `plugins.updater.endpoints` | `…/releases/latest/download/latest.json` of this repo |
 
 ## Capabilities
 
 - `capabilities/default.json` lists the windows (`main`, `settings`) and `core:default`.
-- A plugin API **called from JS** needs its permission here. Rust-only plugin use does not.
+- A plugin API **called from JS** needs its permission here. Rust-only plugin use (notification, opener) does not.
 - A new window label must be added here.
 
 ## Secrets
 
 | Secret | Where | Used by |
 | ------ | ----- | ------- |
+| Local key: encrypts saved passwords, keys and passphrases in `app.db` | OS keychain / Credential Manager, account `local-key`, service `com.bobpark.bobty` (release) or `com.bobpark.bobty.dev` (debug builds) | `src-tauri/src/shared/local_key.rs` |
+| Sync: GitHub token, the key made from the passphrase, the Gist's ID | same service, account `sync`. The passphrase itself is never stored | `src-tauri/src/domain/sync/engine.rs` |
 | `APPLE_SIGNING_IDENTITY` (Developer ID) | `~/.config/apple/.env` (shared by all apps) | `scripts/release-macos.sh` (code signing) |
 | App Store Connect API key ID / issuer ID | login keychain, services `tauri-apple-api-key` / `tauri-apple-api-issuer` | `scripts/release-macos.sh` (notarization) |
 | App Store Connect API private key | `~/.config/apple/AuthKey_<key id>.p8` | `scripts/release-macos.sh` (`APPLE_API_KEY_PATH`) |
@@ -40,5 +43,8 @@ related:
 | `GITHUB_NPM_AUTH_TOKEN` | shell env | `yarn install` (`@bob-park/*` from GitHub Packages) |
 | `GITHUB_TOKEN` | Actions-provided | `bump-version.yml` |
 
+- The local key is never replaced while encrypted values exist: without it the app shows `SECRET_UNREADABLE` and offers a reset. A debug build therefore can't read secrets a release build saved.
+- `BOBTY_KEYCHAIN_SUFFIX=<name>` (debug builds only) adds `.<name>` to the service, so a test app keeps its keys apart from the development app's. Give each its own `identifier` too: that is the data folder.
+- `reveal_password` is the only command that gives a stored secret to the page, one server's password on the user's click. Stored private keys and passphrases never leave Rust.
 - Don't print secrets in logs, scripts, or commit messages.
 - If the stored key is not the key **content** (a path, a truncated value), the build fails late with `Invalid symbol` ([release](../release.md#문제-해결)).

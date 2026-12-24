@@ -19,8 +19,8 @@ Nothing here is per-app. Read the app's name from the config at the start of eve
 
 | Run | App name in `list-apps` | Source |
 | --- | ----------------------- | ------ |
-| `yarn tauri dev` (unbundled binary) | Cargo package name, e.g. `template-rust-app` | `src-tauri/Cargo.toml` `[package].name` |
-| Release bundle | `productName`, e.g. `App` | `src-tauri/tauri.conf.json` |
+| `yarn tauri dev` (unbundled binary) | Cargo package name, e.g. `bobty` | `src-tauri/Cargo.toml` `[package].name` |
+| Release bundle | `productName`, e.g. `Bobty` | `src-tauri/tauri.conf.json` |
 
 ```bash
 # macOS / Linux: dev
@@ -77,7 +77,7 @@ agent-desktop permissions --guide   # macOS: grant Accessibility to the terminal
 2. Confirm it's up: `agent-desktop list-apps`, `agent-desktop list-windows --app "$APP_NAME"`.
 3. The first `tauri dev` compile is slow. Use `agent-desktop wait` (see `--help`) for the window, never a fixed sleep.
 
-### Windows in this template
+### Windows in Bobty
 
 - Two webview windows: `main` and `settings` (`src-tauri/tauri.conf.json`; titles come from `app.windows[].title`, and the settings title follows the app language, e.g. `설정`). Settings opens from the app menu, the tray, or `cmd+,` / `ctrl+,`. With both open, `--app` alone is ambiguous: take the window from `list-windows` and pass `--window-id`. `list-windows` also lists helper windows with the app name as title; pick by the real title.
 - The settings window is fixed-size (`"resizable": false`).
@@ -151,7 +151,7 @@ One file per scenario: `docs/ui-scenarios/<NN>-<name>.md`, in English.
 - …
 ```
 
-The P0 set in `docs/ui-scenarios/` (01–07) must pass, or be marked `N/A` with the reason the scenario states, for every app built from this template. Add app-specific scenarios after them.
+The P0 set in `docs/ui-scenarios/` (01–10) must pass, or be marked `N/A` with the reason the scenario states, for every release of Bobty. Add feature scenarios after them.
 
 ## Reports
 

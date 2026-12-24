@@ -21,6 +21,17 @@ related:
 | `Db(rusqlite::Error)` | `DB` | any SQLite failure (`?` converts automatically) |
 | `Io(std::io::Error)` | `IO` | filesystem failures |
 | `SchemaTooNew { found, supported }` | `SCHEMA_TOO_NEW` | DB written by a newer app version (`db::migrate` refuses to run against it) |
+| `HostKeyChanged(address)` | `HOST_KEY_CHANGED` | the server's key differs from the trusted one; nothing was sent |
+| `ConnectFailed(String)`, `ConnectTimeout` | `CONNECT_FAILED`, `CONNECT_TIMEOUT` | TCP or key exchange failed |
+| `AuthFailed` | `AUTH_FAILED` | every login attempt was rejected |
+| `UnsupportedServer(String)` | `UNSUPPORTED_SERVER` | the server only offers unsafe algorithms |
+| `SftpUnavailable` | `SFTP_UNAVAILABLE` | the server has no SFTP |
+| `NotFound`, `PermissionDenied`, `AlreadyExists`, `NoSpace` | `NOT_FOUND`, `PERMISSION_DENIED`, `ALREADY_EXISTS`, `NO_SPACE` | file operations on either side |
+| `BadName` | `BAD_NAME` | the receiving computer can't have a file of this name |
+| `SourceChanged` | `SOURCE_CHANGED` | the file changed while it was copied |
+| `ReplaceInterrupted` | `REPLACE_INTERRUPTED` | the swap stopped between its two renames (servers without `posix-rename`); the next try undoes it |
+| `Remote(String)` | `REMOTE_FAILED` | the server refused without a precise reason |
+| `Disconnected`, `Cancelled` | `DISCONNECTED`, `CANCELLED` | the connection dropped; the user cancelled a prompt |
 
 - Add a variant only when the frontend must **branch** on it. Give it a stable SCREAMING_SNAKE `code` in `AppError::code()`.
 - The `message` is for logs and developers. User-facing text comes from `t.errors[code]` in `src/shared/i18n/{en,ko}.ts` — **add the code there too** (unknown codes fall back to `t.errors.UNKNOWN`).

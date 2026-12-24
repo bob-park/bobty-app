@@ -1,0 +1,84 @@
+
+@@uptime
+81080.38 158497.44
+
+@@stat
+cpu  135754 0 83623 15849744 38301 0 147683 0 0 0
+
+@@mem
+MemTotal:        8208288 kB
+MemFree:          439880 kB
+MemAvailable:    2103996 kB
+Buffers:          527816 kB
+Cached:          1280680 kB
+SwapCached:            0 kB
+Active:            15552 kB
+Inactive:        3374708 kB
+Active(anon):      10440 kB
+Inactive(anon):  1601296 kB
+Active(file):       5112 kB
+Inactive(file):  1773412 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:       1048572 kB
+SwapFree:        1048572 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:                32 kB
+Writeback:             0 kB
+AnonPages:       1580316 kB
+Mapped:           431748 kB
+Shmem:             29992 kB
+KReclaimable:      65052 kB
+Slab:              95612 kB
+SReclaimable:      65052 kB
+SUnreclaim:        30560 kB
+KernelStack:        4128 kB
+PageTables:         7500 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     5152716 kB
+Committed_AS:    2650444 kB
+VmallocTotal:   135288315904 kB
+VmallocUsed:        7364 kB
+VmallocChunk:          0 kB
+Percpu:              480 kB
+AnonHugePages:   1333248 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:     79872 kB
+FilePmdMapped:     24576 kB
+Balloon:         4185088 kB
+
+@@net
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  eth0:    7858      72    0    0    0     0          0         0     7760      37    0    0    0     0       0          0
+
+@@disks
+Filesystem           1024-blocks    Used Available Capacity Mounted on
+overlay               65478188  10187044  55274760  16% /
+tmpfs                    65536         0     65536   0% /dev
+shm                      65536         0     65536   0% /dev/shm
+tmpfs                    65536         0     65536   0% /proc/keys
+tmpfs                    65536         0     65536   0% /proc/timer_list
+tmpfs                    65536         0     65536   0% /proc/interrupts
+run                    4104144       112   4104032   0% /etc/hosts
+run                    4104144       112   4104032   0% /etc/resolv.conf
+run                    4104144       112   4104032   0% /etc/hostname
+
+@@kernel
+6.18.58
+
+@@os
+NAME="Alpine Linux"
+ID=alpine
+VERSION_ID=3.22.8
+PRETTY_NAME="Alpine Linux v3.22"
+HOME_URL="https://alpinelinux.org/"
+BUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"
+
+@@end

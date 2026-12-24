@@ -8,12 +8,9 @@ pub use model::{LocalePref, Theme};
 
 use crate::shared::error::{AppError, AppResult};
 use rusqlite::Connection;
+use std::collections::BTreeMap;
 
-const DEFAULT_GREETING: &str = "Hello, world";
-
-pub fn greeting(conn: &Connection) -> AppResult<String> {
-    Ok(repository::get(conn, "greeting")?.unwrap_or_else(|| DEFAULT_GREETING.into()))
-}
+pub type Shortcuts = BTreeMap<String, Option<String>>;
 
 /// A missing or unknown stored value means the user never picked one: follow the OS.
 pub fn theme(conn: &Connection) -> AppResult<Theme> {
@@ -54,6 +51,29 @@ pub fn set_auto_update(conn: &Connection, enabled: bool) -> AppResult<bool> {
     Ok(enabled)
 }
 
+/// Whether connected servers' ports open here. A missing row means on.
+pub fn port_forwarding(conn: &Connection) -> AppResult<bool> {
+    Ok(repository::get(conn, "port_forwarding")?.is_none_or(|v| v != "false"))
+}
+
+pub fn set_port_forwarding(conn: &Connection, enabled: bool) -> AppResult<bool> {
+    let value = if enabled { "true" } else { "false" };
+    repository::set(conn, "port_forwarding", value)?;
+    Ok(enabled)
+}
+
+/// Changed shortcuts by action name; `None` means no shortcut. The frontend owns the names and defaults.
+pub fn shortcuts(conn: &Connection) -> AppResult<Shortcuts> {
+    Ok(repository::get(conn, "shortcuts")?
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .unwrap_or_default())
+}
+
+pub fn set_shortcuts(conn: &Connection, shortcuts: &Shortcuts) -> AppResult<()> {
+    let json = serde_json::to_string(shortcuts).expect("a map of strings is valid JSON");
+    repository::set(conn, "shortcuts", &json)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -62,7 +82,6 @@ mod tests {
     #[test]
     fn seeds_defaults() {
         let conn = db::open_in_memory().unwrap();
-        assert_eq!(greeting(&conn).unwrap(), "Hello, world");
         assert_eq!(theme(&conn).unwrap(), Theme::System);
     }
 
@@ -124,6 +143,33 @@ mod tests {
         assert!(!auto_update(&conn).unwrap());
         set_auto_update(&conn, true).unwrap();
         assert!(auto_update(&conn).unwrap());
+    }
+
+    #[test]
+    fn port_forwarding_is_on_until_switched_off() {
+        let conn = db::open_in_memory().unwrap();
+        assert!(port_forwarding(&conn).unwrap());
+        assert!(!set_port_forwarding(&conn, false).unwrap());
+        assert!(!port_forwarding(&conn).unwrap());
+    }
+
+    #[test]
+    fn shortcuts_fall_back_on_bad_json() {
+        let conn = db::open_in_memory().unwrap();
+        assert!(shortcuts(&conn).unwrap().is_empty());
+        repository::set(&conn, "shortcuts", "{oops").unwrap();
+        assert!(shortcuts(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn set_shortcuts_round_trips() {
+        let conn = db::open_in_memory().unwrap();
+        let changed = Shortcuts::from([
+            ("clear".into(), Some("Meta+KeyL".into())),
+            ("copy".into(), None),
+        ]);
+        set_shortcuts(&conn, &changed).unwrap();
+        assert_eq!(shortcuts(&conn).unwrap(), changed);
     }
 
     #[test]

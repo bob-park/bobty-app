@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Agent-agnostic guide for `template-rust-app`, a Tauri 2 desktop-app template (Rust + React). Detailed rules are split into topic files under [`docs/agents/`](docs/agents/), so an agent loads only what a task needs.
+Agent-agnostic guide for Bobty, a Tauri 2 SSH client (Rust + React). Detailed rules are split into topic files under [`docs/agents/`](docs/agents/), so an agent loads only what a task needs.
 
 Each topic doc opens with YAML frontmatter (`title`, `scope`, `applies_to`, `related`) and a one-line TL;DR blockquote. Skimming the first few lines tells you whether it applies.
 
@@ -28,7 +28,7 @@ In the `superpowers` workflow, after every task is done and the whole-branch cod
 ## Map
 
 ### Foundations
-- [Project Overview](docs/agents/overview.md): what the template is and isn't, platforms, placeholder names
+- [Project Overview](docs/agents/overview.md): what Bobty is and isn't, platforms, names
 - [Tech Stack](docs/agents/tech-stack.md): libraries and tools, where versions are pinned
 
 ### Architecture & Structure

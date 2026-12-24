@@ -15,6 +15,7 @@ OS별 추가 준비:
 - **Windows**:
   - [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)의 "C++를 사용한 데스크톱 개발" 워크로드
   - WebView2 런타임 (Windows 10/11에는 기본 설치)
+  - SSH 기능(2단계)부터 `aws-lc-rs`를 함께 빌드한다. 위의 C++ 빌드 도구가 필요하고, 환경 변수 `AWS_LC_SYS_PREBUILT_NASM=1`을 설정하면 NASM은 설치하지 않아도 된다. CMake와 Go는 필요 없다([공식 문서](https://aws.github.io/aws-lc-rs/requirements/windows.html)). Windows PC에서는 아직 확인하지 않았다.
 
 ## 처음 한 번
 
@@ -37,16 +38,34 @@ yarn dotenv -e .env.development.local -- yarn tauri dev
 - Vite 개발 서버(`http://localhost:1420`)와 Rust 앱이 함께 뜬다.
   - 프론트 코드는 즉시 반영된다.
   - Rust 코드나 `tauri.conf.json`을 바꾸면 앱이 다시 빌드되고 재시작된다.
-- 창은 메인(`main`)과 설정(`settings`) 두 개다. 설정 창은 다음 방법으로 연다.
+- 창은 메인(`main`)과 설정(`settings`) 두 개다. 메인 창 기본 크기는 1200×760, 최소 900×600이다. 설정 창은 다음 방법으로 연다.
   - `Cmd+,` (Windows는 `Ctrl+,`)
   - 앱 메뉴 → 설정…
   - 트레이 → 설정
-- 웹 개발자 도구: 창에서 우클릭 → 검사. React Query devtools는 개발 빌드에서만 화면 우하단에 뜬다.
+- 웹 개발자 도구: 창에서 우클릭 → 검사. React Query devtools는 개발 빌드에서만 화면 왼쪽 아래에 뜬다.
 - **트레이 상주 앱이라 창을 닫아도 프로세스가 남는다.**
   - `yarn tauri dev`를 다시 실행하기 전에 트레이 → **종료**를 한다.
   - 남아 있으면 중복 실행 방지 때문에 새 인스턴스는 기존 창만 띄우고 꺼진다.
 - 개발 빌드는 자동 업데이트 확인을 하지 않는다. 6시간 주기 확인은 release 빌드에서만 한다.
 - 첫 실행이나 의존성을 추가한 직후에는 Vite가 의존성을 다시 최적화하면서 페이지를 한 번 새로 고친다. 이때 콘솔에 "Invalid hook call"이 잠깐 보일 수 있지만, 새로 고침 뒤에는 사라진다.
+
+## 테스트용 SSH 서버
+
+접속 기능을 직접 볼 때는 Docker로 OpenSSH 서버를 하나 띄운다. 내 컴퓨터에서만 접속할 수 있게 `127.0.0.1`에 연다.
+
+```bash
+docker build -t bobty-test-sshd - <<'EOF'
+FROM alpine:3.22
+RUN apk add --no-cache openssh vim bash && ssh-keygen -A \
+ && adduser -D -s /bin/bash bob && echo 'bob:hunter2' | chpasswd
+CMD ["/usr/sbin/sshd", "-D", "-e"]
+EOF
+docker run -d --name bobty-test-sshd -p 127.0.0.1:2222:22 bobty-test-sshd
+```
+
+- 주소 `127.0.0.1`, 포트 `2222`, 사용자 `bob`, 비밀번호 `hunter2`로 접속한다.
+- 다 쓰면 `docker rm -f bobty-test-sshd`로 지운다.
+- 내 서버 목록을 건드리지 않으려면 데이터 폴더를 따로 쓴다: `yarn tauri dev --config '{"identifier":"com.bobpark.bobty.uitest"}'`
 
 ## 테스트와 검사
 
@@ -93,7 +112,7 @@ src-tauri/
 ├─ capabilities/default.json  # 웹뷰 권한
 └─ src/
    ├─ lib.rs                  # 조립만: 플러그인, setup, command 등록
-   ├─ app/                    # 앱 껍데기: state, window, menu, tray, updater, autostart, i18n(네이티브 라벨)
+   ├─ app/                    # 앱 껍데기: state, window, menu, tray, updater, autostart, quit, notify, i18n(네이티브 라벨)
    ├─ domain/<name>/          # mod.rs(공개 API) · model.rs · repository.rs(SQL) · commands.rs(Tauri 어댑터)
    └─ shared/                 # db.rs(열기·마이그레이션), migrations/*.sql, error.rs(AppError)
 
@@ -105,10 +124,10 @@ bump-version-up.sh            # 버전 올림 (GitHub Actions가 main 머지 때
 
 ## 데이터 초기화
 
-앱을 종료한 뒤 아래 폴더를 지운다. 설정이 모두 사라진다.
+앱을 종료한 뒤 아래 폴더를 지운다. 설정과 서버, 키, 스니펫이 모두 사라진다.
 
-- macOS: `~/Library/Application Support/com.bobpark.app/`
-- Windows: `%APPDATA%\com.bobpark.app\`
+- macOS: `~/Library/Application Support/com.bobpark.bobty/`
+- Windows: `%APPDATA%\com.bobpark.bobty\`
 
 DB 스키마는 `PRAGMA user_version`으로 관리한다. 스키마를 바꾸는 방법:
 

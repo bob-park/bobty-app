@@ -49,8 +49,16 @@ export async function setTheme(theme: ThemePref) {
 | ----- | ------- | ---------- | ----------- |
 | `settings://theme-changed` (`THEME_CHANGED`) | `ThemePref` | `set_theme` | `ThemeProvider` (every window) |
 | `settings://locale-changed` (`LOCALE_CHANGED`) | `LocalePref` | `set_locale` | `I18nProvider` (every window) |
-| `settings://opened` (`SETTINGS_OPENED`) | — | `window::show_settings` | `SettingsApp` (reset to first tab) |
+| `settings://shortcuts-changed` (`SHORTCUTS_CHANGED`) | `Overrides` | `set_shortcuts` | `useShortcuts` (every window) |
+| `settings://port-forwarding-changed` (`PORT_FORWARDING_CHANGED`) | `boolean` | `set_port_forwarding` | `usePortForwardingListener` |
+| `settings://opened` (`SETTINGS_OPENED`) | tab name or `null` | `window::show_settings`, and when the settings window hides | `SettingsApp` (starts over on that tab, else the first) |
 | `update://status` (`UPDATE_STATUS`) | `UpdateStatus` | `updater::set_status` | `useUpdateStatus` |
+| `ssh://connections` (`CONNECTIONS`) | `ConnectionInfo[]` | `ssh::Sessions` | the server list (latency) |
+| `ssh://ports` (`PORTS`) | `PortInfo[]`, always the whole list | `ssh::Ports` | `usePortsListener` |
+| `files://transfers` (`TRANSFERS`) | `Transfer[]`, always the whole list | `files::Queue` | `useTransfersListener` |
+| `sync://status` (`STATUS`) | `SyncStatus` | `sync::Engine` | `useSyncStatus` |
+| `sync://applied` (`APPLIED`) | — | `sync::Engine`, when a sync changed the vault | `useVaultListener` |
+| `app://confirm-quit` (`CONFIRM_QUIT`) | number of running transfers | `quit::confirm` | `QuitDialog` |
 
 - Name events `<domain>://<event>` in kebab-case and export the name as a `const` in Rust.
 - Emit an event whenever a change made in one window must reach others. Each window has its own cache ([react-query](../libs/react-query.md#multiple-windows)).
@@ -58,6 +66,6 @@ export async function setTheme(theme: ThemePref) {
 
 ## Permissions
 
-- Plugins used only from Rust (autostart, updater) need no capability.
+- Plugins used only from Rust (autostart, updater, notification, opener) need no capability.
 - A plugin called **from JS** needs its permission in `src-tauri/capabilities/default.json`.
 - A new window label must be added to that file's `windows` list.

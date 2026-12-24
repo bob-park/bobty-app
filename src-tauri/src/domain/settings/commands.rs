@@ -1,17 +1,15 @@
 //! Thin Tauri adapters over the settings domain API.
 
-use super::{LocalePref, Theme};
+use super::{LocalePref, Shortcuts, Theme};
 use crate::app::state::AppState;
+use crate::domain::ssh::Sessions;
 use crate::shared::error::AppResult;
 use tauri::{AppHandle, Emitter, State};
 
 pub const THEME_CHANGED: &str = "settings://theme-changed";
 pub const LOCALE_CHANGED: &str = "settings://locale-changed";
-
-#[tauri::command]
-pub fn get_greeting(state: State<AppState>) -> AppResult<String> {
-    super::greeting(&state.db.lock().unwrap())
-}
+pub const PORT_FORWARDING_CHANGED: &str = "settings://port-forwarding-changed";
+pub const SHORTCUTS_CHANGED: &str = "settings://shortcuts-changed";
 
 #[tauri::command]
 pub fn get_theme(state: State<AppState>) -> AppResult<Theme> {
@@ -50,4 +48,39 @@ pub fn set_locale(app: AppHandle, state: State<AppState>, locale: String) -> App
     crate::app::window::refresh_titles(&app);
     let _ = app.emit(LOCALE_CHANGED, locale);
     Ok(locale)
+}
+
+#[tauri::command]
+pub fn get_port_forwarding(state: State<AppState>) -> AppResult<bool> {
+    super::port_forwarding(&state.db.lock().unwrap())
+}
+
+/// Works at once, also for servers that are connected.
+#[tauri::command]
+pub fn set_port_forwarding(
+    app: AppHandle,
+    state: State<AppState>,
+    sessions: State<Sessions>,
+    enabled: bool,
+) -> AppResult<bool> {
+    let enabled = super::set_port_forwarding(&state.db.lock().unwrap(), enabled)?;
+    sessions.ports().set_enabled(enabled);
+    let _ = app.emit(PORT_FORWARDING_CHANGED, enabled);
+    Ok(enabled)
+}
+
+#[tauri::command]
+pub fn get_shortcuts(state: State<AppState>) -> AppResult<Shortcuts> {
+    super::shortcuts(&state.db.lock().unwrap())
+}
+
+#[tauri::command]
+pub fn set_shortcuts(
+    app: AppHandle,
+    state: State<AppState>,
+    shortcuts: Shortcuts,
+) -> AppResult<Shortcuts> {
+    super::set_shortcuts(&state.db.lock().unwrap(), &shortcuts)?;
+    let _ = app.emit(SHORTCUTS_CHANGED, &shortcuts);
+    Ok(shortcuts)
 }

@@ -2,7 +2,7 @@
 
 - Priority: P0
 - Preconditions: app running.
-- Status: **N/A in the bare template.** No screen takes free-form input; theme and language are fixed choices. Run this scenario once a domain adds input that the backend can reject.
+- Status: **N/A for now.** No screen takes free-form input; theme and language are fixed choices. Run this scenario once a domain adds input that the backend can reject.
 
 ## Steps (for an app with user input)
 1. Enter a value the backend rejects (`AppError::InvalidInput` → `INVALID_INPUT`).

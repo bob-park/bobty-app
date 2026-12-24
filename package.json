@@ -1,7 +1,8 @@
 {
-  "name": "template-rust-app",
+  "name": "bobty",
   "private": true,
   "version": "0.0.3",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +16,8 @@
   "dependencies": {
     "@tanstack/react-query": "^5",
     "@tauri-apps/api": "^2.12.5",
+    "@xterm/addon-fit": "^0.11",
+    "@xterm/xterm": "^6",
     "classnames": "^2.5.1",
     "immer": "^11.2.10",
     "react": "^19.3.1",

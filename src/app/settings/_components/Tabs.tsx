@@ -4,7 +4,7 @@ import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 
 import cx from 'classnames';
 
-export type SettingsTab = 'general' | 'updates';
+export type SettingsTab = 'general' | 'sync' | 'shortcuts' | 'updates';
 
 const svg = (children: ReactNode) => (
   <svg
@@ -29,6 +29,19 @@ const TABS: { value: SettingsTab; icon: ReactNode }[] = [
       <>
         <circle cx="12" cy="12" r="3" />
         <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
+      </>,
+    ),
+  },
+  {
+    value: 'sync',
+    icon: svg(<path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z" />),
+  },
+  {
+    value: 'shortcuts',
+    icon: svg(
+      <>
+        <rect x="2" y="6" width="20" height="12" rx="2" />
+        <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
       </>,
     ),
   },
@@ -84,7 +97,7 @@ export default function Tabs({ value, onChange }: { value: SettingsTab; onChange
             'flex w-[72px] cursor-pointer flex-col items-center gap-[3px] rounded-[10px] py-1.5 text-[11px]',
             {
               'bg-accent-subtle text-primary font-semibold': tab.value === value,
-              'text-muted': tab.value !== value,
+              'text-muted hover:bg-subtle': tab.value !== value,
             },
           )}
           onClick={() => onChange(tab.value)}

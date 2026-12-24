@@ -6,7 +6,7 @@ use tauri::{App, AppHandle, Emitter, Manager, Window, WindowEvent};
 pub const MAIN: &str = "main";
 pub const SETTINGS: &str = "settings";
 
-/// Tells the settings page to start over on its first tab.
+/// Tells the settings page to start over on the tab in the payload, or its first one.
 pub const SETTINGS_OPENED: &str = "settings://opened";
 
 /// Windows are `create: false` in tauri.conf.json so no webview can call a command
@@ -30,9 +30,8 @@ pub fn show_main(app: &AppHandle) {
     show(app, MAIN);
 }
 
-pub fn show_settings(app: &AppHandle) {
-    // Hidden, not destroyed, on close; tell the page to start over on the general tab.
-    let _ = app.emit_to(SETTINGS, SETTINGS_OPENED, ());
+pub fn show_settings(app: &AppHandle, tab: Option<&str>) {
+    let _ = app.emit_to(SETTINGS, SETTINGS_OPENED, tab);
     show(app, SETTINGS);
 }
 
@@ -48,11 +47,26 @@ fn show(app: &AppHandle, label: &str) {
 pub fn hide_on_close(window: &Window, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event {
         api.prevent_close();
-        let _ = window.hide();
+        hide(window);
+    }
+}
+
+/// Cmd+W with nothing left to close.
+#[tauri::command]
+pub fn hide_window(window: Window) {
+    hide(&window);
+}
+
+/// The settings page lives on while hidden, so it starts over: a typed token or passphrase must
+/// not stay in it.
+fn hide(window: &Window) {
+    let _ = window.hide();
+    if window.label() == SETTINGS {
+        let _ = window.emit_to(SETTINGS, SETTINGS_OPENED, None::<&str>);
     }
 }
 
 #[tauri::command]
-pub fn open_settings(app: AppHandle) {
-    show_settings(&app);
+pub fn open_settings(app: AppHandle, tab: Option<String>) {
+    show_settings(&app, tab.as_deref());
 }

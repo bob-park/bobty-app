@@ -84,6 +84,26 @@
   --vee-subtle: #0000000f;
   --vee-muted: #474747;
   --vee-accent-subtle: #d4d4d4;
+
+  --term-background: #ffffff;
+  --term-foreground: #1b1b1b;
+  --term-selection: #0074e238;
+  --term-black: #1b1b1b;
+  --term-red: #c9303a;
+  --term-green: #177300;
+  --term-yellow: #8a6000;
+  --term-blue: #0064c2;
+  --term-magenta: #a2359b;
+  --term-cyan: #006f7d;
+  --term-white: #6b6b6b;
+  --term-bright-black: #6e6e6e;
+  --term-bright-red: #d6323d;
+  --term-bright-green: #1c7f03;
+  --term-bright-yellow: #936800;
+  --term-bright-blue: #0a6fd0;
+  --term-bright-magenta: #b13fa9;
+  --term-bright-cyan: #007a89;
+  --term-bright-white: #474747;
 }
 
 [data-theme='dark'] {
@@ -92,6 +112,26 @@
   --vee-subtle: #ffffff1a;
   --vee-muted: #9e9e9e;
   --vee-accent-subtle: #474747;
+
+  --term-background: #262626;
+  --term-foreground: #f1f1f1;
+  --term-selection: #6d9cfe59;
+  --term-black: #474747;
+  --term-red: #ff705d;
+  --term-green: #64af4c;
+  --term-yellow: #e0b52a;
+  --term-blue: #6d9cfe;
+  --term-magenta: #d98ad3;
+  --term-cyan: #4fb8c6;
+  --term-white: #d4d4d4;
+  --term-bright-black: #919191;
+  --term-bright-red: #ff9284;
+  --term-bright-green: #86cc70;
+  --term-bright-yellow: #ffce2f;
+  --term-bright-blue: #94b7ff;
+  --term-bright-magenta: #eaa9e5;
+  --term-bright-cyan: #7dd3df;
+  --term-bright-white: #ffffff;
 }
 
 /* Theme picker tiles: the look of each theme, the same whichever theme the app is in. */
@@ -101,6 +141,7 @@
   --color-preview-ink: #919191;
   --color-preview-accent: #1b1b1b;
   --shadow-seg: 0 1px 4px rgba(16, 24, 40, 0.08);
+  --shadow-lift: 0 4px 16px rgba(16, 24, 40, 0.1);
   --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
@@ -127,8 +168,90 @@
     @apply bg-base-200 text-base-content;
   }
 
+  /* Hover, press and selection. Astryx "fast" and "standard". */
+  button,
+  summary,
+  [role='option'],
+  [data-hover] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale, translate;
+    transition-duration: 175ms;
+    transition-timing-function: cubic-bezier(0.24, 1, 0.4, 1);
+  }
+
+  dialog,
+  dialog::backdrop {
+    transition:
+      opacity 175ms cubic-bezier(0.24, 1, 0.4, 1),
+      scale 175ms cubic-bezier(0.24, 1, 0.4, 1);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  dialog {
+    @starting-style {
+      scale: 0.97;
+    }
+  }
+
+  progress::-webkit-progress-value {
+    transition: width 200ms linear;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 3px;
+  }
+}
+
+/* How something appears. It leaves at once, so nothing waits for an animation. */
+@utility enter-fade {
+  transition: opacity 175ms cubic-bezier(0.24, 1, 0.4, 1);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@utility enter-right {
+  transition:
+    opacity 250ms cubic-bezier(0.24, 1, 0.4, 1),
+    translate 250ms cubic-bezier(0.24, 1, 0.4, 1);
+
+  @starting-style {
+    opacity: 0;
+    translate: 1.5rem;
+  }
+}
+
+@utility enter-left {
+  transition:
+    opacity 250ms cubic-bezier(0.24, 1, 0.4, 1),
+    translate 250ms cubic-bezier(0.24, 1, 0.4, 1);
+
+  @starting-style {
+    opacity: 0;
+    translate: -1.5rem;
+  }
+}
+
+/* Dots instead of text, for a textarea. */
+@utility text-dots {
+  -webkit-text-security: disc;
+}
+
+/* A screen that stays mounted. Add `invisible opacity-0` while another one is shown. */
+@utility screen-fade {
+  transition: opacity 175ms cubic-bezier(0.24, 1, 0.4, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

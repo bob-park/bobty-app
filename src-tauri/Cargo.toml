@@ -1,10 +1,11 @@
 [package]
-name = "template-rust-app"
+name = "bobty"
 version = "0.0.3"
 edition = "2024"
+license = "Apache-2.0"
 
 [lib]
-name = "template_rust_app_lib"
+name = "bobty_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -21,7 +22,36 @@ tauri-plugin-log = "2.10.0"
 tauri-plugin-autostart = "2.7.0"
 tauri-plugin-updater = "2.13.1"
 sys-locale = "0.3.2"
+russh = "=0.67.1"
+russh-sftp = { version = "=4.0.0", features = ["raw-string"] }
+tokio = { version = "1", features = ["sync", "time", "net", "rt", "macros", "fs", "io-util"] }
+icu_normalizer = "2"
+chacha20poly1305 = "0.11"
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+base64 = "0.22"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "system-proxy"] }
+getrandom = "0.4"
+zeroize = "1"
+keyring = "4"
+uuid = { version = "1", features = ["v4"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-clipboard-manager = "2"
 rusqlite = { version = "0.40.2", features = ["bundled"] }
+
+# Only to ask for the notification permission. Same versions as Tauri's own.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "bitflags", "block2", "UNNotificationSettings", "UNUserNotificationCenter"] }
 
 [dev-dependencies]
 tempfile = "3"
+
+# Deriving the sync key takes seconds without this.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

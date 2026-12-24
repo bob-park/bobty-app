@@ -6,9 +6,14 @@ import { useStore } from '@/shared/store/rootStore';
 
 // One client per window: each Tauri window is its own JS context.
 export const queryClient = new QueryClient({
-  // Every failed mutation (a setting that didn't save, …) is shown by ErrorAlert.
+  // Every failed mutation (a setting that didn't save, …) is shown by ErrorAlert, except one
+  // whose form shows the error itself (`meta.inlineError`).
   mutationCache: new MutationCache({
-    onError: (error) => useStore.getState().showError(error as unknown as AppError),
+    onError: (error, _variables, _onMutateResult, mutation) => {
+      if (!mutation.meta?.inlineError) {
+        useStore.getState().showError(error as unknown as AppError);
+      }
+    },
   }),
   defaultOptions: {
     queries: {
@@ -24,7 +29,7 @@ export default function RQProvider({ children }: Readonly<{ children: React.Reac
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />}
     </QueryClientProvider>
   );
 }

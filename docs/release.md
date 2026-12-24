@@ -9,9 +9,9 @@
 
 ## 처음 한 번
 
-### 업데이터 서명 키 (새 앱마다 한 번)
+### 업데이터 서명 키
 
-먼저 `scripts/load-updater-key-macos.sh`의 `APP_NAME`과 `scripts/load-updater-key-windows.ps1`의 `$AppName`을 앱 이름으로 바꾼다. 아래 `<앱>`은 그 값이다.
+Bobty의 키는 이미 만들었다. 공개키는 저장소에, 개인키는 빌드 배포 장비에만 있다. 새 장비에는 "macOS 장비"·"Windows PC"의 저장 절차만 따르면 된다. 아래 `<앱>`은 `bobty`다. 다음은 키를 잃어버려 새로 만들 때의 절차다.
 
 ```bash
 yarn tauri signer generate -w <경로>   # 암호를 물어본다(-p로 지정, 이미 있으면 -f)
@@ -81,13 +81,13 @@ yarn은 반드시 4.18.1(`../mise.toml`)로 실행한다. mise가 활성화되�
 1. **버전은 손으로 올리지 않는다.** `main`에 PR이 머지되면 GitHub Actions가 `bump-version-up.sh`로 올린다. 버전이 들어가는 곳은 `tauri.conf.json`, `package.json`, `Cargo.toml`, `Cargo.lock`이다.
 2. 최신 `main`을 받는다. 이후 단계는 모두 `main`에서 한다. 릴리스 태그는 `--target main`으로 만들어져 항상 `main`을 가리킨다.
 3. macOS에서 `scripts/release-macos.sh`를 실행한다. 빌드·서명·공증을 한 뒤 초안 릴리스 `v<버전>`에 다음 파일을 올린다.
-   - `App_<버전>_aarch64.dmg`
-   - `App_<버전>_aarch64.app.tar.gz`와 그 `.sig`
-4. Windows에서 `pwsh scripts/release-windows.ps1`을 실행한다. 같은 릴리스에 `App_<버전>_x64-setup.exe`와 그 `.sig`를 올린다.
+   - `Bobty_<버전>_aarch64.dmg`
+   - `Bobty_<버전>_aarch64.app.tar.gz`와 그 `.sig`
+4. Windows에서 `pwsh scripts/release-windows.ps1`을 실행한다. 같은 릴리스에 `Bobty_<버전>_x64-setup.exe`와 그 `.sig`를 올린다.
 5. 3과 4는 순서가 상관없다. 둘 다 끝나면 릴리스 본문을 완성한다. 본문은 `latest.json`의 업데이트 노트로 들어간다.
 6. 아무 기계에서 `node scripts/latest-json.mjs v<버전>`을 실행한다. 릴리스의 `.sig`를 모아 `latest.json`을 만들어 올린다. 올라온 플랫폼만 들어간다.
 7. 출력된 플랫폼 목록에 `darwin-aarch64`와 `windows-x86_64`가 모두 있는지 확인한다.
-8. `gh release edit v<버전> -R bob-park/template-rust-app --draft=false`로 게시한다.
+8. `gh release edit v<버전> -R bob-park/bobty-app --draft=false`로 게시한다.
    - 설치된 앱은 6시간 안에 새 버전을 감지한다.
    - 설정 → 업데이트 → "업데이트 확인"이나 트레이 메뉴로 바로 확인할 수도 있다.
 
@@ -97,8 +97,8 @@ Windows 빌드를 바로 할 수 없을 때는 macOS만 먼저 내보내고, Win
 
 1. 위 절차 1~3을 한다.
 2. `node scripts/latest-json.mjs v<버전>`을 실행하고, 출력이 `darwin-aarch64`뿐인지 확인한다.
-3. `gh release edit v<버전> -R bob-park/template-rust-app --draft=false`로 게시한다.
-4. `curl -sL https://github.com/bob-park/template-rust-app/releases/latest/download/latest.json`의 결과에 새 버전과 `darwin-aarch64`가 보이는지 확인한다.
+3. `gh release edit v<버전> -R bob-park/bobty-app --draft=false`로 게시한다.
+4. `curl -sL https://github.com/bob-park/bobty-app/releases/latest/download/latest.json`의 결과에 새 버전과 `darwin-aarch64`가 보이는지 확인한다.
 
 이 상태에서는 이렇게 된다.
 

@@ -1,0 +1,45 @@
+
+@@uptime
+81202.33 158367.18
+
+@@stat
+cpu  135900 0 83600 15870000 100 38300 147700 40 0 0
+
+@@mem
+MemTotal:        8208288 kB
+MemFree:          554356 kB
+MemAvailable:    2106824 kB
+Buffers:          524236 kB
+Cached:          1175276 kB
+SwapCached:            0 kB
+
+@@net
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:  999999      72    0    0    0     0          0         0   999999      37    0    0    0     0       0          0
+  eth0:    7858      72    0    0    0     0          0         0     7760      37    0    0    0     0       0          0
+wlp2s0:1000 1 0 0 0 0 0 0 2000 1 0 0 0 0 0 0
+docker0:  555555      72    0    0    0     0          0         0   555555      37    0    0    0     0       0          0
+br-0a1b2c3d4e5f:  555555      72    0    0    0     0          0         0   555555      37    0    0    0     0       0          0
+veth12ab34c:  555555      72    0    0    0     0          0         0   555555      37    0    0    0     0       0          0
+
+@@disks
+Filesystem     1024-blocks     Used Available Capacity Mounted on
+tmpfs               820828     1112    819716       1% /run
+efivarfs               128       25        99      21% /sys/firmware/efi/efivars
+/dev/sda2         65478188 10187044  55274760      16% /
+tmpfs              4104144        0   4104144       0% /dev/shm
+/dev/sdb1             2000      500      1500      25% /mnt/my backup
+/dev/sda2         65478188 10187044  55274760      16% /var/lib/kubelet
+overlay           65478188 10187044  55274760      16% /var/lib/docker/overlay2/abc/merged
+/dev/loop1          113792   113792         0     100% /snap/core22/1621
+
+@@kernel
+6.8.0-79-generic
+
+@@os
+PRETTY_NAME="Ubuntu 24.04.3 LTS"
+NAME="Ubuntu"
+ID=ubuntu
+
+@@end

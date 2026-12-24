@@ -11,6 +11,8 @@ pub struct Labels {
     pub check_update: &'static str,
     pub restart_update: &'static str,
     pub quit: &'static str,
+    /// Added to the name of the edit that lost when two devices changed one item.
+    pub copy_suffix: &'static str,
 }
 
 /// Same rule as the frontend `resolveLocale`: "system" follows the OS language.
@@ -36,6 +38,7 @@ pub fn labels(locale: &str) -> Labels {
             check_update: "업데이트 확인",
             restart_update: "업데이트 후 재시작",
             quit: "종료",
+            copy_suffix: " (충돌 사본)",
         }
     } else {
         Labels {
@@ -45,17 +48,22 @@ pub fn labels(locale: &str) -> Labels {
             check_update: "Check for Updates",
             restart_update: "Restart to Update",
             quit: "Quit",
+            copy_suffix: " (conflict copy)",
         }
     }
 }
 
 /// Labels for the stored locale preference.
 pub fn current(app: &AppHandle) -> Labels {
+    labels(current_locale(app))
+}
+
+pub fn current_locale(app: &AppHandle) -> &'static str {
     let pref = app
         .try_state::<AppState>()
         .and_then(|state| settings::locale(&state.db.lock().unwrap()).ok())
         .unwrap_or(LocalePref::System);
-    labels(resolve(pref))
+    resolve(pref)
 }
 
 #[cfg(test)]

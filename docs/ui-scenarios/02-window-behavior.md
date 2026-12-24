@@ -10,7 +10,7 @@
 4. Open Settings (`cmd+,` / `ctrl+,`) and repeat steps 2–3 on the settings window (`--window-id`). It is fixed-size (`"resizable": false`), so skip resizing.
 
 ## Expected
-- The greeting card stays centered and unclipped at every size.
+- The app name card stays centered and unclipped at every size.
 - Settings tabs and rows don't overlap or overflow; the panel scrolls instead of cutting content.
 - After restore, the snapshot has the same structure, names, and states as before minimize (refs differ).
 
