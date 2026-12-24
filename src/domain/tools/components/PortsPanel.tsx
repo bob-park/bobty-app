@@ -59,7 +59,7 @@ export default function PortsPanel({ pane, sessionId }: ToolPanelProps) {
             <div className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 <b className="font-semibold tabular-nums">{remote}</b>
-                {isAuto && <span className="bg-subtle text-muted rounded-full px-2 text-[11px]">{t.tools.auto}</span>}
+                {isAuto && <span className="bg-subtle rounded-full px-2 text-[11px]">{t.tools.auto}</span>}
               </span>
               <span className="text-muted block truncate font-mono text-xs">
                 localhost:{local} → {remote}

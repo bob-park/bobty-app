@@ -156,7 +156,7 @@ function DockerRow({ item, kind, server, sessionId, isEdited, onOpen }: DockerRo
           {detail}
         </span>
         {ports.map((port) => (
-          <span key={port} className="bg-subtle rounded-lg px-1.75 font-mono">
+          <span key={port} className="bg-subtle text-base-content rounded-lg px-1.75 font-mono">
             {port}
           </span>
         ))}
