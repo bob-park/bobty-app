@@ -72,7 +72,14 @@ impl Vault<'_> {
         }
         let public_key = without_comment(public_key);
         let algorithm = public_key.split(' ').next().unwrap_or_default();
-        let (id, created, updated) = self.stamp(TABLE, None)?;
+        let (id, created, now) = self.stamp(TABLE, None)?;
+        // Later than what this address had before, even with a wrong clock.
+        let before: Option<i64> = self.conn.query_row(
+            "SELECT max(updated_at) FROM vault_known_hosts WHERE address = ?1 AND port = ?2",
+            params![address.to_lowercase(), port],
+            |r| r.get(0),
+        )?;
+        let updated = before.map_or(now, |b| now.max(b + 1));
         self.conn.execute(
             "INSERT INTO vault_known_hosts (id, address, port, algorithm, public_key, created_at,
                  updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",

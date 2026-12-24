@@ -497,3 +497,148 @@ fn a_password_can_be_revealed_only_while_its_host_exists() {
         .unwrap();
     assert!(v.host_password(&one.id).unwrap().is_none());
 }
+
+/// Every kind of item, secrets and a deleted server. Returns the id of the server with a password.
+fn fill(v: &Vault) -> String {
+    let group = v.save_group(None, "prod").unwrap();
+    let key = v.import_key("deploy", ED25519, Some("secret")).unwrap();
+    v.save_host(HostInput {
+        auth_kind: AuthKind::Key,
+        key_id: Some(key.id),
+        group_id: Some(group.id),
+        tags: vec!["eu".into()],
+        ..input()
+    })
+    .unwrap();
+    v.save_snippet(None, "logs", "tail -f a").unwrap();
+    v.trust_host_key("::1", 22, ECDSA_PUB).unwrap();
+    v.trust_host_key("web.example.com", 22, ECDSA_PUB).unwrap();
+    let known = v.known_host("web.example.com", 22).unwrap().unwrap();
+    v.delete_known_host(&known.id).unwrap();
+    let gone = v.save_host(with_password("old")).unwrap();
+    v.delete_host(&gone.id).unwrap();
+    v.save_host(with_password("hunter2")).unwrap().id
+}
+
+#[test]
+fn export_then_apply_gives_the_same_document() {
+    let (a, b) = (Fixture::new(), Fixture::new());
+    let id = fill(&a.vault());
+    let doc = a.vault().export().unwrap();
+    assert_eq!((doc.hosts.len(), doc.known_hosts.len()), (3, 2));
+    assert!(b.vault().apply(&doc).unwrap());
+    assert!(b.vault().export().unwrap() == doc);
+    let v = b.vault();
+    assert_eq!(v.host_password(&id).unwrap().unwrap().as_str(), "hunter2");
+    let sorted = |v: &Vault| {
+        let mut hosts = v.hosts().unwrap();
+        hosts.sort_by(|a, b| a.id.cmp(&b.id));
+        hosts
+    };
+    assert_eq!(sorted(&v), sorted(&a.vault()));
+    let known = v.known_host("::1", 22).unwrap().unwrap();
+    assert_eq!(known.algorithm, "ecdsa-sha2-nistp256");
+    let key_host = v.hosts().unwrap().into_iter().find(|h| h.key_id.is_some());
+    assert!(matches!(
+        v.credentials(&key_host.unwrap().id).unwrap().1,
+        Credentials::Key { passphrase: Some(p), .. } if p.as_str() == "secret"
+    ));
+}
+
+#[test]
+fn apply_twice_changes_nothing() {
+    let (a, b) = (Fixture::new(), Fixture::new());
+    fill(&a.vault());
+    let doc = a.vault().export().unwrap();
+    assert!(!a.vault().apply(&doc).unwrap());
+    assert!(b.vault().apply(&doc).unwrap());
+    assert!(!b.vault().apply(&doc).unwrap());
+}
+
+#[test]
+fn every_edit_is_remembered() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let host = v.save_host(input()).unwrap();
+    let first = v.export().unwrap().hosts[0].updated_at;
+    v.save_host(edit(&host, SecretInput::Keep)).unwrap();
+    let second = v.export().unwrap().hosts[0].updated_at;
+    v.save_host(edit(&host, SecretInput::Keep)).unwrap();
+    let item = v.export().unwrap().hosts.remove(0);
+    assert_eq!(item.seen.into_iter().collect::<Vec<_>>(), [first, second]);
+    assert!(item.updated_at > second);
+}
+
+#[test]
+fn a_reset_password_is_lost_not_cleared() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let host = v.save_host(with_password("hunter2")).unwrap();
+    let plain = v.save_host(input()).unwrap();
+    v.reset_secrets().unwrap();
+    let lost = |id: &str| {
+        let hosts = v.export().unwrap().hosts;
+        let host = hosts.into_iter().find(|h| h.id == id).unwrap();
+        host.content.unwrap().password_lost
+    };
+    assert!(lost(&host.id) && !lost(&plain.id));
+    v.save_host(edit(&host, SecretInput::Keep)).unwrap();
+    assert!(lost(&host.id));
+    v.save_host(edit(&host, SecretInput::Clear)).unwrap();
+    assert!(!lost(&host.id));
+}
+
+#[test]
+fn a_host_trusted_again_follows_its_deletion() {
+    let f = Fixture::new();
+    let v = f.vault();
+    v.trust_host_key("a", 22, ECDSA_PUB).unwrap();
+    let first = v.export().unwrap().known_hosts.remove(0);
+    // The clock was wrong when it was deleted.
+    v.delete_known_host(&v.known_hosts().unwrap()[0].id)
+        .unwrap();
+    f.conn
+        .execute(
+            "UPDATE vault_known_hosts SET updated_at = 9000000000000",
+            [],
+        )
+        .unwrap();
+    assert!(v.export().unwrap().known_hosts[0].content.is_none());
+    v.trust_host_key("a", 22, RSA_PUB).unwrap();
+    let mut items = v.export().unwrap().known_hosts;
+    assert_eq!(items.len(), 1);
+    let item = items.remove(0);
+    assert_eq!((item.id.as_str(), item.updated_at), ("a:22", 9000000000001));
+    assert!(item.seen.contains(&first.updated_at) && item.seen.contains(&9000000000000));
+    assert_eq!(item.content.unwrap().algorithm, "ssh-rsa");
+}
+
+#[test]
+fn apply_keeps_the_os() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let host = v.save_host(input()).unwrap();
+    v.set_host_os(&host.id, "ubuntu").unwrap();
+    let mut doc = v.export().unwrap();
+    doc.hosts[0].updated_at += 1;
+    doc.hosts[0].content.as_mut().unwrap().name = "other".into();
+    v.apply(&doc).unwrap();
+    let host = v.hosts().unwrap().remove(0);
+    assert_eq!(
+        (host.name.as_str(), host.os.as_deref()),
+        ("other", Some("ubuntu"))
+    );
+    doc.hosts[0].updated_at += 1;
+    doc.hosts[0].content.as_mut().unwrap().port = 2222;
+    v.apply(&doc).unwrap();
+    assert_eq!(v.hosts().unwrap()[0].os, None);
+}
+
+#[test]
+fn export_fails_when_the_key_is_gone() {
+    let f = Fixture::new();
+    f.vault().save_host(with_password("hunter2")).unwrap();
+    *f.store.key.lock().unwrap() = None;
+    let doc = f.vault().export();
+    assert!(matches!(doc, Err(AppError::SecretUnreadable)));
+}

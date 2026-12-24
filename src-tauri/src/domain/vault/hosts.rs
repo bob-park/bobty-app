@@ -30,7 +30,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Host> {
     })
 }
 
-fn password_aad(id: &str) -> String {
+pub(super) fn password_aad(id: &str) -> String {
     format!("host:{id}:password")
 }
 
@@ -107,6 +107,7 @@ impl Vault<'_> {
              ON CONFLICT (id) DO UPDATE SET name = ?2, address = ?3, port = ?4, username = ?5,
                  auth_kind = ?6, password = CASE WHEN ?13 THEN password ELSE ?7 END, key_id = ?8,
                  group_id = ?9, tags = ?10, updated_at = ?12,
+                 password_lost = password_lost AND ?13,
                  os = CASE WHEN address = ?3 AND port = ?4 THEN os END",
             params![
                 id,

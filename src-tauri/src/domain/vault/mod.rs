@@ -2,6 +2,7 @@
 //! with the local key and never leave Rust, except a host's password the user asks to see.
 
 pub mod commands;
+pub mod document;
 mod groups;
 mod hosts;
 mod keys;
@@ -41,7 +42,7 @@ impl Vault<'_> {
     pub fn reset_secrets(&self) -> AppResult<()> {
         local_key::replace(self.store)?;
         self.conn.execute_batch(
-            "UPDATE vault_hosts SET password = NULL;
+            "UPDATE vault_hosts SET password_lost = 1, password = NULL WHERE password IS NOT NULL;
              UPDATE vault_keys SET private_key = NULL, passphrase = NULL;",
         )?;
         Ok(())

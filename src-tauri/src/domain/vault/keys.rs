@@ -5,11 +5,11 @@ use rusqlite::{OptionalExtension, params};
 
 const TABLE: &str = "vault_keys";
 
-fn private_aad(id: &str) -> String {
+pub(super) fn private_aad(id: &str) -> String {
     format!("key:{id}:private")
 }
 
-fn passphrase_aad(id: &str) -> String {
+pub(super) fn passphrase_aad(id: &str) -> String {
     format!("key:{id}:passphrase")
 }
 
