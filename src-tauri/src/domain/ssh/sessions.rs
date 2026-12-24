@@ -93,6 +93,19 @@ impl Sessions {
         delegate: Arc<dyn Delegate>,
         output: Arc<dyn Output>,
     ) -> u64 {
+        self.open_task(target, credentials, size, None, delegate, output)
+    }
+
+    /// Like `open`, but runs `command` in the terminal instead of a shell.
+    pub fn open_task(
+        &self,
+        target: Target,
+        credentials: Credentials,
+        size: (u32, u32),
+        command: Option<String>,
+        delegate: Arc<dyn Delegate>,
+        output: Arc<dyn Output>,
+    ) -> u64 {
         let inner = self.0.clone();
         let id = inner.next_id.fetch_add(1, Ordering::Relaxed);
         let (input, input_rx) = mpsc::unbounded_channel();
@@ -115,7 +128,7 @@ impl Sessions {
                 if let Some(session) = inner.sessions.lock().unwrap().get_mut(&id) {
                     session.link = Some((target.clone(), Arc::downgrade(&link)));
                 }
-                run(channel, size, input_rx, &flow, &*output, closed).await
+                run(channel, size, command, input_rx, &flow, &*output, closed).await
             };
             let code = work.await.err().map(|e: AppError| {
                 log::info!("session to {} ended: {e}", target.address);
@@ -306,6 +319,7 @@ async fn ping(inner: Weak<Inner>, id: u64, handle: Arc<Handle<Client>>) {
 async fn run(
     channel: Channel<Msg>,
     (cols, rows): (u32, u32),
+    command: Option<String>,
     input: mpsc::UnboundedReceiver<Input>,
     flow: &Flow,
     output: &dyn Output,
@@ -316,7 +330,10 @@ async fn run(
     channel
         .request_pty(false, "xterm-256color", cols, rows, 0, 0, &modes)
         .await?;
-    channel.request_shell(true).await?;
+    match command {
+        Some(command) => channel.exec(true, command).await?,
+        None => channel.request_shell(true).await?,
+    }
     output.event(SessionEvent::Connected);
     let (reader, writer) = channel.split();
     // Reading and writing go on independently: a server that stops reading still gets read.
@@ -451,6 +468,32 @@ pub(super) mod tests {
         }
         s.resize(id, 120, 40).unwrap();
         until("resize", || server.log.lock().unwrap().size == (120, 40)).await;
+    }
+
+    #[tokio::test]
+    async fn a_task_runs_its_command_with_a_terminal() {
+        let reply = Reply {
+            stdout: b"log line".to_vec(),
+            ..Default::default()
+        };
+        let server = TestServer::start(Options {
+            commands: vec![("show logs", reply)],
+            ..Default::default()
+        })
+        .await;
+        let page = Arc::new(Page::default());
+        sessions().open_task(
+            server.target(),
+            right(),
+            (80, 24),
+            Some("show logs".into()),
+            TestDelegate::answering(&[]),
+            page.clone(),
+        );
+        until("closed", || page.closed()).await;
+        assert_eq!(page.last(), Some(SessionEvent::Closed { code: None }));
+        assert_eq!(*page.data.lock().unwrap(), b"log line");
+        assert_eq!(server.log.lock().unwrap().term, "xterm-256color");
     }
 
     #[tokio::test]

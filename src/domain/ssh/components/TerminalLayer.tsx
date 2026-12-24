@@ -6,6 +6,7 @@ import { useHosts } from '@/domain/vault/queries/hosts';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
 import { dividers, paneRects } from '@/utils/splitTree';
+import { toolSession } from '@/utils/workspace';
 
 import cx from 'classnames';
 
@@ -29,6 +30,7 @@ export default function TerminalLayer() {
   // handle
   const shown = tabs.find((tab) => tab.id === activeTab);
   const active = shown && panes[shown.activePaneId];
+  const session = active && toolSession(panes, active);
   const placed = tabs
     .flatMap((tab) => Object.entries(paneRects(tab.layout)).map(([paneId, rect]) => ({ tab, paneId, rect })))
     .sort((a, b) => (a.paneId < b.paneId ? -1 : 1));
@@ -41,7 +43,11 @@ export default function TerminalLayer() {
             <TerminalPane
               key={paneId}
               paneId={paneId}
-              name={hosts.find((h) => h.id === panes[paneId].hostId)?.name ?? t.terminal.deletedHost}
+              name={
+                panes[paneId].task?.name ??
+                hosts.find((h) => h.id === panes[paneId].hostId)?.name ??
+                t.terminal.deletedHost
+              }
               rect={rect}
               isVisible={tab === shown}
               isActive={tab.activePaneId === paneId}
@@ -50,9 +56,9 @@ export default function TerminalLayer() {
           ))}
           {shown && dividers(shown.layout).map((divider) => <SplitDivider key={divider.id} {...divider} />)}
         </div>
-        {active && isToolsOpen && <ToolSidebar pane={active} />}
+        {active && isToolsOpen && <ToolSidebar pane={active} sessionId={session} />}
       </div>
-      <StatusBar pane={active} />
+      <StatusBar hostId={active?.hostId} sessionId={session} />
     </div>
   );
 }

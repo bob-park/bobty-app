@@ -64,6 +64,15 @@ pub enum AppError {
     /// The tools read `/proc`.
     #[error("not a Linux server")]
     NotLinux,
+    #[error("no docker command")]
+    DockerMissing,
+    #[error("no permission to use Docker")]
+    DockerDenied,
+    #[error("the Docker daemon doesn't run")]
+    DockerStopped,
+    /// In Docker's own words.
+    #[error("{0}")]
+    DockerFailed(String),
     #[error("the connection was lost")]
     Disconnected,
     #[error("cancelled")]
@@ -98,6 +107,10 @@ impl AppError {
             AppError::Remote(_) => "REMOTE_FAILED",
             AppError::ChannelRefused => "CHANNEL_REFUSED",
             AppError::NotLinux => "NOT_LINUX",
+            AppError::DockerMissing => "DOCKER_MISSING",
+            AppError::DockerDenied => "DOCKER_DENIED",
+            AppError::DockerStopped => "DOCKER_STOPPED",
+            AppError::DockerFailed(_) => "DOCKER_FAILED",
             AppError::Disconnected => "DISCONNECTED",
             AppError::Cancelled => "CANCELLED",
         }

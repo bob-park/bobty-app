@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ackTerminal, closeTerminal, openTerminal, resizeTerminal, writeTerminal } from '@/domain/ssh/apis/terminal';
 import type { Prompt, SessionEvent } from '@/domain/ssh/apis/terminal.dto';
 import { terminals } from '@/domain/ssh/hooks/terminals';
+import type { Host } from '@/domain/vault/apis/hosts.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import { useStore } from '@/shared/store/rootStore';
 import { createAckBatcher } from '@/utils/ackBatch';
@@ -163,9 +164,17 @@ export default function useTerminal(paneId: string, hostId: string) {
       }
     });
 
-    updatePane(paneId, { status: 'connecting', code: undefined, sessionId: undefined });
+    const host = queryClient.getQueryData<Host[]>(['vault', 'hosts'])?.find((h) => h.id === hostId);
+
+    updatePane(paneId, {
+      status: 'connecting',
+      code: undefined,
+      sessionId: undefined,
+      server: host && `${host.username}@${host.address}:${host.port}`,
+    });
     openTerminal({
       hostId,
+      task: useStore.getState().panes[paneId]?.task,
       ...size,
       onData: (data) => {
         if (!isDone) {

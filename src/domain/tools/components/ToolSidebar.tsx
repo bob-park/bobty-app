@@ -1,3 +1,5 @@
+import DockerPanel from '@/domain/tools/components/DockerPanel';
+import ProcessPanel from '@/domain/tools/components/ProcessPanel';
 import StatsPanel from '@/domain/tools/components/StatsPanel';
 import { TOOLS_WIDTH } from '@/domain/tools/store/slice';
 import type { Tool } from '@/domain/tools/store/tools.state';
@@ -13,17 +15,19 @@ import type { Pane } from '@/utils/workspace';
 import cx from 'classnames';
 
 export interface ToolPanelProps {
-  hostId: string;
-  /** Only while the pane is connected. */
+  pane: Pane;
+  /** Of the pane's server. Missing while it isn't connected. */
   sessionId?: number;
 }
 
 const PANELS: Record<Tool, { icon: IconName; Panel: React.ComponentType<ToolPanelProps> }> = {
   stats: { icon: 'pulse', Panel: StatsPanel },
+  docker: { icon: 'box', Panel: DockerPanel },
+  processes: { icon: 'cpu', Panel: ProcessPanel },
 };
 
-/** Follows the active pane of the shown tab. */
-export default function ToolSidebar({ pane }: { pane: Pane }) {
+/** Follows the server of the active pane in the shown tab. */
+export default function ToolSidebar({ pane, sessionId }: ToolPanelProps) {
   // store
   const width = useStore((s) => s.toolsWidth);
   const setToolsWidth = useStore((s) => s.setToolsWidth);
@@ -35,7 +39,6 @@ export default function ToolSidebar({ pane }: { pane: Pane }) {
 
   // handle
   const { Panel } = PANELS[tool];
-  const sessionId = pane.status === 'connected' ? pane.sessionId : undefined;
   const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     const to = stepOption(TOOLS.length, TOOLS.indexOf(tool), e.key);
 
@@ -74,7 +77,7 @@ export default function ToolSidebar({ pane }: { pane: Pane }) {
           ))}
         </nav>
         {/* The key: nothing of one session may show under another. */}
-        <Panel key={`${tool} ${pane.id} ${sessionId}`} hostId={pane.hostId} sessionId={sessionId} />
+        <Panel key={`${tool} ${pane.hostId} ${sessionId}`} pane={pane} sessionId={sessionId} />
       </div>
     </aside>
   );

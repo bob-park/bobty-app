@@ -1,10 +1,12 @@
 import type { Answer, SessionEvent } from '@/domain/ssh/apis/terminal.dto';
 import call from '@/shared/api';
+import type { PaneTask } from '@/utils/workspace';
 
 import { Channel } from '@tauri-apps/api/core';
 
 interface OpenTerminal {
   hostId: string;
+  task?: PaneTask;
   cols: number;
   rows: number;
   onData: (data: Uint8Array) => void;
@@ -12,12 +14,12 @@ interface OpenTerminal {
 }
 
 /** Returns the session id at once; progress arrives through `onEvent`, in order with the output. */
-export async function openTerminal({ hostId, cols, rows, onData, onEvent }: OpenTerminal) {
+export async function openTerminal({ hostId, task, cols, rows, onData, onEvent }: OpenTerminal) {
   const onOutput = new Channel<ArrayBuffer | SessionEvent>((message) =>
     message instanceof ArrayBuffer ? onData(new Uint8Array(message)) : onEvent(message),
   );
 
-  return call<number>('open_terminal', { hostId, cols, rows, onOutput });
+  return call<number>('open_terminal', { hostId, task, cols, rows, onOutput });
 }
 
 export async function answerPrompt(promptId: number, answer: Answer) {

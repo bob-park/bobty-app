@@ -3,7 +3,17 @@ import { test } from 'node:test';
 
 import { paneIds } from './splitTree.ts';
 import type { Workspace } from './workspace.ts';
-import { closePane, detachPane, focusStep, joinTab, moveTab, openTab, splitPane, tabStep } from './workspace.ts';
+import {
+  closePane,
+  detachPane,
+  focusStep,
+  joinTab,
+  moveTab,
+  openTab,
+  splitPane,
+  tabStep,
+  toolSession,
+} from './workspace.ts';
 
 const empty = (): Workspace => ({ activeTab: 'vault', tabs: [], panes: {} });
 
@@ -126,4 +136,39 @@ void test('joinTab puts the shown tab to the right of the previous one, the firs
   const inVault = structuredClone(w);
   joinTab(w);
   assert.deepEqual(w, inVault);
+});
+
+void test('a pane may run a task, and a split of it opens a shell', () => {
+  const w = empty();
+  openTab(w, 'h1');
+  const task = { kind: 'dockerLogs' as const, id: 'abc', name: 'db' };
+  splitPane(w, w.tabs[0].activePaneId, 'bottom', task);
+  const logs = w.tabs[0].activePaneId;
+  assert.deepEqual(w.panes[logs].task, task);
+  splitPane(w, logs, 'right');
+  assert.equal(w.panes[w.tabs[0].activePaneId].task, undefined);
+});
+
+void test('toolSession is the oldest connection to the same server', () => {
+  const w = empty();
+  const open = (hostId: string, sessionId: number, server: string) => {
+    openTab(w, hostId);
+    const pane = w.panes[w.tabs.at(-1)!.activePaneId];
+    Object.assign(pane, { sessionId, server, status: 'connected' });
+
+    return pane;
+  };
+  const old = open('h1', 1, 'a');
+  const edited = open('h1', 2, 'b');
+  const other = open('h2', 3, 'a');
+  const second = open('h1', 4, 'b');
+
+  assert.equal(toolSession(w.panes, second), 2);
+  assert.equal(toolSession(w.panes, old), 1);
+  assert.equal(toolSession(w.panes, other), 3);
+  edited.status = 'closed';
+  assert.equal(toolSession(w.panes, second), 4);
+  assert.equal(toolSession(w.panes, edited), 4);
+  second.status = 'connecting';
+  assert.equal(toolSession(w.panes, second), undefined);
 });

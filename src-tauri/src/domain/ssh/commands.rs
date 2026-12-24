@@ -5,6 +5,7 @@ use super::{
     Target,
 };
 use crate::app::state::AppState;
+use crate::domain::tools::docker::PaneTask;
 use crate::domain::vault::{HostKeyCheck, KnownHost};
 use crate::shared::error::AppResult;
 use serde::Deserialize;
@@ -135,10 +136,12 @@ pub fn open_terminal(
     state: State<AppState>,
     sessions: State<Sessions>,
     host_id: String,
+    task: Option<PaneTask>,
     cols: u32,
     rows: u32,
     on_output: Channel<InvokeResponseBody>,
 ) -> AppResult<u64> {
+    let command = task.map(|t| t.command()).transpose()?;
     let (host, credentials) = state.vault(|v| v.credentials(&host_id))?;
     let target = Target::from(&host);
     let page = Arc::new(Page(on_output));
@@ -146,7 +149,8 @@ pub fn open_terminal(
         app,
         page: page.clone(),
     });
-    Ok(sessions.open(target, credentials, (cols, rows), delegate, page))
+    let size = (cols, rows);
+    Ok(sessions.open_task(target, credentials, size, command, delegate, page))
 }
 
 #[tauri::command]

@@ -2,6 +2,9 @@
 
 use crate::shared::error::{AppError, AppResult};
 
+/// The first part of every script that needs Linux.
+pub const UPTIME: (&str, &str) = ("uptime", "cat /proc/uptime");
+
 /// Each `(name, command)` answers after a line `@@name`. `@@end` proves that nothing is missing.
 /// One line, because csh accepts no line break inside quotes.
 pub fn script(parts: &[(&str, &str)]) -> String {
@@ -22,6 +25,22 @@ impl Parts {
             true => Ok(Self(text)),
             false => Err(AppError::Remote("incomplete answer".into())),
         }
+    }
+
+    /// The script began with `UPTIME`.
+    pub fn linux(stdout: &[u8]) -> AppResult<Self> {
+        let text = String::from_utf8_lossy(stdout);
+        let uptime = text.split_once("\n@@uptime\n").map(|(_, rest)| rest);
+        if !uptime.is_some_and(|u| u.starts_with(|c: char| c.is_ascii_digit())) {
+            return Err(AppError::NotLinux);
+        }
+        Self::new(stdout)
+    }
+
+    pub fn uptime_ms(&self) -> u64 {
+        let seconds = self.get("uptime").split(' ').next();
+        let seconds: Option<f64> = seconds.and_then(|s| s.parse().ok());
+        (seconds.unwrap_or_default() * 1000.0).round() as u64
     }
 
     pub fn get(&self, name: &str) -> &str {

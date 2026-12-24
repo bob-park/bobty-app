@@ -24,11 +24,20 @@ impl Sessions {
     /// Runs `script` with `sh`, whatever the login shell is, on any live connection of the
     /// session's server.
     pub async fn exec(&self, session_id: u64, script: &str) -> AppResult<ExecOutput> {
+        self.exec_for(LIMIT, session_id, script).await
+    }
+
+    pub async fn exec_for(
+        &self,
+        limit: Duration,
+        session_id: u64,
+        script: &str,
+    ) -> AppResult<ExecOutput> {
         debug_assert!(!script.contains(['\'', '!']), "{script}");
         let mut failure = AppError::Disconnected;
         for handle in self.handles(session_id) {
             match timeout(CHANNEL_LIMIT, handle.channel_open_session()).await {
-                Ok(Ok(channel)) => return run(channel, &format!("sh -c '{script}'")).await,
+                Ok(Ok(channel)) => return run(channel, &format!("sh -c '{script}'"), limit).await,
                 Ok(Err(russh::Error::ChannelOpenFailure(_))) => failure = AppError::ChannelRefused,
                 // Dead: another connection may still work.
                 _ => {}
@@ -41,15 +50,12 @@ impl Sessions {
 /// Like `Sessions::exec`, but the command goes to the server as it is.
 pub(super) async fn on(handle: &Handle<Client>, command: &str) -> AppResult<ExecOutput> {
     let channel = timeout(CHANNEL_LIMIT, handle.channel_open_session());
-    run(
-        channel.await.map_err(|_| AppError::ConnectTimeout)??,
-        command,
-    )
-    .await
+    let channel = channel.await.map_err(|_| AppError::ConnectTimeout)??;
+    run(channel, command, LIMIT).await
 }
 
-async fn run(mut channel: Channel<Msg>, command: &str) -> AppResult<ExecOutput> {
-    let output = timeout(LIMIT, collect(&mut channel, command)).await;
+async fn run(mut channel: Channel<Msg>, command: &str, limit: Duration) -> AppResult<ExecOutput> {
+    let output = timeout(limit, collect(&mut channel, command)).await;
     // russh doesn't close a channel that is only dropped.
     let _ = channel.close().await;
     output.map_err(|_| AppError::ConnectTimeout)?
@@ -108,14 +114,11 @@ mod tests {
         }
     }
 
-    /// Waits until the question about the system is over, so only shells hold channels.
+    /// Waits until every connection's question about the system is over: it holds a channel too.
     async fn channels(server: &TestServer, n: usize) {
-        until("os question", || {
-            !server.log.lock().unwrap().commands.is_empty()
-        })
-        .await;
         until("channels", || {
-            server.log.lock().unwrap().channels.len() == n
+            let log = server.log.lock().unwrap();
+            log.commands.len() >= log.logins && log.channels.len() == n
         })
         .await;
     }

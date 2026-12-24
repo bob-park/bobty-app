@@ -1,5 +1,5 @@
 import type { Edge } from '@/utils/splitTree';
-import type { Pane, Workspace } from '@/utils/workspace';
+import type { Pane, PaneTask, Workspace } from '@/utils/workspace';
 
 /** Where a drag would drop: next to a pane, or on the top bar. */
 export interface DragOver {
@@ -20,10 +20,10 @@ export interface SshState extends Workspace {
   showTab: (tabId: string) => void;
   openTab: (hostId: string) => void;
   closeTab: (tabId: string) => void;
-  splitPane: (paneId: string, edge: Edge) => void;
+  splitPane: (paneId: string, edge: Edge, task?: PaneTask) => void;
   closePane: (paneId: string) => void;
   focusPane: (paneId: string) => void;
-  updatePane: (paneId: string, change: Partial<Pick<Pane, 'sessionId' | 'status' | 'code'>>) => void;
+  updatePane: (paneId: string, change: Partial<Pick<Pane, 'sessionId' | 'server' | 'status' | 'code'>>) => void;
   moveTab: (tabId: string, paneId: string, edge: Edge) => void;
   detachPane: (paneId: string) => void;
   joinTab: () => void;

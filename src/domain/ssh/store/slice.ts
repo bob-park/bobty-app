@@ -33,7 +33,7 @@ const createSshSlice: SlicePattern<SshState, BoundState> = (set) => {
 
         paneIds(tab?.layout ?? { type: 'pane', id: '' }).forEach((id) => workspace.closePane(w, id));
       }),
-    splitPane: (paneId, edge) => change('splitPane', (w) => workspace.splitPane(w, paneId, edge)),
+    splitPane: (paneId, edge, task) => change('splitPane', (w) => workspace.splitPane(w, paneId, edge, task)),
     closePane: (paneId) => change('closePane', (w) => workspace.closePane(w, paneId)),
     focusPane: (paneId) =>
       change('focusPane', (w) => {

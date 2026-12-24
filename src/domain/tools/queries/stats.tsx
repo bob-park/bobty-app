@@ -20,6 +20,7 @@ export function useStats(sessionId: number | undefined) {
     // It won't become a Linux server.
     refetchInterval: ({ state }) => (state.error?.code === 'NOT_LINUX' ? false : 3000),
     retry: false,
+    staleTime: 0,
   });
 
   return { samples: data, error, refetch };

@@ -7,6 +7,8 @@ interface ToolPanelProps {
   title: React.ReactNode;
   /** Buttons in the header. */
   actions?: React.ReactNode;
+  /** Below the header, also while the content is missing. */
+  toolbar?: React.ReactNode;
   isConnected: boolean;
   /** Of the last try. The old content stays below it. */
   error?: AppError | null;
@@ -16,7 +18,7 @@ interface ToolPanelProps {
 }
 
 /** The frame of every tool, and what it shows instead of its content. */
-export default function ToolPanel({ title, actions, isConnected, error, onRetry, children }: ToolPanelProps) {
+export default function ToolPanel({ title, actions, toolbar, isConnected, error, onRetry, children }: ToolPanelProps) {
   // hooks
   const { t } = useI18n();
 
@@ -46,6 +48,7 @@ export default function ToolPanel({ title, actions, isConnected, error, onRetry,
         <h2 className="min-w-0 flex-1 truncate font-semibold">{title}</h2>
         {isConnected && actions}
       </header>
+      {isConnected && toolbar}
       {!notice && error && (
         <p role="status" className="text-error border-divider flex-none border-b px-3.5 py-2 text-xs">
           {errorMessage(error, t.errors)}

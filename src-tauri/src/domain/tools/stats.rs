@@ -1,7 +1,7 @@
 //! Load, memory, network and disks of a Linux server.
 
-use super::text::{Parts, script};
-use crate::shared::error::{AppError, AppResult};
+use super::text::{Parts, UPTIME, script};
+use crate::shared::error::AppResult;
 use serde::Serialize;
 
 /// Counters are raw: the page makes rates from two samples.
@@ -30,10 +30,10 @@ pub struct Disk {
 
 pub fn question() -> String {
     script(&[
+        UPTIME,
         ("stat", "head -n 1 /proc/stat"),
         ("mem", "cat /proc/meminfo"),
         ("net", "cat /proc/net/dev"),
-        ("uptime", "cat /proc/uptime"),
         // A network disk that doesn't answer would block the rest. BusyBox knows no `-l`.
         ("disks", "df -kPl 2>/dev/null || df -kP"),
         ("kernel", "uname -r"),
@@ -42,18 +42,14 @@ pub fn question() -> String {
 }
 
 pub fn parse(stdout: &[u8]) -> AppResult<Stats> {
-    if !String::from_utf8_lossy(stdout).contains("\n@@stat\ncpu ") {
-        return Err(AppError::NotLinux);
-    }
-    let parts = Parts::new(stdout)?;
+    let parts = Parts::linux(stdout)?;
     let (cpu_busy, cpu_total) = cpu(parts.get("stat"));
     let (mem_used, mem_total) = memory(parts.get("mem"));
     let (net_in, net_out) = network(parts.get("net"));
-    let uptime = parts.get("uptime").split(' ').next().unwrap_or_default();
     let os = parts.get("os").lines();
     let os = os.filter_map(|l| l.strip_prefix("PRETTY_NAME=")).next();
     Ok(Stats {
-        uptime_ms: (uptime.parse::<f64>().unwrap_or_default() * 1000.0).round() as u64,
+        uptime_ms: parts.uptime_ms(),
         cpu_busy,
         cpu_total,
         mem_used,
@@ -154,6 +150,7 @@ fn disks(text: &str) -> Vec<Disk> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shared::error::AppError;
 
     const UBUNTU: &str = include_str!("fixtures/stats_ubuntu.txt");
     const ALPINE: &str = include_str!("fixtures/stats_alpine.txt");
@@ -219,7 +216,7 @@ mod tests {
 
     #[test]
     fn other_systems_are_named() {
-        let mac = "\n@@stat\n\n@@mem\n\n@@net\n\n@@uptime\n\n@@disks\n\n@@kernel\n24.1.0\n\n@@os\n\n@@end\n";
+        let mac = "\n@@uptime\n\n@@stat\n\n@@mem\n\n@@net\n\n@@disks\n\n@@kernel\n24.1.0\n\n@@os\n\n@@end\n";
         for answer in [mac, "", "'sh' is not recognized as a command\r\n"] {
             assert!(
                 matches!(parse(answer.as_bytes()), Err(AppError::NotLinux)),

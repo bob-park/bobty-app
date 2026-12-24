@@ -15,6 +15,7 @@ mod test_server;
 #[cfg(all(test, unix))]
 pub mod test_sftp;
 
+pub use exec::ExecOutput;
 pub use file_links::{FileLinks, LinkUse};
 pub use model::{
     Answer, BoxFuture, ConnectionInfo, Delegate, Output, Prompt, SessionEvent, Target,

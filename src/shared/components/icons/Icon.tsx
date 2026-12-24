@@ -1,6 +1,7 @@
 // 24×24 stroke icons, drawn for Bobty.
 const PATHS = {
   back: <path d="M15 5l-7 7 7 7" />,
+  box: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
@@ -14,6 +15,12 @@ const PATHS = {
     <>
       <rect x="8" y="8" width="12" height="12" rx="2" />
       <path d="M16 4H4v12" />
+    </>
+  ),
+  cpu: (
+    <>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+      <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
     </>
   ),
   disconnect: <path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-5 5M12 16v5M4 4l16 16" />,
@@ -59,6 +66,9 @@ const PATHS = {
       <path d="m11 12 9-9M16 7l3 3" />
     </>
   ),
+  log: <path d="M5 5h14M5 10h14M5 15h9M5 20h6" />,
+  pause: <path d="M9 5v14M15 5v14" />,
+  play: <path d="M7 4v16l13-8z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   left: <path d="M20 12H5M11 6l-6 6 6 6" />,
   pulse: <path d="M3 12h4l3-8 4 16 3-8h4" />,
@@ -98,6 +108,8 @@ const PATHS = {
       <path d="M12 4v16" />
     </>
   ),
+  stop: <rect x="6" y="6" width="12" height="12" rx="1" />,
+  terminal: <path d="m5 7 5 5-5 5M13 17h6" />,
   tag: (
     <>
       <path d="M4 4h8l8 8-8 8-8-8z" />

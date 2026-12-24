@@ -3,9 +3,20 @@ import { insertAt, paneIds, removePane } from './splitTree.ts';
 
 export type PaneStatus = 'connecting' | 'connected' | 'closed';
 
+/** What a pane runs instead of a shell. */
+export interface PaneTask {
+  kind: 'dockerLogs' | 'dockerShell';
+  id: string;
+  /** The container's. */
+  name: string;
+}
+
 export interface Pane {
   id: string;
   hostId: string;
+  task?: PaneTask;
+  /** `user@address:port` when it connected. The host may be edited afterwards. */
+  server?: string;
   sessionId?: number;
   status: PaneStatus;
   /** Why it closed, as an `AppError` code. Empty when the shell exited. */
@@ -25,8 +36,8 @@ export interface Workspace {
   panes: Record<string, Pane>;
 }
 
-function addPane(w: Workspace, hostId: string): Pane {
-  const pane: Pane = { id: crypto.randomUUID(), hostId, status: 'connecting' };
+function addPane(w: Workspace, hostId: string, task?: PaneTask): Pane {
+  const pane: Pane = { id: crypto.randomUUID(), hostId, task, status: 'connecting' };
 
   w.panes[pane.id] = pane;
 
@@ -45,15 +56,27 @@ export function openTab(w: Workspace, hostId: string) {
   w.activeTab = tab.id;
 }
 
+/**
+ * The session the tools ask about a pane's server. Panes of one server give the same one, so
+ * moving between them, or opening a log, keeps the panel as it is.
+ */
+export function toolSession(panes: Record<string, Pane>, { hostId, server }: Pane) {
+  const ids = Object.values(panes)
+    .filter((p) => p.status === 'connected' && p.hostId === hostId && p.server === server)
+    .flatMap((p) => p.sessionId ?? []);
+
+  return ids.length ? Math.min(...ids) : undefined;
+}
+
 /** Opens another terminal on the pane's host. */
-export function splitPane(w: Workspace, paneId: string, edge: Edge) {
+export function splitPane(w: Workspace, paneId: string, edge: Edge, task?: PaneTask) {
   const tab = tabOf(w, paneId);
 
   if (!tab) {
     return;
   }
 
-  const { id } = addPane(w, w.panes[paneId].hostId);
+  const { id } = addPane(w, w.panes[paneId].hostId, task);
 
   tab.layout = insertAt(tab.layout, paneId, edge, { type: 'pane', id }, crypto.randomUUID());
   tab.activePaneId = id;

@@ -4,21 +4,20 @@ import { useHosts } from '@/domain/vault/queries/hosts';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { formatSize } from '@/utils/fileList';
 import { rates } from '@/utils/stats';
-import type { Pane } from '@/utils/workspace';
 
 /** Follows the active pane. */
-export default function StatusBar({ pane }: { pane?: Pane }) {
+export default function StatusBar({ hostId, sessionId }: { hostId?: string; sessionId?: number }) {
   // hooks
   const { t, locale } = useI18n();
 
   // queries
   const { hosts } = useHosts();
   const { connections } = useConnections();
-  const { samples } = useStats(pane?.status === 'connected' ? pane.sessionId : undefined);
+  const { samples } = useStats(sessionId);
 
   // handle
-  const host = hosts.find((h) => h.id === pane?.hostId);
-  const connection = connections.find((c) => c.hostId === pane?.hostId);
+  const host = hosts.find((h) => h.id === hostId);
+  const connection = connections.find((c) => c.hostId === hostId);
   const [prev, now] = samples?.slice(-2) ?? [];
   const speed = now && rates(prev, now);
   const size = (bytes: number) => formatSize(Math.round(bytes), locale);
