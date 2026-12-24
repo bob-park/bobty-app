@@ -28,11 +28,12 @@ export const ko: Dict = {
     folders: '폴더',
     newFolder: '새 폴더',
     renameFolder: '폴더 이름 변경',
-    rename: '이름 변경',
+    newFolderIn: (path) => `“${path}” 안에 만들어요.`,
     all: '전체',
     serverCount: (n) => `서버 ${n}개`,
     empty: '서버를 추가하면 SSH로 접속할 수 있어요.',
     emptyFolder: '폴더가 비어 있어요.',
+    noServersHere: '이 폴더에 바로 들어 있는 서버가 없어요.',
     noLooseServers: '모든 서버가 폴더에 들어 있어요.',
     noResults: '맞는 서버가 없어요.',
     clearFilters: '검색 지우기',
@@ -72,7 +73,12 @@ export const ko: Dict = {
     discard: '버리기',
     deleteTitle: (name) => `“${name}” 항목을 삭제할까요?`,
     deleteServerBody: '저장한 비밀번호도 함께 지워져요. 열려 있는 터미널은 그대로 유지돼요.',
-    deleteFolderBody: '안에 있는 서버는 지워지지 않고 폴더 밖으로 옮겨져요.',
+    deleteFolderBody: (folders, servers, target) => {
+      const inside = [folders && `폴더 ${folders}개`, servers && `서버 ${servers}개`].filter(Boolean);
+
+      return `안에 있는 ${inside.join('와 ')}는 지워지지 않고 ${target ? `“${target}” 폴더로` : '맨 위로'} 옮겨져요.`;
+    },
+    deleteEmptyFolderBody: '비어 있는 폴더예요.',
     keysDescription: '개인키는 이 기기에 암호화해서 저장해요.',
     importKey: '키 가져오기',
     importAction: '가져오기',

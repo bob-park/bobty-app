@@ -69,7 +69,10 @@ export default function VaultScreen() {
         const { Section } = SECTIONS[name];
 
         return (
-          <div key={name} className={cx('min-w-0 flex-1 gap-2', active === name ? 'enter-fade flex' : 'hidden')}>
+          <div
+            key={name}
+            className={cx('@container min-w-0 flex-1 gap-2', active === name ? 'enter-fade flex' : 'hidden')}
+          >
             <Section />
           </div>
         );

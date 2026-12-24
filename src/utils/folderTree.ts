@@ -1,7 +1,7 @@
 import type { Group } from '@/domain/vault/apis/groups.dto';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
 
-import { byName } from './hostList.ts';
+export const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 export interface FolderNode {
   group: Group;
@@ -50,25 +50,18 @@ export function subtreeIds(groups: Group[], id: string): string[] {
   return [id, ...groups.filter((group) => group.parentId === id).flatMap((group) => subtreeIds(groups, group.id))];
 }
 
-/** Folders whose name matches, with the folders above them. */
-export function searchTree(nodes: FolderNode[], query: string): FolderNode[] {
-  const text = query.trim().toLowerCase();
-
-  if (!text) {
-    return nodes;
-  }
-
-  return nodes.flatMap((node) => {
-    const children = searchTree(node.children, text);
-
-    return children.length || node.group.name.toLowerCase().includes(text) ? [{ ...node, children }] : [];
-  });
+/** The rows on screen: each folder, then the rows of its children when open. */
+export function visibleRows(nodes: FolderNode[], open: string[]): FolderNode[] {
+  return nodes.flatMap((node) => [node, ...(open.includes(node.group.id) ? visibleRows(node.children, open) : [])]);
 }
 
-/** The rows on screen: each folder, then the rows of its children when open. */
-export function visibleRows(nodes: FolderNode[], open: string[] | 'all'): FolderNode[] {
-  return nodes.flatMap((node) => [
-    node,
-    ...(open === 'all' || open.includes(node.group.id) ? visibleRows(node.children, open) : []),
-  ]);
+/** The ids of the open folders, as stored. `[]` when unreadable. */
+export function parseOpenFolders(text: string): string[] {
+  try {
+    const ids: unknown = JSON.parse(text);
+
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
 }

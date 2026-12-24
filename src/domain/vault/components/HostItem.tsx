@@ -8,7 +8,7 @@ import cx from 'classnames';
 
 export interface HostItemProps {
   host: Host;
-  /** Given when hosts of several folders are listed together. */
+  /** Its path. Given when hosts of several folders are listed together. */
   folder?: string;
   /** Only while connected. */
   connection?: { latencyMs?: number };
@@ -74,7 +74,7 @@ export default function HostItem({
       type="button"
       aria-label={t.vault.connectTo(host.name)}
       // It lies on top of the texts, which may be cut off.
-      title={`${host.name}\n${host.username}@${host.address}`}
+      title={[host.name, `${host.username}@${host.address}`, folder].filter(Boolean).join('\n')}
       className="absolute inset-0 cursor-pointer rounded-[inherit]"
       // A click of the mouse never has 0 here: Enter and Space connect at once.
       onClick={(e) => e.detail === 0 && onConnect()}

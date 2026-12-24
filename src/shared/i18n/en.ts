@@ -28,11 +28,12 @@ export const en = {
     folders: 'Folders',
     newFolder: 'New folder',
     renameFolder: 'Rename folder',
-    rename: 'Rename',
+    newFolderIn: (path: string) => `Created in “${path}”.`,
     all: 'All',
     serverCount: (n: number) => (n === 1 ? '1 server' : `${n} servers`),
     empty: 'Add a server to connect to it over SSH.',
     emptyFolder: 'This folder is empty.',
+    noServersHere: 'No servers directly in this folder.',
     noLooseServers: 'Every server is in a folder.',
     noResults: 'No servers match.',
     clearFilters: 'Clear search',
@@ -72,7 +73,16 @@ export const en = {
     discard: 'Discard',
     deleteTitle: (name: string) => `Delete “${name}”?`,
     deleteServerBody: 'Its saved password is deleted too. Open terminals stay open.',
-    deleteFolderBody: 'The servers in it are kept and move out of the folder.',
+    deleteFolderBody: (folders: number, servers: number, target?: string) => {
+      const inside = [
+        folders && (folders === 1 ? '1 folder' : `${folders} folders`),
+        servers && (servers === 1 ? '1 server' : `${servers} servers`),
+      ].filter(Boolean);
+      const move = folders + servers === 1 ? 'moves' : 'move';
+
+      return `${inside.join(' and ')} inside ${move} ${target ? `to “${target}”` : 'out to the top level'}. Nothing in it is deleted.`;
+    },
+    deleteEmptyFolderBody: 'The folder is empty.',
     keysDescription: 'Private keys are stored encrypted on this device.',
     importKey: 'Import key',
     importAction: 'Import',

@@ -1,7 +1,7 @@
 import type { Group } from '@/domain/vault/apis/groups.dto';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
 
-import { folderPathName } from './folderTree.ts';
+import { byName, folderTree, visibleRows } from './folderTree.ts';
 
 export type HostSort = 'name' | 'added';
 
@@ -12,8 +12,6 @@ export interface HostFilter {
   folderId?: string;
   sort: HostSort;
 }
-
-export const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 const lower = (texts: string[]) => texts.map((text) => text.toLowerCase());
 
@@ -42,14 +40,13 @@ export function visibleHosts(hosts: Host[], folderIds: string[], { query, tags, 
   return { flat, hosts: shown };
 }
 
-/** Folders with servers in them, by path. */
+/** Folders with servers directly in them, in the order of the tree. */
 export function folderCounts(hosts: Host[], groups: Group[]) {
-  const path = (group: Group) => folderPathName(groups, group.id) ?? group.name;
+  const all = groups.map((group) => group.id);
 
-  return groups
-    .map((group) => ({ group, count: hosts.filter((host) => host.groupId === group.id).length }))
-    .filter(({ count }) => count > 0)
-    .sort((a, b) => byName.compare(path(a.group), path(b.group)));
+  return visibleRows(folderTree(groups, hosts), all)
+    .map(({ group }) => ({ group, count: hosts.filter((host) => host.groupId === group.id).length }))
+    .filter(({ count }) => count > 0);
 }
 
 /** Each tag once, ignoring case. The oldest host's spelling wins. */

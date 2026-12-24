@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { FolderNode } from './folderTree.ts';
-import { folderPath, folderPathName, folderTree, searchTree, subtreeIds, visibleRows } from './folderTree.ts';
+import { folderPath, folderPathName, folderTree, parseOpenFolders, subtreeIds, visibleRows } from './folderTree.ts';
 
 const host = (name: string, groupId?: string): Host => ({
   id: name,
@@ -34,9 +34,6 @@ const TREE = folderTree(GROUPS, HOSTS);
 
 const names = (nodes: FolderNode[]) => nodes.map((node) => node.group.name);
 
-const shape = (nodes: FolderNode[]): unknown[] =>
-  nodes.map((node) => (node.children.length ? [node.group.name, shape(node.children)] : node.group.name));
-
 void test('folderTree sorts siblings by name and counts hosts below', () => {
   assert.deepEqual(names(TREE), ['dev', 'prod']);
 
@@ -64,15 +61,17 @@ void test('subtreeIds includes the folder and all below', () => {
   assert.deepEqual(subtreeIds(GROUPS, 'web2'), ['web2', 'eu']);
 });
 
-void test('searchTree keeps matches and the folders above them', () => {
-  assert.deepEqual(shape(searchTree(TREE, ' EU ')), [['prod', [['web 2', ['eu']]]]]);
-  assert.deepEqual(shape(searchTree(TREE, 'web 2')), [['prod', ['web 2']]]);
-  assert.deepEqual(searchTree(TREE, 'nothing'), []);
-  assert.equal(searchTree(TREE, ' '), TREE);
-});
-
 void test('visibleRows lists rows of open folders in screen order', () => {
   assert.deepEqual(names(visibleRows(TREE, ['prod'])), ['dev', 'prod', 'web 2', 'web 10']);
   assert.deepEqual(names(visibleRows(TREE, ['prod', 'gone'])), ['dev', 'prod', 'web 2', 'web 10']);
-  assert.deepEqual(names(visibleRows(TREE, 'all')), ['dev', 'prod', 'web 2', 'eu', 'web 10']);
+  // Its folder is closed.
+  assert.deepEqual(names(visibleRows(TREE, ['web2'])), ['dev', 'prod']);
+});
+
+void test('parseOpenFolders reads anything but a list of ids as no open folders', () => {
+  assert.deepEqual(parseOpenFolders('["prod","web2"]'), ['prod', 'web2']);
+
+  for (const text of ['', 'prod', '{"a":1}', '"prod"', 'null', '[1]']) {
+    assert.deepEqual(parseOpenFolders(text), []);
+  }
 });
