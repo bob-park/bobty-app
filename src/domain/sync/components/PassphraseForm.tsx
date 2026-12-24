@@ -49,8 +49,14 @@ export default function PassphraseForm({ mode, token, hint, onDone, onExists, on
   const { importVault, isLoading: isImporting } = useVaultImport({ onSuccess: onDone, onError: setError });
 
   // useEffect
-  // At first, and again when it was refused.
-  useEffect(() => input.current?.focus(), [error]);
+  useEffect(() => input.current?.focus(), []);
+
+  // Only when it was refused: typing in the second field clears the error and must stay there.
+  useEffect(() => {
+    if (error) {
+      input.current?.focus();
+    }
+  }, [error]);
 
   // handle
   const isBusy = isStarting || isChanging || isUnlocking || isImporting;
