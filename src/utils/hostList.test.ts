@@ -62,7 +62,7 @@ void test('allTags lists each tag once, whatever its case', () => {
   assert.deepEqual(allTags(HOSTS), ['prod', 'web']);
 });
 
-void test('folderCounts lists used folders by name', () => {
+void test('folderCounts lists used folders by path', () => {
   const groups = [
     { id: 'empty', name: 'Empty' },
     { id: 'b', name: 'team 10' },
@@ -76,5 +76,20 @@ void test('folderCounts lists used folders by name', () => {
       ['team 2', 2],
       ['team 10', 1],
     ],
+  );
+});
+
+void test('folderCounts orders nested folders by their path', () => {
+  const groups = [
+    { id: 'b', name: 'b' },
+    { id: 'ba', name: 'a', parentId: 'b' },
+    { id: 'a', name: 'a' },
+    { id: 'az', name: 'z', parentId: 'a' },
+  ];
+  const counts = folderCounts([host('x', { groupId: 'ba' }), host('y', { groupId: 'az' })], groups);
+
+  assert.deepEqual(
+    counts.map(({ group }) => group.id),
+    ['az', 'ba'],
   );
 });

@@ -33,7 +33,7 @@ export default function HostList() {
   const [sort, setSort] = useStoredState('vault.sort', ['name', 'added']);
   const [deleting, setDeleting] = useState<Host>();
   const [deletingFolder, setDeletingFolder] = useState<Group>();
-  const [namingFolder, setNamingFolder] = useState<{ id?: string; name: string }>();
+  const [namingFolder, setNamingFolder] = useState<{ id?: string; name: string; parentId?: string }>();
 
   // store
   const openTab = useStore((s) => s.openTab);
