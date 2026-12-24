@@ -1,18 +1,20 @@
 //! Vault domain: hosts, folders, keys, snippets and known hosts. Secret fields are encrypted
-//! with the local key and never leave Rust, except a host's password the user asks to see.
+//! with the local key and never leave Rust, except a host's password, a private key or its
+//! passphrase the user asks to see.
 
 pub mod commands;
 pub mod document;
 mod groups;
 mod hosts;
+mod key_file;
 mod keys;
 mod known_hosts;
 mod model;
 mod snippets;
 
 pub use model::{
-    AuthKind, Credentials, Group, Host, HostInput, HostKeyCheck, Key, KnownHost, SecretInput,
-    Snippet,
+    AuthKind, Credentials, Group, Host, HostInput, HostKeyCheck, Key, KeySecret, KeyUpdate,
+    KnownHost, SecretInput, Snippet,
 };
 
 use crate::shared::crypto::{self, SecretKey};

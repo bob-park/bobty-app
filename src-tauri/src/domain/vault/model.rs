@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-/// What to do with a stored secret when saving. The webview never receives the current value.
+/// What to do with a stored secret when saving. The current value reaches the webview only when
+/// the user asks to see it.
 #[derive(Deserialize)]
 #[serde(tag = "action", content = "value", rename_all = "lowercase")]
 pub enum SecretInput {
@@ -95,6 +96,28 @@ pub struct Key {
     pub fingerprint: String,
     /// False after `reset_secrets`: the key has to be imported again.
     pub has_private_key: bool,
+    pub has_passphrase: bool,
+    pub updated_at: i64,
+}
+
+/// A change to a key. Has no `Debug`, so its secrets can't end up in a log.
+pub struct KeyUpdate<'a> {
+    pub id: &'a str,
+    /// `updated_at` of the version the user edited. `None` overwrites any.
+    pub based_on: Option<i64>,
+    pub name: &'a str,
+    /// `None` keeps the stored one.
+    pub pem: Option<&'a str>,
+    /// Opens the private key. `None` keeps the stored one, "" means there is none.
+    pub passphrase: Option<&'a str>,
+}
+
+/// A stored secret of a key the user asks to see.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum KeySecret {
+    PrivateKey,
+    Passphrase,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

@@ -1,8 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { deleteKey, generateKey, getKeys, importKey, renameKey } from '@/domain/vault/apis/keys';
-import type { Key } from '@/domain/vault/apis/keys.dto';
+import {
+  checkKeyUpdate,
+  deleteKey,
+  exportKey,
+  generateKey,
+  getKeys,
+  importKey,
+  updateKey,
+} from '@/domain/vault/apis/keys';
+import type { Key, KeyUpdate } from '@/domain/vault/apis/keys.dto';
 import useVaultMutation from '@/domain/vault/queries/useVaultMutation';
+import type { AppError } from '@/shared/api/common.dto';
 import type { QueryMutationHandle } from '@/shared/queries';
 
 const EMPTY: Key[] = [];
@@ -33,10 +42,40 @@ export function useKeyGenerate(handle: QueryMutationHandle<Key> = {}) {
   return { generateKey: mutate, isLoading: isPending };
 }
 
-export function useKeyRename(handle: QueryMutationHandle<void> = {}) {
-  const { mutate, isPending } = useVaultMutation({ name: 'renameKey', mutationFn: renameKey, ...handle });
+export function useKeyUpdate(handle: QueryMutationHandle<Key> = {}) {
+  const { mutate, isPending } = useVaultMutation({
+    name: 'updateKey',
+    mutationFn: updateKey,
+    inlineError: true,
+    ...handle,
+  });
 
-  return { renameKey: mutate, isLoading: isPending };
+  return { updateKey: mutate, isLoading: isPending };
+}
+
+/** Changes nothing, so no list reloads. */
+export function useKeyUpdateCheck({ onSuccess, onError }: QueryMutationHandle<boolean> = {}) {
+  const { mutate, isPending } = useMutation<boolean, AppError, KeyUpdate>({
+    mutationKey: ['vault', 'checkKeyUpdate'],
+    mutationFn: checkKeyUpdate,
+    meta: { inlineError: true },
+    onSuccess: (data) => onSuccess?.(data),
+    onError: (err) => onError?.(err),
+  });
+
+  return { checkKeyUpdate: mutate, isLoading: isPending };
+}
+
+/** Errors go to `ErrorAlert`. */
+export function useKeyExport({ onSuccess, onError }: QueryMutationHandle<boolean> = {}) {
+  const { mutate, isPending } = useMutation<boolean, AppError, string>({
+    mutationKey: ['vault', 'exportKey'],
+    mutationFn: exportKey,
+    onSuccess: (data) => onSuccess?.(data),
+    onError: (err) => onError?.(err),
+  });
+
+  return { exportKey: mutate, isLoading: isPending };
 }
 
 export function useKeyDelete(handle: QueryMutationHandle<void> = {}) {

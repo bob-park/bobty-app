@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { pickKeyFile } from '@/domain/vault/apis/keys';
 import type { Key } from '@/domain/vault/apis/keys.dto';
 import EditorPanel from '@/domain/vault/components/EditorPanel';
-import { useKeyGenerate, useKeyImport, useKeyRename } from '@/domain/vault/queries/keys';
+import { useKeyGenerate, useKeyImport, useKeyUpdate } from '@/domain/vault/queries/keys';
 import type { AppError } from '@/shared/api/common.dto';
 import TextArea from '@/shared/components/form/TextArea';
 import TextField from '@/shared/components/form/TextField';
@@ -42,7 +42,7 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
   // queries
   const { importKey, isLoading: isImporting } = useKeyImport({ onSuccess: onClose, onError: setError });
   const { generateKey, isLoading: isGenerating } = useKeyGenerate({ onSuccess: onClose });
-  const { renameKey, isLoading: isRenaming } = useKeyRename({ onSuccess: onClose });
+  const { updateKey, isLoading: isRenaming } = useKeyUpdate({ onSuccess: onClose, onError: setError });
 
   // useEffect
   useEffect(() => {
@@ -80,7 +80,7 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
     if (mode.kind === 'generate') {
       generateKey(name);
     } else if (mode.kind === 'rename') {
-      renameKey({ id: mode.key.id, name });
+      updateKey({ id: mode.key.id, basedOn: mode.key.updatedAt, name, privateKey: { action: 'keep' } });
     } else if (hasSource) {
       importKey({ name, passphrase: passphrase || undefined, ...(source === 'file' ? { path } : { pem }) });
     }
@@ -107,7 +107,7 @@ export default function KeyEditor({ mode, onDirty, onClose }: KeyEditorProps) {
         label={t.vault.name}
         value={name}
         autoFocus
-        error={showErrors && !name.trim() ? t.vault.required : undefined}
+        error={showErrors && !name.trim() ? t.vault.required : mode.kind === 'rename' ? text : undefined}
         onChange={(value) => {
           onDirty();
           setName(value);
