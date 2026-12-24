@@ -82,9 +82,9 @@ pub struct GroupContent { pub name: String, #[serde(default)] pub parent_id: Opt
 // command: save_group(id: Option<String>, name: String, parent_id: Option<String>) -> Group
 ```
 
-- [ ] **Step 1: Migration test** in `db.rs`, `migration_0005_keeps_folders_at_the_top`: apply `MIGRATIONS[..4]` to a temp DB, set `user_version` 4, insert one row each into `vault_groups` (`'g','prod',1,1`), `vault_hosts` (with `group_id = 'g'`) and `vault_keys`; after `open`, all three rows are there, `parent_id` is NULL and `updated_at` of the group is still 1.
+- [x] **Step 1: Migration test** in `db.rs`, `migration_0005_keeps_folders_at_the_top`: apply `MIGRATIONS[..4]` to a temp DB, set `user_version` 4, insert one row each into `vault_groups` (`'g','prod',1,1`), `vault_hosts` (with `group_id = 'g'`) and `vault_keys`; after `open`, all three rows are there, `parent_id` is NULL and `updated_at` of the group is still 1.
 
-- [ ] **Step 2: Tree tests** in `vault/tests.rs`. Add this helper and the tests:
+- [x] **Step 2: Tree tests** in `vault/tests.rs`. Add this helper and the tests:
 
 ```rust
 /// `name` or `parent/name`, sorted.
@@ -144,11 +144,11 @@ fn a_cycle_is_opened_at_the_smallest_id() {
 
 Write the comment-only tests out with exactly these assertions. Change the existing `save_group` calls to pass `None`, and give `fill()` a second folder inside `prod`, so `export_then_apply_gives_the_same_document` also covers `parent_id`; add `assert_eq!(tree(&v), tree(&a.vault()))` there.
 
-- [ ] **Step 3: Merge test** in `merge.rs`, `a_folder_moved_into_a_deleted_one_survives`: base has folders P and C at time 100; side A deletes P at 200; side B edits C's `parent_id` to P at 200. `both(&a, &b)`: P has no content, C has content.
+- [x] **Step 3: Merge test** in `merge.rs`, `a_folder_moved_into_a_deleted_one_survives`: base has folders P and C at time 100; side A deletes P at 200; side B edits C's `parent_id` to P at 200. `both(&a, &b)`: P has no content, C has content.
 
-- [ ] **Step 4: Run** `cargo test --manifest-path src-tauri/Cargo.toml --lib vault` → compile errors for `parent_id`.
+- [x] **Step 4: Run** `cargo test --manifest-path src-tauri/Cargo.toml --lib vault` → compile errors for `parent_id`.
 
-- [ ] **Step 5: Implement.** SQL: a comment, then `ALTER TABLE vault_groups ADD COLUMN parent_id TEXT;`. `groups()` returns `tidy(rows)`; every rule below works on that tidy tree, never on raw rows:
+- [x] **Step 5: Implement.** SQL: a comment, then `ALTER TABLE vault_groups ADD COLUMN parent_id TEXT;`. `groups()` returns `tidy(rows)`; every rule below works on that tidy tree, never on raw rows:
 
 ```rust
 /// What two devices did may not fit together: a parent that is gone counts as none, and a cycle
@@ -189,7 +189,7 @@ fn tidy(mut groups: Vec<Group>) -> Vec<Group> {
   - `delete_group`, in one transaction: child folders (by the tidy tree) and hosts get the deleted folder's tidy parent, each with the `later_than` rule for `updated_at` (keep the existing SQL expression for hosts); the tombstone also gets `parent_id = NULL`.
   - `document.rs`: export and apply `parent_id`.
 
-- [ ] **Step 6: Five checks**, then commit `feat: nest folders in the vault`.
+- [x] **Step 6: Five checks**, then commit `feat: nest folders in the vault`.
 
 ---
 
@@ -199,7 +199,7 @@ fn tidy(mut groups: Vec<Group>) -> Vec<Group> {
 
 **Interfaces:** `seal`, `open`, `salt_of` keep their signatures. `const FORMAT: u32 = 2; const OLDEST: u32 = 1;` and `fn aad(format: u32, salt: &[u8; 16]) -> String`.
 
-- [ ] **Step 1: Tests in `envelope.rs`.** Split the body of `seal` into `fn seal_as(format: u32, plain: &[u8], key: &FileKey) -> AppResult<String>` so tests can write an old file.
+- [x] **Step 1: Tests in `envelope.rs`.** Split the body of `seal` into `fn seal_as(format: u32, plain: &[u8], key: &FileKey) -> AppResult<String>` so tests can write an old file.
 
 ```rust
 #[test]
@@ -222,13 +222,13 @@ fn writes_format_2_and_binds_it() {
 
   `a_newer_format_is_not_opened` uses 3; so does the `{"format":2}` case in `engine_tests.rs`.
 
-- [ ] **Step 2: Engine test** `the_folder_tree_travels`: after `two()`, A saves `prod`, `web` inside it and moves its server into `web`; sync A, then B: B's `groups()` has `web.parent_id == Some(prod.id)`, and the host's `group_id` is `web`. B deletes `web`; sync B, then A: A's host is in `prod`.
+- [x] **Step 2: Engine test** `the_folder_tree_travels`: after `two()`, A saves `prod`, `web` inside it and moves its server into `web`; sync A, then B: B's `groups()` has `web.parent_id == Some(prod.id)`, and the host's `group_id` is `web`. B deletes `web`; sync B, then A: A's host is in `prod`.
 
-- [ ] **Step 3: Engine test** `an_unchanged_old_file_is_not_rewritten`: after `two()`, open the file, seal the same document with `seal_as(1, …)` using A's key (`Access::load`), `set_file`, sync A: `Synced`, file unchanged. Then A renames its server and syncs: the file has `"format":2`. (`seal_as` is `pub(super)`.)
+- [x] **Step 3: Engine test** `an_unchanged_old_file_is_not_rewritten`: after `two()`, open the file, seal the same document with `seal_as(1, …)` using A's key (`Access::load`), `set_file`, sync A: `Synced`, file unchanged. Then A renames its server and syncs: the file has `"format":2`. (`seal_as` is `pub(super)`.)
 
-- [ ] **Step 4: Run** `cargo test --manifest-path src-tauri/Cargo.toml --lib sync` → the new tests fail.
-- [ ] **Step 5: Implement**: `parse` accepts `OLDEST..=FORMAT`, `open` builds the `aad` from the file's own number. Update the `Kdf::current` comment ("formats 1 and 2").
-- [ ] **Step 6: Five checks**, then commit `feat: sync the folder tree in format 2`.
+- [x] **Step 4: Run** `cargo test --manifest-path src-tauri/Cargo.toml --lib sync` → the new tests fail.
+- [x] **Step 5: Implement**: `parse` accepts `OLDEST..=FORMAT`, `open` builds the `aad` from the file's own number. Update the `Kdf::current` comment ("formats 1 and 2").
+- [x] **Step 6: Five checks**, then commit `feat: sync the folder tree in format 2`.
 
 ---
 
@@ -247,16 +247,16 @@ export function searchTree(nodes: FolderNode[], query: string): FolderNode[];
 export function visibleRows(nodes: FolderNode[], open: string[] | 'all'): FolderNode[]; // flat, in screen order
 ```
 
-- [ ] **Step 1: Tests.** Data: folders `prod`, `web 10` and `web 2` in `prod`, `eu` in `web 2`, `dev`; hosts: one in `prod`, two in `eu`, one without a folder, one in an unknown folder.
+- [x] **Step 1: Tests.** Data: folders `prod`, `web 10` and `web 2` in `prod`, `eu` in `web 2`, `dev`; hosts: one in `prod`, two in `eu`, one without a folder, one in an unknown folder.
   - `folderTree`: top is `dev, prod`; children of `prod` are `web 2, web 10`; counts `prod` 3, `web 2` 2, `web 10` 0; depth of `eu` is 2.
   - `folderPathName(groups, 'eu') === 'prod / web 2 / eu'`; an unknown id and `undefined` give `[]` and `undefined`.
   - `subtreeIds(groups, 'web2')` is `['web2', 'eu']`.
   - `searchTree(tree, ' EU ')` keeps `prod > web 2 > eu` only; a match on `web 2` keeps none of its non-matching children; no match gives `[]`; an empty query returns the tree.
   - `visibleRows(tree, ['prod'])` is `dev, prod, web 2, web 10`; open ids that no longer exist are ignored; `'all'` lists all five.
   - `folderCounts`: `b / a` comes after `a / z`.
-- [ ] **Step 2: Run** `mise exec -- yarn test` → fails on the missing module.
-- [ ] **Step 3: Implement.** Rust guarantees a tree without cycles, so no guard is needed here.
-- [ ] **Step 4: Five checks**, then commit `feat: add folder tree functions`.
+- [x] **Step 2: Run** `mise exec -- yarn test` → fails on the missing module.
+- [x] **Step 3: Implement.** Rust guarantees a tree without cycles, so no guard is needed here.
+- [x] **Step 4: Five checks**, then commit `feat: add folder tree functions`.
 
 ---
 
@@ -275,10 +275,10 @@ interface SearchSelectProps { label: string; value: string; /** Text on the clos
 <KeySelect keys value error onChange />
 ```
 
-- [ ] **Step 1: `SearchSelect`** in a `Popover`: search field with focus on top of the list; arrows skip disabled options, Enter picks and never submits the form, Escape closes only the list, keys are ignored while composing. `combobox`/`listbox`/`option` roles.
-- [ ] **Step 2: `KeySelect`**: filter by name, `trim().toLowerCase()` contains; name (or `keyLost(name)`) and algorithm.
-- [ ] **Step 3: `HostEditor`**: `KeySelect` instead of the key `Select`; no folder `Select`. A new server gets the open folder, an edited one keeps its own. A server in a folder shows the path as read-only text (`t.vault.folder`, `folderPathName`).
-- [ ] **Step 4: Look at it**, **five checks**, commit `feat: search keys when editing a server`.
+- [x] **Step 1: `SearchSelect`** in a `Popover`: search field with focus on top of the list; arrows skip disabled options, Enter picks and never submits the form, Escape closes only the list, keys are ignored while composing. `combobox`/`listbox`/`option` roles.
+- [x] **Step 2: `KeySelect`**: filter by name, `trim().toLowerCase()` contains; name (or `keyLost(name)`) and algorithm.
+- [x] **Step 3: `HostEditor`**: `KeySelect` instead of the key `Select`; no folder `Select`. A new server gets the open folder, an edited one keeps its own. A server in a folder shows the path as read-only text (`t.vault.folder`, `folderPathName`).
+- [x] **Step 4: Look at it**, **five checks**, commit `feat: search keys when editing a server`.
 
 ---
 
@@ -295,10 +295,10 @@ interface SearchSelectProps { label: string; value: string; /** Text on the clos
 <FolderDeleteDialog folder: Group groups hosts onDeleted onClose />
 ```
 
-- [ ] **Step 1: `FolderTree`**: a 200 px `bg-card rounded-xl` column left of the list: heading with a new-folder `IconButton`, then "All" (`t.vault.all`, total number of servers), then the rows with folder icon, name and `count`. `role="tree"` with one tab stop: ArrowUp/ArrowDown move, ArrowRight opens, ArrowLeft closes or goes to the parent, Enter selects. The open ids live in `HostList` as JSON in `localStorage['vault.openFolders']`; anything unreadable counts as `[]`. `searchTree` and the `'all'` case of `visibleRows` were for the folder picker that is gone: remove them with their tests.
-- [ ] **Step 2: Right side in `HostList`**: replace the back button with a path: "All" and every folder above as buttons, the current one as heading; rename and delete at its end. Below it the folders directly inside (cards as today, with `serverCount` of the whole subtree) and the servers directly inside. "New folder" stays in the folder section, now inside folders too. Selecting a folder opens all folders above it in the tree. An unknown `openFolder` reads as "All". While searching, each server shows its path instead of the folder name.
-- [ ] **Step 3: Narrow window**: the parent `div` of a section in `VaultScreen` becomes a `@container`. With an editor open the tree is hidden below 900 px of container width (`hidden @min-[900px]:flex`), otherwise it always shows.
-- [ ] **Step 4: `FolderDialogs`**, moved out of `HostList`. Name dialog: only the name; a new folder goes into the open one and the dialog says so (`newFolderIn`); renaming keeps `parentId`. After creating, stay where the user is and show the new folder in the tree. Delete: count what is **directly** inside, and select the parent afterwards. Strings:
+- [x] **Step 1: `FolderTree`**: a 200 px `bg-card rounded-xl` column left of the list: heading with a new-folder `IconButton`, then "All" (`t.vault.all`, total number of servers), then the rows with folder icon, name and `count`. `role="tree"` with one tab stop: ArrowUp/ArrowDown move, ArrowRight opens, ArrowLeft closes or goes to the parent, Enter selects. The open ids live in `HostList` as JSON in `localStorage['vault.openFolders']`; anything unreadable counts as `[]`. `searchTree` and the `'all'` case of `visibleRows` were for the folder picker that is gone: remove them with their tests.
+- [x] **Step 2: Right side in `HostList`**: replace the back button with a path: "All" and every folder above as buttons, the current one as heading; rename and delete at its end. Below it the folders directly inside (cards as today, with `serverCount` of the whole subtree) and the servers directly inside. "New folder" stays in the folder section, now inside folders too. Selecting a folder opens all folders above it in the tree. An unknown `openFolder` reads as "All". While searching, each server shows its path instead of the folder name.
+- [x] **Step 3: Narrow window**: the parent `div` of a section in `VaultScreen` becomes a `@container`. With an editor open the tree is hidden below 900 px of container width (`hidden @min-[900px]:flex`), otherwise it always shows.
+- [x] **Step 4: `FolderDialogs`**, moved out of `HostList`. Name dialog: only the name; a new folder goes into the open one and the dialog says so (`newFolderIn`); renaming keeps `parentId`. After creating, stay where the user is and show the new folder in the tree. Delete: count what is **directly** inside, and select the parent afterwards. Strings:
 
 | key (`vault.`) | en | ko |
 |---|---|---|
@@ -307,9 +307,9 @@ interface SearchSelectProps { label: string; value: string; /** Text on the clos
 | `deleteEmptyFolderBody` | The folder is empty. | 비어 있는 폴더예요. |
 
   Remove strings nothing uses any more.
-- [ ] **Step 5: Other screens**: `HostChooser` (folder rows, heading and search results) and `CommandPalette` show `folderPathName` instead of the name, with the full path as `data-tip`.
-- [ ] **Step 6: Look at it** in the isolated app: three levels deep, each made inside the open folder; add a server inside one; rename; delete a middle folder; search; 900×600 with the editor open; tree by keyboard; restart keeps the open folders; light/dark, ko/en.
-- [ ] **Step 7: Five checks**, then commit `feat: show folders as a tree`.
+- [x] **Step 5: Other screens**: `HostChooser` (folder rows, heading and search results) and `CommandPalette` show `folderPathName` instead of the name, with the full path as `data-tip`.
+- [x] **Step 6: Look at it** in the isolated app: three levels deep, each made inside the open folder; add a server inside one; rename; delete a middle folder; search; 900×600 with the editor open; tree by keyboard; restart keeps the open folders; light/dark, ko/en.
+- [x] **Step 7: Five checks**, then commit `feat: show folders as a tree`.
 
 ---
 
@@ -330,10 +330,10 @@ export function canMoveTo(groups: Group[], moving: Moving, target?: string): boo
 export function movedHost(host: Host, groupId?: string): HostInput;                     // folderTree.ts
 ```
 
-- [ ] **Step 1: Tests** in `folderTree.test.ts` (data of Task 3). `canMoveTo`: `prod` → `prod`, `web 2`, `eu` false, → `dev` true, → top false; `eu` → `web 2` false, → top true; a host in `prod` → `prod` false, → `eu` and top true; a host in an unknown folder → top false; an unknown target false. `movedHost` keeps every field of a key host and a password host, `password` is `{ action: 'keep' }`, `basedOn` is `updatedAt`, only `groupId` differs. Run `mise exec -- yarn test` → fails; implement; passes.
-- [ ] **Step 2: Pointer.** Sources: server cards and rows, folder cards, tree rows. Targets: tree rows, "All", folder cards, the buttons of the path. Like `usePaneDrag`/`useFileDrag`: found with `elementFromPoint` and a data attribute. While dragging, the item itself follows the pointer as it looks on screen (server card, server row, folder card or tree row; same size, held where it was grabbed, a little transparent, hidden from screen readers); a target that accepts is outlined and says so by more than color; others show nothing. Holding over a closed tree row for 600 ms opens it. Escape cancels. A drag never counts as a click or double-click: nothing opens or connects afterwards. Buttons on a card (edit, delete, SFTP) don't start a drag, and text isn't selected.
-- [ ] **Step 3: Keyboard.** With the focus on a server, folder card or tree row, ⌘X (Ctrl+X elsewhere) marks it; not while a text field has the focus. A bar above the content (`role="status"`) shows `moving(name)`, a button `moveHere` (disabled where `canMoveTo` is false) and Cancel. ⌘V (Ctrl+V) does the same as the button, Escape the same as Cancel, unless a dialog or list is open. The mark goes when the item is gone.
-- [ ] **Step 4: Saving.** If the moved server is open in the editor, `leave` first (it asks when there are unsaved edits), close the editor, then move. The list stays where it is; a successful move is announced with `moved(name, target)` in a `role="status"` region. Errors go to `ErrorAlert` as usual, and nothing changes on screen.
+- [x] **Step 1: Tests** in `folderTree.test.ts` (data of Task 3). `canMoveTo`: `prod` → `prod`, `web 2`, `eu` false, → `dev` true, → top false; `eu` → `web 2` false, → top true; a host in `prod` → `prod` false, → `eu` and top true; a host in an unknown folder → top false; an unknown target false. `movedHost` keeps every field of a key host and a password host, `password` is `{ action: 'keep' }`, `basedOn` is `updatedAt`, only `groupId` differs. Run `mise exec -- yarn test` → fails; implement; passes.
+- [x] **Step 2: Pointer.** Sources: server cards and rows, folder cards, tree rows. Targets: tree rows, "All", folder cards, the buttons of the path. Like `usePaneDrag`/`useFileDrag`: found with `elementFromPoint` and a data attribute. While dragging, the item itself follows the pointer as it looks on screen (server card, server row, folder card or tree row; same size, held where it was grabbed, a little transparent, hidden from screen readers); a target that accepts is outlined and says so by more than color; others show nothing. Holding over a closed tree row for 600 ms opens it. Escape cancels. A drag never counts as a click or double-click: nothing opens or connects afterwards. Buttons on a card (edit, delete, SFTP) don't start a drag, and text isn't selected.
+- [x] **Step 3: Keyboard.** With the focus on a server, folder card or tree row, ⌘X (Ctrl+X elsewhere) marks it; not while a text field has the focus. A bar above the content (`role="status"`) shows `moving(name)`, a button `moveHere` (disabled where `canMoveTo` is false) and Cancel. ⌘V (Ctrl+V) does the same as the button, Escape the same as Cancel, unless a dialog or list is open. The mark goes when the item is gone.
+- [x] **Step 4: Saving.** If the moved server is open in the editor, `leave` first (it asks when there are unsaved edits), close the editor, then move. The list stays where it is; a successful move is announced with `moved(name, target)` in a `role="status"` region. Errors go to `ErrorAlert` as usual, and nothing changes on screen.
 
 | key (`vault.`) | en | ko |
 |---|---|---|
@@ -341,8 +341,8 @@ export function movedHost(host: Host, groupId?: string): HostInput;             
 | `moveHere` | Move here | 여기로 옮기기 |
 | `moved(name, target?)` | Moved “{name}” to “{target}”. / … to the top level. | “{name}”을(를) “{target}” 폴더로 옮겼어요. / … 맨 위로 옮겼어요. |
 
-- [ ] **Step 5: Look at it** in the isolated app: a server onto a tree row, onto "All", onto a folder card and onto the path; a folder with contents into another and back to the top; a folder over itself and its child (refused); a drop outside; Escape; a double-click still connects, a click on a folder card still opens; with the editor open and changed; grid and list view; 900×600 with the tree hidden; the whole thing by keyboard; light/dark, ko/en.
-- [ ] **Step 6: Five checks**, then commit `feat: move servers and folders by dragging`.
+- [x] **Step 5: Look at it** in the isolated app: a server onto a tree row, onto "All", onto a folder card and onto the path; a folder with contents into another and back to the top; a folder over itself and its child (refused); a drop outside; Escape; a double-click still connects, a click on a folder card still opens; with the editor open and changed; grid and list view; 900×600 with the tree hidden; the whole thing by keyboard; light/dark, ko/en.
+- [x] **Step 6: Five checks**, then commit `feat: move servers and folders by dragging`.
 
 ---
 
@@ -356,9 +356,9 @@ Runs right after Task 12. Added by the user.
 - Consumes: `SidebarDivider`, `sidebarWidth()` (`src/utils/sidebar.ts`), the pattern of `sidebarWidth`/`setSidebarWidth` in the vault slice.
 - Produces: `export const FOLDER_TREE = { min: 140, initial: 200, max: 360 };`, `treeWidth: number`, `setTreeWidth(width: number)`, stored as `vault.treeWidth`.
 
-- [ ] **Step 1:** The tree column takes `treeWidth` instead of the fixed 200 px, at most half of its container (`max-w-1/2`), with a `SidebarDivider edge="right"` like the sidebar's: drag, arrow keys, same look. Hidden together with the tree. Label `vault.resizeFolders`: en "Resize folders", ko "폴더 영역 크기 조절".
-- [ ] **Step 2: Look at it**: drag to both limits, arrow keys, reload keeps the width, long names use the room, nested rows, 900×600 at the largest width (nothing overlaps or gets cut off), dragging a server onto the tree still works and never starts a resize, light/dark, ko/en.
-- [ ] **Step 3: Five checks**, then commit `feat: resize the folder tree`.
+- [x] **Step 1:** The tree column takes `treeWidth` instead of the fixed 200 px, at most half of its container (`max-w-1/2`), with a `SidebarDivider edge="right"` like the sidebar's: drag, arrow keys, same look. Hidden together with the tree. Label `vault.resizeFolders`: en "Resize folders", ko "폴더 영역 크기 조절".
+- [x] **Step 2: Look at it**: drag to both limits, arrow keys, reload keeps the width, long names use the room, nested rows, 900×600 at the largest width (nothing overlaps or gets cut off), dragging a server onto the tree still works and never starts a resize, light/dark, ko/en.
+- [x] **Step 3: Five checks**, then commit `feat: resize the folder tree`.
 
 ---
 
