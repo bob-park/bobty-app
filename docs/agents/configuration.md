@@ -45,6 +45,7 @@ related:
 
 - The local key is never replaced while encrypted values exist: without it the app shows `SECRET_UNREADABLE` and offers a reset. A debug build therefore can't read secrets a release build saved.
 - `BOBTY_KEYCHAIN_SUFFIX=<name>` (debug builds only) adds `.<name>` to the service, so a test app keeps its keys apart from the development app's. Give each its own `identifier` too: that is the data folder.
-- `reveal_password` is the only command that gives a stored secret to the page, one server's password on the user's click. Stored private keys and passphrases never leave Rust.
+- The page may get three stored secrets: a server's password (`reveal_password`), a key's private key and its passphrase (`reveal_key_secret`). It asks for one value at a time, only on a user action: entering the field, the show button or the copy button. Opening a screen or a form loads nothing. The value lives only in the component that shows it, never in React Query or a store.
+- `export_key` reads the private key and writes the file in Rust (mode `0600` on macOS and Linux, set before anything is written), so an exported key never passes through the page.
 - Don't print secrets in logs, scripts, or commit messages.
 - If the stored key is not the key **content** (a path, a truncated value), the build fails late with `Invalid symbol` ([release](../release.md#문제-해결)).
