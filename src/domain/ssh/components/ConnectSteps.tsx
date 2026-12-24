@@ -74,7 +74,7 @@ export default function ConnectSteps({ hostId, name, step, hasFailed, code, onCl
         </p>
         <ol className="flex w-full flex-col gap-3">
           {connectSteps(step, hasFailed).map(({ step: item, state }) => (
-            <li key={item} className={cx('flex gap-3', state === 'waiting' && 'opacity-50')}>
+            <li key={item} className="flex gap-3">
               <span className={cx('flex size-6 flex-none items-center justify-center rounded-full', MARKS[state])}>
                 {state === 'done' && <Icon name="check" />}
                 {state === 'failed' && <Icon name="close" />}
@@ -82,7 +82,7 @@ export default function ConnectSteps({ hostId, name, step, hasFailed, code, onCl
                 {state === 'waiting' && <span className="border-muted size-3.5 rounded-full border-[1.5px]" />}
               </span>
               <div className="min-w-0 flex-1 pt-0.5">
-                <p>
+                <p className={cx(state === 'waiting' && 'text-muted')}>
                   {s[item]}
                   <span className="sr-only">, {t.terminal.stepStates[state]}</span>
                 </p>

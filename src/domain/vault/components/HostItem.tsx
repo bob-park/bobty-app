@@ -49,7 +49,7 @@ function Latency({ connection }: Pick<HostItemProps, 'connection'>) {
 
   return (
     connection && (
-      <span className="text-success flex flex-none items-center gap-1.5 text-xs">
+      <span className="text-muted flex flex-none items-center gap-1.5 text-xs tabular-nums">
         {connection.latencyMs !== undefined && t.vault.latency(connection.latencyMs)}
         <span role="img" aria-label={t.vault.connected} className="bg-success size-1.75 rounded-full" />
       </span>
@@ -150,7 +150,7 @@ export default function HostItem({
       </div>
       <div className="absolute bottom-2 left-2">{actions}</div>
       <span className="bg-card pointer-events-none absolute right-0 bottom-0 w-[62%] truncate rounded-tl-[10px] px-3 py-2 text-center font-mono text-[11px]">
-        <span className="text-success">{host.username}</span>@{host.address}
+        {host.username}@{host.address}
       </span>
     </li>
   );
