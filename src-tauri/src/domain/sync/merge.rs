@@ -84,6 +84,30 @@ pub fn merge(local: &Document, remote: &Document, copy_suffix: &str) -> Document
     }
 }
 
+/// For an import the user asked for: what was deleted here but is still in the Gist comes back, as
+/// a version after both, so no device deletes it again. Not for known hosts: a key the user stopped
+/// trusting is asked for again.
+pub fn restore_deleted(local: &mut Document, remote: &Document) {
+    restore_items(&mut local.groups, &remote.groups);
+    restore_items(&mut local.hosts, &remote.hosts);
+    restore_items(&mut local.keys, &remote.keys);
+    restore_items(&mut local.snippets, &remote.snippets);
+}
+
+fn restore_items<T: Content>(local: &mut [Item<T>], remote: &[Item<T>]) {
+    for ours in local.iter_mut().filter(|i| i.content.is_none()) {
+        let Some(theirs) = remote.iter().find(|i| i.id == ours.id) else {
+            continue;
+        };
+        if theirs.content.is_some() {
+            let times = [ours.updated_at, theirs.updated_at];
+            ours.content = theirs.content.clone();
+            ours.updated_at = times[0].max(times[1]) + 1;
+            ours.remember(theirs.seen.iter().copied().chain(times));
+        }
+    }
+}
+
 /// An item only one side has stays: a deletion always leaves a mark, so missing means "not known
 /// there yet".
 fn merge_items<T: Content>(local: &[Item<T>], remote: &[Item<T>], suffix: &str) -> Vec<Item<T>> {

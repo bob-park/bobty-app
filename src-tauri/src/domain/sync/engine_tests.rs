@@ -590,3 +590,30 @@ async fn disconnecting_deletes_an_old_gist_left_behind() {
     a.engine.disconnect(a.d()).await.unwrap();
     assert_eq!(fake.state.lock().unwrap().gists.len(), 1);
 }
+
+#[tokio::test]
+async fn importing_brings_back_what_was_deleted_here() {
+    let (_fake, a, b, id) = two().await;
+    a.engine.disconnect(a.d()).await.unwrap();
+    a.vault(|v| v.delete_host(&id).unwrap());
+    let counts = a.join(PASS).await;
+    assert_eq!(counts.hosts, 1);
+    b.synced().await;
+    a.synced().await;
+    for side in [&a, &b] {
+        assert_eq!(side.names(), ["web"]);
+        assert_eq!(password(side, &id).as_deref(), Some("hunter2"));
+    }
+}
+
+#[tokio::test]
+async fn a_new_passphrase_brings_nothing_deleted_back() {
+    let (_fake, a, b, id) = two().await;
+    b.engine.change_passphrase(b.d(), NEW_PASS).await.unwrap();
+    a.stopped().await;
+    a.vault(|v| v.delete_host(&id).unwrap());
+    a.engine.unlock(a.d(), None, NEW_PASS).await.unwrap();
+    a.engine.import(a.d()).await.unwrap();
+    b.synced().await;
+    assert!(a.names().is_empty() && b.names().is_empty());
+}

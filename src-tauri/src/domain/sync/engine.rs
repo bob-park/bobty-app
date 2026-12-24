@@ -2,7 +2,7 @@
 
 use super::envelope::{self, FileKey};
 use super::gist::Gists;
-use super::merge::merge;
+use super::merge::{merge, restore_deleted};
 use crate::domain::vault::document::{Document, Item};
 use crate::domain::vault::{Vault, now_ms};
 use crate::shared::crypto::SecretKey;
@@ -291,7 +291,9 @@ impl Engine {
         let access = opened
             .as_mut()
             .ok_or_else(|| AppError::InvalidInput("nothing is unlocked".into()))?;
-        self.exchange(d, access).await?;
+        // Entering a new passphrase comes through here too, but is no import.
+        let is_import = d.get(CONNECTED)?.is_none();
+        self.exchange(d, access, is_import).await?;
         self.connect(d, access)?;
         *opened = None;
         self.finish(d, Ok(()))
@@ -366,7 +368,7 @@ impl Engine {
 
     async fn exchange_stored(&self, d: Device<'_>) -> AppResult<()> {
         let mut access = Access::load(d.sync)?;
-        match self.exchange(d, &access).await {
+        match self.exchange(d, &access, false).await {
             Ok(()) => {}
             // Another device changed the passphrase, or the user deleted the Gist.
             Err(AppError::SyncGone) => {
@@ -382,14 +384,18 @@ impl Engine {
 
     /// Read, open, merge, save here, write back. The vault is locked only in between, and read
     /// after the download, so an edit the user makes meanwhile counts.
-    async fn exchange(&self, d: Device<'_>, access: &Access) -> AppResult<()> {
+    async fn exchange(&self, d: Device<'_>, access: &Access, is_import: bool) -> AppResult<()> {
         let file = self.gists.read(&access.token, &access.gist).await?;
         if envelope::salt_of(&file)? != access.key.salt {
             return Err(AppError::SyncPassphraseChanged);
         }
         let remote = envelope::open(&file, &access.key)?;
         let (merged, applied) = d.vault(|v| -> AppResult<(Document, bool)> {
-            let merged = merge(&v.export()?, &remote, d.copy_suffix);
+            let mut local = v.export()?;
+            if is_import {
+                restore_deleted(&mut local, &remote);
+            }
+            let merged = merge(&local, &remote, d.copy_suffix);
             let applied = v.apply(&merged)?;
             Ok((merged, applied))
         })?;
