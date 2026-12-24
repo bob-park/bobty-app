@@ -12,11 +12,11 @@
 ## Steps
 1. `vault.addServer`: leave the address empty and save. Then fill name `Test`, address `127.0.0.1`, port `2222`, user `bob`, password `hunter2`, tag `lab`, and save.
 2. Type `lab` in the search field, then clear it. Switch to the list view and back.
-3. Edit the server, change its name and press `escape`. Cancel. Click into `vault.password`, replace the password with `hunter3` and save. Open the editor again and press the field's eye button. Connect.
+3. Edit the server, change its name and press `escape`. Edit it again, click into `vault.password`, replace the password with `hunter3` and save. Open the editor again and press the field's eye button. Connect.
 4. Folders: with `vault.all` chosen press `vault.newFolder` (tree header) and name it `Ops`. Open `Ops`, make `Web` in it, open `Web`, make `Blue` in it. Collapse and expand `Ops` in the tree with the arrow keys.
 5. Drag the `Test` card onto `Web` in the tree. Drag the `Blue` folder card onto `vault.all`. Drag `Test` onto `Ops` in the path above the list; then onto `Test`'s own folder; press `escape` during a drag.
 6. Keyboard: focus `Test`, press `cmd+x` (`ctrl+x`), open `Web`, press `vault.moveHere`. Again with `cmd+v` (`ctrl+v`), and once more ending with `escape`.
-7. Open `Web` (holding `Test` and `Blue` moved back in), press `vault.deleteItem` `Web` in the header, cancel, then delete.
+7. With `vault.all` chosen, drag the `Blue` folder card onto `Web` in the tree; `Test` is in `Web` from step 6. Open `Web`, press `vault.deleteItem` `Web` in the header, cancel, then delete.
 8. Keys: generate one, then import a protected key with a wrong passphrase, then the right one.
 9. Edit `Test`, switch to `vault.sshKey`, open `vault.key`. Type part of a key name in `vault.searchKeys`, then text no key has, then clear it. Press `escape`, open it again, pick a key with the arrow keys and `enter`. Save.
 10. Choose the key in the Keys list. Show and copy the private key and the passphrase; copy the public key.
@@ -29,7 +29,7 @@
 ## Expected
 - Step 1: the first save keeps the panel open with an error at the address field; the second closes it and the server appears.
 - Step 2: only `Test` is listed while searching, whatever folder is open.
-- Step 3: `escape` asks before the change is lost (`vault.discardTitle`). The password field shows a fixed row of dots until it is entered; then it holds the saved password, ready to edit. There are no Replace/Remove buttons and no "Saved" text. The eye button shows `hunter3`, and the server logs in with it. Emptying the field and saving removes the saved password (a login then asks).
+- Step 3: `escape` closes the panel without asking and the name stays as it was (only opening another item, Duplicate and a move ask with `vault.discardTitle`). The password field shows a fixed row of dots until it is entered; then it holds the saved password, ready to edit. There are no Replace/Remove buttons and no "Saved" text. The eye button shows `hunter3`, and the server logs in with it. Emptying the field and saving removes the saved password (a login then asks).
 - Step 4: the tree shows `Blue` inside `Web` inside `Ops`, each one level further in; the dialog for `Web` says `vault.newFolderIn` "Created in “Ops”." / "“Ops” 안에 만들어요.". Right expands, left collapses, `enter` opens.
 - Step 5: only places it may go are highlighted while dragging, and the card or row being dragged follows the pointer. `Test` lands in `Web`, `Blue` at the top. Its own folder and `escape` change nothing. Counts in the tree include servers in folders below.
 - Step 6: `vault.moving` shows in a bar; `vault.moveHere` and `cmd+v` move it (`vault.moved`), `escape` leaves it where it was.

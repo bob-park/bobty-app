@@ -21,7 +21,7 @@
 6. On B drag `Blue` onto `Ops`. Sync B, then A.
 7. Switch sync off on B. On A delete `Web`; on B add a folder `Green` inside `Web`. Sync A, switch B on and sync, then sync A.
 8. On A edit a key a server uses and paste another private key (`vault.replaceKey`). Put its new public key on the test server. Sync both, then connect to that server on B.
-9. A v0.1.0 build (commit `ae3e230`; there is no tag) with its own identifier and suffix, imported from the same Gist before step 1 or connected now: press `sync.now`.
+9. A v0.1.0 build (commit `ae3e230`; there is no tag) with its own identifier and suffix, connected to the same Gist now: `vault.importFromGist` with the same token and passphrase, and `sync.now` if it gets that far.
 10. Switch sync off on both. Rename the same server differently on both, switch on A, then B, then sync A.
 11. Open a server's editor on B, rename that server on A, sync both, save on B.
 12. Delete a server on A and sync both.
