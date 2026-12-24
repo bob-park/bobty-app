@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 
 import { useConnections } from '@/domain/ssh/queries/connections';
 import type { Group } from '@/domain/vault/apis/groups.dto';
@@ -11,8 +11,8 @@ import Icon from '@/shared/components/icons/Icon';
 import Button from '@/shared/components/settings/Button';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
-import { folderPathName } from '@/utils/folderTree';
-import { folderCounts, visibleHosts } from '@/utils/hostList';
+import { folderPath, folderPathName } from '@/utils/folderTree';
+import { childFolders, visibleHosts } from '@/utils/hostList';
 import { stepOption } from '@/utils/listbox';
 
 import cx from 'classnames';
@@ -24,7 +24,7 @@ interface HostChooserProps {
   onBack?: () => void;
 }
 
-type Item = { kind: 'back' } | { kind: 'folder'; group: Group; count: number } | { kind: 'host'; host: Host };
+type Item = { kind: 'folder'; group: Group; count: number } | { kind: 'host'; host: Host };
 
 /** The servers, in place of the server pane's files. */
 export default function HostChooser({ current, isVisible, onBack }: HostChooserProps) {
@@ -33,7 +33,7 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
 
   // state
   const [query, setQuery] = useState('');
-  const [folder, setFolder] = useState<Group>();
+  const [folder, setFolder] = useState(current?.groupId);
   const [marked, setMarked] = useState(0);
 
   // store
@@ -57,34 +57,38 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
   }, [isVisible]);
 
   useEffect(() => {
-    document.getElementById(`${id}-${marked}`)?.scrollIntoView({ block: 'nearest' });
-  }, [id, marked]);
+    // The marked row, as the input names it.
+    document
+      .getElementById(input.current?.getAttribute('aria-activedescendant') ?? '')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [marked]);
 
   // handle
+  // A folder that is gone leaves no path: back at the top.
+  const path = folderPath(groups, folder);
+  const open = path.at(-1)?.id;
   const { flat, hosts: found } = visibleHosts(
     hosts,
     groups.map((g) => g.id),
-    { query, tags: [], folderId: folder?.id, sort: 'name' },
+    { query, tags: [], folderId: open, sort: 'name' },
   );
-  const folders = flat || folder ? [] : folderCounts(hosts, groups);
+  const folders = flat ? [] : childFolders(hosts, groups, open);
   const items: Item[] = [
-    ...(folder && !flat ? [{ kind: 'back' as const }] : []),
     ...folders.map((f) => ({ kind: 'folder' as const, ...f })),
     ...found.map((host) => ({ kind: 'host' as const, host })),
   ];
-  const folderPath = folderPathName(groups, folder?.id);
-  const firstHost = items.length - found.length;
-  const handleFolder = (group?: Group) => {
-    setFolder(group);
+  const firstHost = folders.length;
+  // The list may shrink under the mark: a folder or a server removed elsewhere.
+  const at = Math.min(marked, items.length - 1);
+  const handleFolder = (folderId?: string) => {
+    setFolder(folderId);
     setMarked(0);
+    input.current?.focus();
   };
   const handlePick = (item: Item) => {
     switch (item.kind) {
-      case 'back':
-        handleFolder(undefined);
-        break;
       case 'folder':
-        handleFolder(item.group);
+        handleFolder(item.group.id);
         break;
       case 'host':
         chooseSftpHost(item.host.id);
@@ -96,17 +100,17 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
       return;
     }
 
-    const to = e.key.startsWith('Arrow') ? stepOption(items.length, marked, e.key) : undefined;
+    const to = e.key.startsWith('Arrow') ? stepOption(items.length, at, e.key) : undefined;
 
     if (to !== undefined) {
       setMarked(to);
-    } else if (e.key === 'Enter' && items[marked]) {
-      handlePick(items[marked]);
+    } else if (e.key === 'Enter' && items[at]) {
+      handlePick(items[at]);
     } else if (e.key === 'Escape' && query) {
       setQuery('');
       setMarked(0);
-    } else if (e.key === 'Escape' && folder) {
-      handleFolder(undefined);
+    } else if (e.key === 'Escape' && open) {
+      handleFolder(path.at(-2)?.id);
     } else if (e.key === 'Escape' && onBack) {
       onBack();
     } else {
@@ -141,7 +145,7 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
           role="combobox"
           aria-expanded
           aria-controls={`${id}-list`}
-          aria-activedescendant={items[marked] && `${id}-${marked}`}
+          aria-activedescendant={items[at] && `${id}-${at}`}
           aria-label={t.vault.search}
           placeholder={t.vault.search}
           autoComplete="off"
@@ -157,6 +161,40 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
           onKeyDown={handleKeyDown}
         />
       </label>
+      {open && !flat && (
+        <nav
+          aria-label={t.files.folderPath}
+          className="text-muted mx-3 mb-1 flex flex-none flex-wrap items-center gap-1 [overflow-wrap:anywhere]"
+          onKeyDown={(e) => e.key === 'Escape' && handleKeyDown(e)}
+        >
+          {[undefined, ...path].map((group, i) => {
+            const name = group?.name ?? t.vault.all;
+
+            return (
+              <Fragment key={group?.id ?? 'all'}>
+                {i > 0 && (
+                  <span aria-hidden="true" className="flex-none -rotate-90">
+                    <Icon name="down" />
+                  </span>
+                )}
+                {i === path.length ? (
+                  <span aria-current="true" className="text-base-content min-w-0 px-1.5 font-semibold">
+                    {name}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="hover:bg-subtle hover:text-base-content min-w-0 cursor-pointer rounded-lg px-1.5 py-1 text-left"
+                    onClick={() => handleFolder(group?.id)}
+                  >
+                    {name}
+                  </button>
+                )}
+              </Fragment>
+            );
+          })}
+        </nav>
+      )}
       <div
         id={`${id}-list`}
         role="listbox"
@@ -164,17 +202,14 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
         className="min-h-0 overflow-y-auto px-1.5 pb-2"
       >
         {items.map((item, i) => {
-          const isMarked = i === marked;
+          const isMarked = i === at;
           const muted = cx('truncate text-xs', !isMarked && 'text-muted');
           const hostFolder = item.kind === 'host' && flat && folderPathName(groups, item.host.groupId);
 
           return (
-            <div
-              key={item.kind === 'host' ? item.host.id : item.kind === 'folder' ? item.group.id : 'back'}
-              role="presentation"
-            >
+            <div key={item.kind === 'host' ? item.host.id : item.group.id} role="presentation">
               {i === 0 && item.kind === 'folder' && <Heading text={t.vault.folders} />}
-              {i === firstHost && !flat && <Heading text={folderPath ?? t.vault.servers} tip={folderPath} />}
+              {i === firstHost && !flat && <Heading text={t.vault.servers} />}
               <div
                 id={`${id}-${i}`}
                 role="option"
@@ -186,19 +221,16 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
                 onPointerMove={() => !isMarked && setMarked(i)}
                 onClick={() => handlePick(item)}
               >
-                {item.kind === 'back' && (
-                  <>
-                    <Icon name="back" />
-                    {t.vault.all}
-                  </>
-                )}
                 {item.kind === 'folder' && (
                   <>
                     <Icon name="folder" />
-                    <span className="min-w-0 flex-1 truncate" data-tip={folderPathName(groups, item.group.id)}>
-                      {folderPathName(groups, item.group.id)}
+                    <span className="min-w-0 flex-1 truncate" data-tip={item.group.name}>
+                      {item.group.name}
                     </span>
                     <span className={muted}>{t.vault.serverCount(item.count)}</span>
+                    <span aria-hidden="true" className={cx('-rotate-90', !isMarked && 'text-muted')}>
+                      <Icon name="down" />
+                    </span>
                   </>
                 )}
                 {item.kind === 'host' && (
@@ -237,19 +269,19 @@ export default function HostChooser({ current, isVisible, onBack }: HostChooserP
           );
         })}
       </div>
-      {flat && found.length === 0 && (
+      {items.length === 0 && (flat || open) && (
         <p role="status" className="text-muted px-4 py-5 text-center">
-          {t.vault.noResults}
+          {flat ? t.vault.noResults : t.vault.noServersHere}
         </p>
       )}
+      {/* Says which folder is open: the mark often stays on the first row. */}
+      <p role="status" className="sr-only">
+        {flat ? '' : (folderPathName(groups, open) ?? t.vault.all)}
+      </p>
     </div>
   );
 }
 
-function Heading({ text, tip }: { text: string; tip?: string }) {
-  return (
-    <p className="text-muted truncate px-3 pt-2.5 pb-1 text-xs font-semibold" data-tip={tip}>
-      {text}
-    </p>
-  );
+function Heading({ text }: { text: string }) {
+  return <p className="text-muted truncate px-3 pt-2.5 pb-1 text-xs font-semibold">{text}</p>;
 }

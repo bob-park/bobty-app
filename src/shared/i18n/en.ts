@@ -257,6 +257,7 @@ export const en = {
     computer: 'This computer',
     server: 'Server',
     chooseServer: 'Choose a server',
+    folderPath: 'Folder path',
     backToFiles: 'Back to the files',
     changeServer: (name: string) => `${name}, change the server`,
     disconnect: 'Disconnect',
