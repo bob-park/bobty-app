@@ -71,6 +71,7 @@ interface KeyDetailsProps {
 export default function KeyDetails({ value, onEdit, onDelete, onClose }: KeyDetailsProps) {
   // ref
   const isMounted = useRef(true);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   // state
   const [shown, setShown] = useState<Partial<Record<KeySecret, string>>>({});
@@ -102,6 +103,15 @@ export default function KeyDetails({ value, onEdit, onDelete, onClose }: KeyDeta
     return () => {
       isMounted.current = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const focused = document.activeElement;
+
+    // Opened from the list, or after the form it replaces: not when the keys come back into view.
+    if (!focused || focused === document.body || focused.closest('[data-key-list]')) {
+      heading.current?.focus();
+    }
   }, []);
 
   useEffect(() => {
@@ -158,7 +168,7 @@ export default function KeyDetails({ value, onEdit, onDelete, onClose }: KeyDeta
       }}
     >
       <div className="border-divider flex h-11 flex-none items-center gap-1 border-b pr-2 pl-4">
-        <h2 className="min-w-0 flex-1 truncate font-semibold" title={key.name}>
+        <h2 ref={heading} tabIndex={-1} className="min-w-0 flex-1 truncate font-semibold" title={key.name}>
           {key.name}
         </h2>
         <IconButton icon="edit" label={t.vault.editKey} onClick={() => onEdit(key)} />

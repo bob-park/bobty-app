@@ -78,7 +78,7 @@ export default function KeyList() {
             {t.vault.newKey}
           </Button>
         </ListHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
+        <div data-key-list className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
           {!isLoading && keys.length === 0 && <p className="text-muted py-8 text-center">{t.vault.noKeys}</p>}
           <ul className={view === 'grid' ? CARDS : 'overflow-hidden rounded-xl'}>
             {keys.map((key) => (

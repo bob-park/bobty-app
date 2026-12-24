@@ -17,8 +17,12 @@ interface FolderNameDialogProps {
 }
 
 export function FolderNameDialog({ folder, groups, onSaved, onClose }: FolderNameDialogProps) {
+  // ref
+  const input = useRef<HTMLInputElement>(null);
+
   // state
   const [name, setName] = useState(folder.name);
+  const [showErrors, setShowErrors] = useState(false);
 
   // hooks
   const { t } = useI18n();
@@ -31,7 +35,11 @@ export function FolderNameDialog({ folder, groups, onSaved, onClose }: FolderNam
   const { parentId } = groups.find((g) => g.id === folder.id) ?? folder;
   const path = folder.id ? undefined : folderPathName(groups, parentId);
   const handleConfirm = () => {
-    if (!isLoading) {
+    setShowErrors(true);
+
+    if (!name.trim()) {
+      input.current?.focus();
+    } else if (!isLoading) {
       saveGroup({ id: folder.id, name, parentId });
     }
   };
@@ -40,13 +48,14 @@ export function FolderNameDialog({ folder, groups, onSaved, onClose }: FolderNam
     <ConfirmDialog
       title={folder.id ? t.vault.renameFolder : t.vault.newFolder}
       confirmLabel={t.common.save}
-      disabled={!name.trim()}
       onConfirm={handleConfirm}
       onClose={onClose}
     >
       <TextField
+        ref={input}
         label={t.vault.name}
         hint={path && t.vault.newFolderIn(path)}
+        error={showErrors && !name.trim() ? t.vault.required : undefined}
         value={name}
         autoFocus
         onChange={setName}

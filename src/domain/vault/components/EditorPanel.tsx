@@ -19,8 +19,12 @@ export default function EditorPanel({ title, children, footer, onSubmit, onClose
       aria-label={title}
       className="enter-right bg-card flex w-85 flex-none flex-col overflow-hidden rounded-xl"
       onSubmit={(e) => {
+        const form = e.currentTarget;
+
         e.preventDefault();
         onSubmit();
+        // After the errors render: the first one is read out with its field.
+        setTimeout(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       }}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
