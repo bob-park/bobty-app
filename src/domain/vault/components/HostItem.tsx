@@ -123,7 +123,7 @@ export default function HostItem({
     <li
       data-hover
       className={cx(
-        'border-divider bg-card hover:border-base-300 hover:shadow-lift relative h-28 overflow-hidden rounded-[14px] border p-3 hover:-translate-y-0.5',
+        'border-divider bg-base-200 hover:border-base-300 hover:shadow-lift relative h-28 overflow-hidden rounded-[14px] border p-3 hover:-translate-y-0.5',
         ring,
       )}
     >
@@ -143,7 +143,7 @@ export default function HostItem({
         <Latency connection={connection} />
       </div>
       <div className="absolute bottom-2 left-2">{actions}</div>
-      <span className="bg-base-200 pointer-events-none absolute right-0 bottom-0 w-[62%] truncate rounded-tl-[10px] px-3 py-2 text-center font-mono text-[11px]">
+      <span className="bg-card pointer-events-none absolute right-0 bottom-0 w-[62%] truncate rounded-tl-[10px] px-3 py-2 text-center font-mono text-[11px]">
         <span className="text-success">{host.username}</span>@{host.address}
       </span>
     </li>

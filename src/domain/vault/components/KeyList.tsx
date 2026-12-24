@@ -45,7 +45,7 @@ export default function KeyList() {
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="bg-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl">
         <ListHeader title={t.vault.keys} description={t.vault.keysDescription}>
           <Button icon="import" onClick={() => open({ kind: 'import' })}>
             {t.vault.importKey}
@@ -56,7 +56,7 @@ export default function KeyList() {
         </ListHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
           {!isLoading && keys.length === 0 && <p className="text-muted py-8 text-center">{t.vault.noKeys}</p>}
-          <ul className="bg-card overflow-hidden rounded-xl">
+          <ul>
             {keys.map((key) => (
               <li key={key.id} className="border-divider flex items-center gap-3 border-b px-3 py-2 last:border-b-0">
                 <span className="text-muted">

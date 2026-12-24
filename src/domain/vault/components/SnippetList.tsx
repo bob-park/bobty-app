@@ -33,7 +33,7 @@ export default function SnippetList() {
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="bg-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl">
         <ListHeader title={t.vault.snippets} description={t.vault.snippetsDescription}>
           <Button variant="primary" icon="plus" onClick={() => open('new')}>
             {t.vault.addSnippet}
@@ -41,7 +41,7 @@ export default function SnippetList() {
         </ListHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
           {!isLoading && snippets.length === 0 && <p className="text-muted py-8 text-center">{t.vault.noSnippets}</p>}
-          <ul className="bg-card overflow-hidden rounded-xl">
+          <ul>
             {snippets.map((snippet) => (
               <li
                 key={snippet.id}

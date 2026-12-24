@@ -83,8 +83,8 @@ export default function HostList() {
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex flex-none flex-wrap items-center gap-2 px-3 pt-1 pb-2">
+      <div className="bg-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl">
+        <div className="flex flex-none flex-wrap items-center gap-2 px-3 pt-3 pb-2">
           <label
             className={cx(
               'border-base-300 bg-card text-muted flex h-8 max-w-75 min-w-45 flex-1 items-center gap-2 rounded-xl border px-3',
@@ -190,7 +190,7 @@ export default function HostList() {
                       <li key={g.id}>
                         <button
                           type="button"
-                          className="border-divider bg-card hover:border-base-300 hover:shadow-lift flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] border p-3.5 text-left hover:-translate-y-0.5"
+                          className="border-divider bg-base-200 hover:border-base-300 hover:shadow-lift flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] border p-3.5 text-left hover:-translate-y-0.5"
                           onClick={() => setOpenFolder(g.id)}
                         >
                           <span className="bg-subtle grid size-10.5 flex-none place-items-center rounded-[10px]">
@@ -210,7 +210,7 @@ export default function HostList() {
                 </>
               )}
               {shown.length > 0 ? (
-                <ul className={view === 'grid' ? CARDS : 'bg-card @container overflow-hidden rounded-xl'}>
+                <ul className={view === 'grid' ? CARDS : '@container overflow-hidden rounded-xl'}>
                   {shown.map((host) => (
                     <HostItem
                       key={host.id}

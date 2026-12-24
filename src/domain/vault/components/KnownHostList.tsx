@@ -23,11 +23,11 @@ export default function KnownHostList() {
   const nameOf = (host: KnownHost) => `${host.address}:${host.port}`;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <div className="bg-card flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl">
       <ListHeader title={t.vault.knownHosts} description={t.vault.knownHostsDescription} />
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {!isLoading && knownHosts.length === 0 && <p className="text-muted py-8 text-center">{t.vault.noKnownHosts}</p>}
-        <ul className="bg-card overflow-hidden rounded-xl">
+        <ul>
           {knownHosts.map((host) => (
             <li key={host.id} className="border-divider flex items-center gap-3 border-b px-3 py-2 last:border-b-0">
               <span className="text-muted">
