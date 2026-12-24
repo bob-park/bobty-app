@@ -5,24 +5,25 @@ import { revealPassword } from '@/domain/vault/apis/hosts';
 import type { AuthKind, Host, SecretInput } from '@/domain/vault/apis/hosts.dto';
 import { copyText } from '@/domain/vault/apis/keys';
 import EditorPanel from '@/domain/vault/components/EditorPanel';
+import KeySelect from '@/domain/vault/components/KeySelect';
 import TagInput from '@/domain/vault/components/TagInput';
 import { useHostDuplicate, useHostSave } from '@/domain/vault/queries/hosts';
 import { useKeys } from '@/domain/vault/queries/keys';
 import type { AppError } from '@/shared/api/common.dto';
-import Select from '@/shared/components/form/Select';
 import TextField from '@/shared/components/form/TextField';
 import IconButton from '@/shared/components/icons/IconButton';
 import Button from '@/shared/components/settings/Button';
 import Segmented from '@/shared/components/settings/Segmented';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
+import { folderPathName } from '@/utils/folderTree';
 import { passwordToSave } from '@/utils/passwordInput';
 
 interface HostEditorProps {
   /** Empty adds a server. */
   host?: Host;
   groups: Group[];
-  /** The folder a new server starts in. */
+  /** The open folder: a new server goes there, also when another one is opened meanwhile. */
   folderId?: string;
   tags: string[];
   onDirty: () => void;
@@ -53,7 +54,6 @@ export default function HostEditor({
     username: host?.username ?? '',
     authKind: host?.authKind ?? ('password' as AuthKind),
     keyId: host?.keyId ?? '',
-    groupId: (host ? host.groupId : folderId) ?? '',
     tags: host?.tags ?? [],
   });
   const [password, setPassword] = useState<SecretInput>(
@@ -81,6 +81,8 @@ export default function HostEditor({
     onDirty();
     setPassword(update);
   };
+  const groupId = host ? host.groupId : folderId;
+  const folder = folderPathName(groups, groupId);
   const port = /^\d+$/.test(form.port.trim()) ? Number(form.port) : 0;
   const addressError = !form.address.trim()
     ? t.vault.required
@@ -108,7 +110,7 @@ export default function HostEditor({
       port,
       password: passwordToSave(!!host?.hasPassword, password),
       keyId: form.keyId || undefined,
-      groupId: form.groupId || undefined,
+      groupId,
     });
   };
 
@@ -204,24 +206,14 @@ export default function HostEditor({
           />
         ))}
       {form.authKind === 'key' && (
-        <Select
-          label={t.vault.key}
-          value={form.keyId}
-          error={shown.keyId}
-          hint={keys.length === 0 ? t.vault.noKeysHint : undefined}
-          options={[
-            { value: '', label: t.vault.chooseKey },
-            ...keys.map((k) => ({ value: k.id, label: k.hasPrivateKey ? k.name : t.vault.keyLost(k.name) })),
-          ]}
-          onChange={(keyId) => change({ keyId })}
-        />
+        <KeySelect keys={keys} value={form.keyId} error={shown.keyId} onChange={(keyId) => change({ keyId })} />
       )}
-      <Select
-        label={t.vault.folder}
-        value={form.groupId}
-        options={[{ value: '', label: t.vault.noFolder }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
-        onChange={(groupId) => change({ groupId })}
-      />
+      {folder && (
+        <div>
+          <span className="mb-1.5 block text-xs font-medium">{t.vault.folder}</span>
+          <p className="break-words">{folder}</p>
+        </div>
+      )}
       <TagInput value={form.tags} suggestions={tags} onChange={(value) => change({ tags: value })} />
     </EditorPanel>
   );
