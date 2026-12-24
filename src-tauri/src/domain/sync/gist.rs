@@ -223,7 +223,7 @@ mod tests {
     #[tokio::test]
     async fn the_newest_of_several_is_used() {
         let (fake, gists) = start();
-        let mut add = |id, name| fake.state.lock().unwrap().add(id, name, "x");
+        let add = |id, name| fake.state.lock().unwrap().add(id, name, "x");
         add("a", FILE);
         add("b", FILE);
         add("c", "notes.txt");

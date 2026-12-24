@@ -29,3 +29,6 @@ BEGIN INSERT OR IGNORE INTO vault_versions VALUES (OLD.address || ':' || OLD.por
 -- The password was here, but the local key that opens it is gone. Not the same as a cleared one:
 -- sync fills it in again.
 ALTER TABLE vault_hosts ADD COLUMN password_lost INTEGER NOT NULL DEFAULT 0;
+
+-- Which Gist this device syncs with, and when it last did. Nothing secret.
+CREATE TABLE sync_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);

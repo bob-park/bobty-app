@@ -1,4 +1,4 @@
-//! The random key that encrypts secrets on this device. It lives in the OS keychain.
+//! The random key that encrypts secrets on this device, and the keychain it lives in.
 
 use crate::shared::crypto::SecretKey;
 use crate::shared::error::{AppError, AppResult};
@@ -9,25 +9,33 @@ const SERVICE: &str = if cfg!(debug_assertions) {
 } else {
     "com.bobpark.bobty"
 };
-const ACCOUNT: &str = "local-key";
+pub const LOCAL_KEY: &str = "local-key";
+/// The GitHub token and the key of the sync file.
+pub const SYNC: &str = "sync";
 
 pub trait KeyStore: Send + Sync {
     fn get(&self) -> AppResult<Option<Vec<u8>>>;
     fn set(&self, key: &[u8]) -> AppResult<()>;
+    fn delete(&self) -> AppResult<()>;
 }
 
-/// macOS Keychain / Windows Credential Manager.
-pub struct OsKeyStore;
+/// One entry in the macOS Keychain / Windows Credential Manager, by account name.
+pub struct OsKeyStore(pub &'static str);
 
 impl OsKeyStore {
-    fn entry() -> AppResult<keyring::Entry> {
-        keyring::Entry::new(SERVICE, ACCOUNT).map_err(keychain)
+    fn entry(&self) -> AppResult<keyring::Entry> {
+        #[cfg(debug_assertions)]
+        if let Ok(suffix) = std::env::var("BOBTY_KEYCHAIN_SUFFIX") {
+            // Two development apps side by side, each with its own keys.
+            return keyring::Entry::new(&format!("{SERVICE}.{suffix}"), self.0).map_err(keychain);
+        }
+        keyring::Entry::new(SERVICE, self.0).map_err(keychain)
     }
 }
 
 impl KeyStore for OsKeyStore {
     fn get(&self) -> AppResult<Option<Vec<u8>>> {
-        match Self::entry()?.get_secret() {
+        match self.entry()?.get_secret() {
             Ok(key) => Ok(Some(key)),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(keychain(e)),
@@ -35,7 +43,14 @@ impl KeyStore for OsKeyStore {
     }
 
     fn set(&self, key: &[u8]) -> AppResult<()> {
-        Self::entry()?.set_secret(key).map_err(keychain)
+        self.entry()?.set_secret(key).map_err(keychain)
+    }
+
+    fn delete(&self) -> AppResult<()> {
+        match self.entry()?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(keychain(e)),
+        }
     }
 }
 
@@ -81,6 +96,10 @@ pub mod tests {
         }
         fn set(&self, key: &[u8]) -> AppResult<()> {
             *self.key.lock().unwrap() = Some(key.to_vec());
+            Ok(())
+        }
+        fn delete(&self) -> AppResult<()> {
+            *self.key.lock().unwrap() = None;
             Ok(())
         }
     }

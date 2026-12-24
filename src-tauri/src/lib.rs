@@ -3,7 +3,8 @@ mod domain;
 mod shared;
 
 use app::state::AppState;
-use domain::{files, settings, ssh, tools, vault};
+use domain::{files, settings, ssh, sync, tools, vault};
+use shared::local_key::{LOCAL_KEY, OsKeyStore, SYNC};
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
@@ -35,7 +36,9 @@ pub fn run() {
             let conn = shared::db::open(&app.path().app_data_dir()?.join("app.db"))?;
             app.manage(AppState {
                 db: Mutex::new(conn),
-                key_store: Box::new(shared::local_key::OsKeyStore),
+                key_store: Box::new(OsKeyStore(LOCAL_KEY)),
+                sync_store: Box::new(OsKeyStore(SYNC)),
+                changed: Default::default(),
             });
             let forwards = settings::port_forwarding(&app.state::<AppState>().db.lock().unwrap())?;
             let handle = app.handle().clone();
@@ -57,6 +60,10 @@ pub fn run() {
             app.manage(links);
             app.manage(sessions);
             app.manage(ssh::commands::Prompts::default());
+            let handle = app.handle().clone();
+            app.manage(sync::Engine::new(gists()?, move |notice| {
+                sync::commands::tell(&handle, notice)
+            }));
             // After manage(): menu labels read the stored language.
             #[cfg(target_os = "macos")]
             {
@@ -66,6 +73,7 @@ pub fn run() {
             app::window::build_all(app)?;
             app::tray::create(app.handle())?;
             app::updater::spawn_periodic(app.handle().clone());
+            tauri::async_runtime::spawn(sync::commands::run(app.handle().clone()));
             Ok(())
         })
         .on_window_event(app::window::hide_on_close)
@@ -122,6 +130,18 @@ pub fn run() {
             ssh::commands::remove_port,
             ssh::commands::open_port,
             ssh::commands::open_files,
+            sync::commands::get_sync_status,
+            sync::commands::look_for_vault,
+            sync::commands::unlock_vault,
+            sync::commands::import_vault,
+            sync::commands::start_sync,
+            sync::commands::sync_now,
+            sync::commands::set_sync_enabled,
+            sync::commands::change_sync_token,
+            sync::commands::change_sync_passphrase,
+            sync::commands::disconnect_sync,
+            sync::commands::open_token_page,
+            sync::commands::open_gist_page,
             tools::commands::get_stats,
             tools::commands::get_processes,
             tools::commands::get_docker,
@@ -164,4 +184,13 @@ pub fn run() {
                 app::window::show_main(_app);
             }
         });
+}
+
+/// Development can use another server than GitHub, such as `scripts/fake-gist.mjs`.
+fn gists() -> shared::error::AppResult<sync::Gists> {
+    #[cfg(debug_assertions)]
+    if let Ok(api) = std::env::var("BOBTY_GIST_API") {
+        return sync::Gists::at(&api);
+    }
+    sync::Gists::new()
 }

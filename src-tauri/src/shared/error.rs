@@ -85,6 +85,9 @@ pub enum AppError {
     SyncTooNew,
     #[error("the sync file is damaged")]
     SyncDamaged,
+    /// Another device changed the passphrase, which makes a new Gist.
+    #[error("the passphrase was changed on another device")]
+    SyncPassphraseChanged,
     /// Or the encrypted part was changed: the two can't be told apart.
     #[error("the passphrase doesn't open the sync file")]
     SyncPassphraseWrong,
@@ -137,6 +140,7 @@ impl AppError {
             AppError::SyncTooNew => "SYNC_TOO_NEW",
             AppError::SyncDamaged => "SYNC_DAMAGED",
             AppError::SyncPassphraseWrong => "SYNC_PASSPHRASE_WRONG",
+            AppError::SyncPassphraseChanged => "SYNC_PASSPHRASE_CHANGED",
             AppError::SyncTokenRejected => "SYNC_TOKEN_REJECTED",
             AppError::SyncTokenScope => "SYNC_TOKEN_SCOPE",
             AppError::SyncGone => "SYNC_GONE",
