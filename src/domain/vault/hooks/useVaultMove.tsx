@@ -77,6 +77,10 @@ function itemAt(element?: Element): Item | undefined {
   return moveFolder ? { kind: 'folder', id: moveFolder } : undefined;
 }
 
+/** What lies at a point, under the shield of a drag. */
+const under = (x: number, y: number) =>
+  document.elementsFromPoint(x, y).find((element) => !element.matches('[data-drag-shield]'));
+
 /** Keys and clipboard events belong to a dialog or list while one is open. */
 const isCovered = () => !!document.querySelector('dialog[open], [popover]:popover-open:not([role="tooltip"])');
 
@@ -280,7 +284,7 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
     const update = (dragged: Shape) => {
       const previous = place;
 
-      place = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>('[data-drop]') ?? undefined;
+      place = under(pointer.x, pointer.y)?.closest<HTMLElement>('[data-drop]') ?? undefined;
 
       const id = place?.dataset.drop || undefined;
 
@@ -374,26 +378,45 @@ export default function useVaultMove({ openFolder, editedId, onLeave, onCloseEdi
       drag &&
       find(drag.item) &&
       createPortal(
-        <div
-          ref={ghost}
-          inert
-          className="pointer-events-none fixed z-50"
-          style={{ left: drag.at.x, top: drag.at.y, width: drag.shape.width }}
-        >
-          {/* As in the list: a container for its queries, and no bullet for an `li`. The outline is for rows, which have no edge. */}
+        <>
+          {/* WebKit leaves `:hover` on what a drag passed over, as it misses the button now and then. Under this nothing is hovered. */}
           <div
-            className="bg-card outline-base-300 shadow-lift @container list-none opacity-70 outline"
-            style={{ borderRadius: drag.shape.radius }}
+            data-drag-shield
+            className="fixed inset-0 z-40"
+            onWheel={(e) => {
+              // The wheel still scrolls the list or tree below.
+              for (let element = under(e.clientX, e.clientY); element; element = element.parentElement ?? undefined) {
+                if (
+                  element.scrollHeight > element.clientHeight &&
+                  /auto|scroll/.test(getComputedStyle(element).overflowY)
+                ) {
+                  element.scrollBy(e.deltaX, e.deltaY);
+                  break;
+                }
+              }
+            }}
           />
-          {drag.over && (
-            <span
-              className="bg-primary text-primary-content absolute rounded-lg px-2 py-1 text-xs font-semibold whitespace-nowrap"
-              style={{ left: drag.shape.grip.x + 12, top: drag.shape.grip.y + 12 }}
-            >
-              {t.vault.moveHere}
-            </span>
-          )}
-        </div>,
+          <div
+            ref={ghost}
+            inert
+            className="pointer-events-none fixed z-50"
+            style={{ left: drag.at.x, top: drag.at.y, width: drag.shape.width }}
+          >
+            {/* As in the list: a container for its queries, and no bullet for an `li`. The outline is for rows, which have no edge. */}
+            <div
+              className="bg-card outline-base-300 shadow-lift @container list-none opacity-70 outline"
+              style={{ borderRadius: drag.shape.radius }}
+            />
+            {drag.over && (
+              <span
+                className="bg-primary text-primary-content absolute rounded-lg px-2 py-1 text-xs font-semibold whitespace-nowrap"
+                style={{ left: drag.shape.grip.x + 12, top: drag.shape.grip.y + 12 }}
+              >
+                {t.vault.moveHere}
+              </span>
+            )}
+          </div>
+        </>,
         document.body,
       ),
     status: (
