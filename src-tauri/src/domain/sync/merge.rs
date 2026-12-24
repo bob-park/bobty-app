@@ -35,10 +35,8 @@ impl Content for HostContent {
     const CONFLICT: Conflict = Conflict::Copy;
 
     fn fill_lost(&mut self, other: &Self) {
-        let same_login = self.address == other.address
-            && self.port == other.port
-            && self.username == other.username;
-        if self.password_lost && same_login && other.password.is_some() {
+        // Also for another address: an edit without a reset would have kept the password too.
+        if self.password_lost && other.password.is_some() {
             self.password = other.password.clone();
             self.password_lost = false;
         }
@@ -424,10 +422,11 @@ mod tests {
     fn a_renamed_server_with_a_lost_password_keeps_the_others_password() {
         let m = both(&lost(renamed(200, "web")), &base());
         assert!(m == renamed(200, "web"));
-        // Not when it now logs in somewhere else.
-        let mut moved = lost(base());
-        edit(&mut moved.hosts[0], 200, |h| h.address = "evil".into());
-        assert!(both(&moved, &base()) == moved);
+        let moved = |mut doc: Document| {
+            edit(&mut doc.hosts[0], 200, |h| h.address = "new".into());
+            doc
+        };
+        assert!(both(&moved(lost(base())), &base()) == moved(base()));
     }
 
     #[test]

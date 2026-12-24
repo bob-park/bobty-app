@@ -30,5 +30,5 @@ BEGIN INSERT OR IGNORE INTO vault_versions VALUES (OLD.address || ':' || OLD.por
 -- sync fills it in again.
 ALTER TABLE vault_hosts ADD COLUMN password_lost INTEGER NOT NULL DEFAULT 0;
 
--- Which Gist this device syncs with, and when it last did. Nothing secret.
+-- Whether this device syncs, and when it last did. The rest is in the keychain.
 CREATE TABLE sync_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);

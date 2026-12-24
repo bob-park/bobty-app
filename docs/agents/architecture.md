@@ -114,7 +114,7 @@ Closing any window **hides** it (`window::hide_on_close`); the app lives in the 
 - The loop runs at the start, 5 s after the last change and every 5 min. Offline is tried again; any other error stops it until the user acts (`SyncStatus::Stopped`). A file that doesn't open is never overwritten.
 - Merging needs no clock and no memory of the last sync: each item keeps the times of its earlier versions (`vault_versions`, filled by triggers). A version that has seen the other one's time replaces it. When neither has, both devices edited: the later one wins and the other becomes a "conflict copy" with an ID both devices compute alike.
 - Every write to a synced table must raise `updated_at` (`Vault::stamp`), or the change is lost to the next sync. An editor sends the `updatedAt` it started from (`basedOn`), and saving over a version the user hasn't seen fails with `ITEM_CHANGED`.
-- A new passphrase means a new Gist: the old one's history opens with the old passphrase. The old Gist is deleted once the new one is there and opens (`sync_state.old_gist` until then).
+- A new passphrase means a new Gist: the old one's history opens with the old passphrase. The old Gist is deleted once the new one is there and opens (until then its ID is kept). Token, key and Gist IDs are one keychain entry, so they change together.
 - For development, `scripts/fake-gist.mjs` stands in for GitHub: `BOBTY_GIST_API=http://127.0.0.1:4848` (debug builds only).
 
 ## Quitting

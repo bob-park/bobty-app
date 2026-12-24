@@ -74,14 +74,19 @@ pub enum Notice {
 struct Access {
     token: Zeroizing<String>,
     key: FileKey,
+    gist: String,
+    /// The Gist from before a passphrase change, until it is deleted.
+    old_gist: Option<String>,
 }
 
-/// `Access` as the keychain keeps it.
+/// `Access` as the keychain keeps it: one entry, so a new key and its Gist change together.
 #[derive(Serialize, Deserialize)]
 struct Stored {
     token: String,
     key: String,
     salt: String,
+    gist: String,
+    old_gist: Option<String>,
 }
 
 impl Access {
@@ -97,6 +102,8 @@ impl Access {
                 key: SecretKey::from_slice(&key)?,
                 salt: salt.ok_or(AppError::SyncKeyLost)?,
             },
+            gist: stored.gist,
+            old_gist: stored.old_gist,
         })
     }
 
@@ -105,6 +112,8 @@ impl Access {
             token: self.token.to_string(),
             key: BASE64.encode(self.key.key.as_bytes()),
             salt: BASE64.encode(self.key.salt),
+            gist: self.gist.clone(),
+            old_gist: self.old_gist.clone(),
         };
         store.set(&Zeroizing::new(
             serde_json::to_vec(&stored).expect("strings serialize"),
@@ -113,8 +122,8 @@ impl Access {
 }
 
 // Keys of the `sync_state` table.
-const GIST: &str = "gist";
-const OLD_GIST: &str = "old_gist";
+/// There while connected, so the status needs no keychain.
+const CONNECTED: &str = "connected";
 const AT: &str = "at";
 const ENABLED: &str = "enabled";
 
@@ -130,12 +139,6 @@ impl Device<'_> {
             "INSERT OR REPLACE INTO sync_state VALUES (?1, ?2)",
             params![key, value],
         )?;
-        Ok(())
-    }
-
-    fn remove(&self, key: &str) -> AppResult<()> {
-        let conn = self.db.lock().unwrap();
-        conn.execute("DELETE FROM sync_state WHERE key = ?1", [key])?;
         Ok(())
     }
 
@@ -159,16 +162,11 @@ impl Device<'_> {
     }
 }
 
-/// A Gist the user opened but didn't import yet.
-struct Opened {
-    access: Access,
-    gist: String,
-}
-
 pub struct Engine {
     gists: Gists,
     /// Held for a whole run, so two never overlap.
-    run: tokio::sync::Mutex<Option<Opened>>,
+    /// Has the Gist the user opened but didn't import yet.
+    run: tokio::sync::Mutex<Option<Access>>,
     /// `None` until the first run after the start.
     last: Mutex<Option<SyncStatus>>,
     notify: Box<dyn Fn(Notice) + Send + Sync>,
@@ -197,7 +195,7 @@ impl Engine {
     }
 
     pub fn status(&self, d: Device<'_>) -> AppResult<SyncStatus> {
-        if d.get(GIST)?.is_none() {
+        if d.get(CONNECTED)?.is_none() {
             return Ok(SyncStatus::Off);
         }
         let at = d.at()?;
@@ -273,9 +271,11 @@ impl Engine {
         let passphrase = Zeroizing::new(passphrase.to_owned());
         let key = blocking(move || envelope::derive(&passphrase, salt)).await?;
         let doc = envelope::open(&file, &key)?;
-        *opened = Some(Opened {
-            access: Access { token, key },
+        *opened = Some(Access {
+            token,
+            key,
             gist,
+            old_gist: None,
         });
         Ok(Counts {
             hosts: count(&doc.hosts),
@@ -288,11 +288,11 @@ impl Engine {
     /// Merges what `unlock` opened and stays connected to it.
     pub async fn import(&self, d: Device<'_>) -> AppResult<SyncStatus> {
         let mut opened = self.run.lock().await;
-        let Opened { access, gist } = opened
-            .as_ref()
+        let access = opened
+            .as_mut()
             .ok_or_else(|| AppError::InvalidInput("nothing is unlocked".into()))?;
-        self.exchange(d, access, gist).await?;
-        self.connect(d, access, gist)?;
+        self.exchange(d, access).await?;
+        self.connect(d, access)?;
         *opened = None;
         self.finish(d, Ok(()))
     }
@@ -309,9 +309,9 @@ impl Engine {
         if self.gists.find(&token).await?.is_some() {
             return Err(AppError::AlreadyExists);
         }
-        let (access, gist) = self.create(d, token, passphrase).await?;
-        if let Err(e) = self.connect(d, &access, &gist) {
-            let _ = self.gists.delete(&access.token, &gist).await;
+        let mut access = self.create(d, token, passphrase).await?;
+        if let Err(e) = self.connect(d, &mut access) {
+            let _ = self.gists.delete(&access.token, &access.gist).await;
             return Err(e);
         }
         self.finish(d, Ok(()))
@@ -322,7 +322,7 @@ impl Engine {
         d: Device<'_>,
         token: Zeroizing<String>,
         passphrase: &str,
-    ) -> AppResult<(Access, String)> {
+    ) -> AppResult<Access> {
         let passphrase = Zeroizing::new(passphrase.to_owned());
         let key = blocking(move || envelope::new_key(&passphrase)).await?;
         let doc = d.vault(|v| v.export())?;
@@ -330,13 +330,21 @@ impl Engine {
             .gists
             .create(&token, &envelope::seal(&doc, &key)?)
             .await?;
-        Ok((Access { token, key }, gist))
+        Ok(Access {
+            token,
+            key,
+            gist,
+            old_gist: None,
+        })
     }
 
-    fn connect(&self, d: Device<'_>, access: &Access, gist: &str) -> AppResult<()> {
+    fn connect(&self, d: Device<'_>, access: &mut Access) -> AppResult<()> {
+        if let Ok(before) = Access::load(d.sync) {
+            access.old_gist = before.old_gist.filter(|old| *old != access.gist);
+        }
         access.save(d.sync)?;
-        d.set(GIST, gist)?;
-        d.remove(ENABLED)
+        d.set(ENABLED, "true")?;
+        d.set(CONNECTED, "true")
     }
 
     /// One turn. Does nothing while not connected or switched off.
@@ -357,9 +365,8 @@ impl Engine {
     }
 
     async fn exchange_stored(&self, d: Device<'_>) -> AppResult<()> {
-        let access = Access::load(d.sync)?;
-        let gist = d.get(GIST)?.ok_or(AppError::SyncGone)?;
-        match self.exchange(d, &access, &gist).await {
+        let mut access = Access::load(d.sync)?;
+        match self.exchange(d, &access).await {
             Ok(()) => {}
             // Another device changed the passphrase, or the user deleted the Gist.
             Err(AppError::SyncGone) => {
@@ -370,13 +377,13 @@ impl Engine {
             }
             Err(e) => return Err(e),
         }
-        self.delete_old(d, &access.token).await
+        self.delete_old(d, &mut access).await
     }
 
     /// Read, open, merge, save here, write back. The vault is locked only in between, and read
     /// after the download, so an edit the user makes meanwhile counts.
-    async fn exchange(&self, d: Device<'_>, access: &Access, gist: &str) -> AppResult<()> {
-        let file = self.gists.read(&access.token, gist).await?;
+    async fn exchange(&self, d: Device<'_>, access: &Access) -> AppResult<()> {
+        let file = self.gists.read(&access.token, &access.gist).await?;
         if envelope::salt_of(&file)? != access.key.salt {
             return Err(AppError::SyncPassphraseChanged);
         }
@@ -391,19 +398,22 @@ impl Engine {
         }
         if merged != remote {
             let file = envelope::seal(&merged, &access.key)?;
-            self.gists.write(&access.token, gist, &file).await?;
+            self.gists.write(&access.token, &access.gist, &file).await?;
         }
         Ok(())
     }
 
     /// The Gist from before a passphrase change. Its old versions open with the old passphrase.
     /// A failure is tried again at the next turn.
-    async fn delete_old(&self, d: Device<'_>, token: &str) -> AppResult<()> {
-        let Some(old) = d.get(OLD_GIST)? else {
+    async fn delete_old(&self, d: Device<'_>, access: &mut Access) -> AppResult<()> {
+        let Some(old) = &access.old_gist else {
             return Ok(());
         };
-        match self.gists.delete(token, &old).await {
-            Ok(()) => d.remove(OLD_GIST),
+        match self.gists.delete(&access.token, old).await {
+            Ok(()) => {
+                access.old_gist = None;
+                access.save(d.sync)
+            }
             Err(e) => {
                 log::warn!("sync: the old Gist is still there: {e}");
                 Ok(())
@@ -411,13 +421,14 @@ impl Engine {
         }
     }
 
-    /// The account must have a sync file. Whether it can read the Gist in use says nothing:
-    /// everyone who knows the address can.
+    /// The Gist in use must be in the account's list. That it can be read says nothing: everyone
+    /// who knows the address can.
     pub async fn change_token(&self, d: Device<'_>, token: &str) -> AppResult<SyncStatus> {
         let _run = self.run.lock().await;
         let mut access = Access::load(d.sync)?;
         access.token = Zeroizing::new(token.trim().to_owned());
-        if self.gists.find(&access.token).await?.is_none() {
+        let list = self.gists.list(&access.token).await?;
+        if !list.iter().any(|g| g.id == access.gist) {
             return Err(AppError::SyncGone);
         }
         access.save(d.sync)?;
@@ -437,24 +448,22 @@ impl Engine {
     ) -> AppResult<SyncStatus> {
         let _run = self.run.lock().await;
         self.exchange_stored(d).await?;
-        if d.get(OLD_GIST)?.is_some() {
+        let before = Access::load(d.sync)?;
+        if before.old_gist.is_some() {
             // Only one can be remembered.
             return Err(AppError::SyncOffline("the old Gist is still there".into()));
         }
-        let token = Access::load(d.sync)?.token;
-        let old = d.get(GIST)?.ok_or(AppError::SyncGone)?;
-        let (access, gist) = self.create(d, token, passphrase).await?;
-        let checked = match self.gists.read(&access.token, &gist).await {
+        let mut access = self.create(d, before.token, passphrase).await?;
+        access.old_gist = Some(before.gist);
+        let checked = match self.gists.read(&access.token, &access.gist).await {
             Ok(file) => envelope::open(&file, &access.key).map(|_| ()),
             Err(e) => Err(e),
         };
         if let Err(e) = checked.and_then(|()| access.save(d.sync)) {
-            let _ = self.gists.delete(&access.token, &gist).await;
+            let _ = self.gists.delete(&access.token, &access.gist).await;
             return Err(e);
         }
-        d.set(OLD_GIST, &old)?;
-        d.set(GIST, &gist)?;
-        self.delete_old(d, &access.token).await?;
+        self.delete_old(d, &mut access).await?;
         self.finish(d, Ok(()))
     }
 
@@ -467,6 +476,10 @@ impl Engine {
     pub async fn disconnect(&self, d: Device<'_>) -> AppResult<SyncStatus> {
         let mut opened = self.run.lock().await;
         *opened = None;
+        if let Ok(mut access) = Access::load(d.sync) {
+            // The last chance: nobody remembers it afterwards.
+            let _ = self.delete_old(d, &mut access).await;
+        }
         d.sync.delete()?;
         d.db.lock().unwrap().execute("DELETE FROM sync_state", [])?;
         *self.last.lock().unwrap() = None;

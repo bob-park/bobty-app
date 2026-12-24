@@ -16,6 +16,7 @@ import Button from '@/shared/components/settings/Button';
 import Segmented from '@/shared/components/settings/Segmented';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
+import { passwordToSave } from '@/utils/passwordInput';
 
 interface HostEditorProps {
   /** Empty adds a server. */
@@ -105,7 +106,7 @@ export default function HostEditor({
       id: host?.id,
       basedOn: host?.updatedAt,
       port,
-      password: password.action === 'set' && !password.value ? { action: 'clear' } : password,
+      password: passwordToSave(!!host?.hasPassword, password),
       keyId: form.keyId || undefined,
       groupId: form.groupId || undefined,
     });

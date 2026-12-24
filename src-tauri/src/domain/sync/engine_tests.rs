@@ -479,3 +479,114 @@ async fn a_lost_keychain_entry_says_so() {
     a.engine.disconnect(a.d()).await.unwrap();
     a.join(PASS).await;
 }
+
+fn password(side: &Side, id: &str) -> Option<String> {
+    let password = side.vault(|v| v.host_password(id).unwrap());
+    password.map(|p| p.to_string())
+}
+
+#[tokio::test]
+async fn a_new_address_after_a_reset_keeps_the_password() {
+    let (_fake, a, b, id) = two().await;
+    a.vault(|v| v.reset_secrets().unwrap());
+    let input = HostInput {
+        id: Some(id.clone()),
+        address: "new.example.com".into(),
+        password: SecretInput::Keep,
+        ..host("web")
+    };
+    a.vault(|v| v.save_host(input).unwrap());
+    a.synced().await;
+    b.synced().await;
+    for side in [&a, &b] {
+        assert_eq!(password(side, &id).as_deref(), Some("hunter2"));
+        assert_eq!(
+            side.vault(|v| v.host(&id).unwrap()).address,
+            "new.example.com"
+        );
+    }
+}
+
+#[tokio::test]
+async fn after_a_fast_clock_no_edit_vanishes() {
+    let (_fake, a, b, id) = two().await;
+    let ahead = now_ms() + 86_400_000;
+    let sql = "UPDATE vault_hosts SET updated_at = ?1";
+    a.db.lock().unwrap().execute(sql, [ahead]).unwrap();
+    a.synced().await;
+    b.synced().await;
+    a.rename(&id, "a1");
+    a.rename(&id, "a2");
+    let input = HostInput {
+        id: Some(id),
+        password: SecretInput::Set("new password".into()),
+        ..host("web")
+    };
+    b.vault(|v| v.save_host(input).unwrap());
+    a.synced().await;
+    b.synced().await;
+    a.synced().await;
+    let hosts = b.vault(|v| v.hosts().unwrap());
+    let passwords: Vec<_> = hosts.iter().map(|h| password(&b, &h.id)).collect();
+    assert!(
+        passwords.contains(&Some("new password".into())),
+        "{passwords:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_token_of_another_account_with_its_own_vault_is_refused() {
+    let (fake, a, _b, _) = two().await;
+    let mine = {
+        let mut state = fake.state.lock().unwrap();
+        let mine = state.gists.remove(0);
+        state.add("theirs", FILE, "{}");
+        mine
+    };
+    let other = a.engine.change_token(a.d(), "ghp_other").await;
+    assert_eq!(code(other), "SYNC_GONE");
+    let mut state = fake.state.lock().unwrap();
+    state.gists = vec![mine];
+    state.tokens = vec![TOKEN.into()];
+    drop(state);
+    a.synced().await;
+}
+
+#[tokio::test]
+async fn a_passphrase_change_survives_a_failing_database() {
+    let (fake, a, b, _) = two().await;
+    let on =
+        "CREATE TRIGGER die BEFORE INSERT ON sync_state BEGIN SELECT RAISE(ABORT, 'disk'); END";
+    a.db.lock().unwrap().execute_batch(on).unwrap();
+    let _ = a.engine.change_passphrase(a.d(), NEW_PASS).await;
+    let off = "DROP TRIGGER die";
+    a.db.lock().unwrap().execute_batch(off).unwrap();
+    a.synced().await;
+    assert_eq!(fake.state.lock().unwrap().gists.len(), 1);
+    assert_eq!(b.stopped().await, "SYNC_PASSPHRASE_CHANGED");
+}
+
+#[tokio::test]
+async fn an_old_gist_in_use_again_is_not_deleted() {
+    let (fake, a, _b, _) = two().await;
+    fake.state.lock().unwrap().fail = Some(("DELETE", 500, ""));
+    a.engine.change_passphrase(a.d(), NEW_PASS).await.unwrap();
+    let mut state = fake.state.lock().unwrap();
+    state.fail = None;
+    state.gists.pop();
+    drop(state);
+    a.stopped().await;
+    a.join(PASS).await;
+    a.synced().await;
+    assert_eq!(fake.state.lock().unwrap().gists.len(), 1);
+}
+
+#[tokio::test]
+async fn disconnecting_deletes_an_old_gist_left_behind() {
+    let (fake, a, _b, _) = two().await;
+    fake.state.lock().unwrap().fail = Some(("DELETE", 500, ""));
+    a.engine.change_passphrase(a.d(), NEW_PASS).await.unwrap();
+    fake.state.lock().unwrap().fail = None;
+    a.engine.disconnect(a.d()).await.unwrap();
+    assert_eq!(fake.state.lock().unwrap().gists.len(), 1);
+}

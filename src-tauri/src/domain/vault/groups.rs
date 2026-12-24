@@ -34,7 +34,9 @@ impl Vault<'_> {
         let (id, _, updated) = self.stamp(TABLE, Some(id))?;
         let tx = self.conn.unchecked_transaction()?;
         tx.execute(
-            "UPDATE vault_hosts SET group_id = NULL, updated_at = max(?2, updated_at + 1) WHERE group_id = ?1",
+            // As `later_than`.
+            "UPDATE vault_hosts SET group_id = NULL, updated_at = CASE WHEN ?2 > updated_at THEN ?2
+                 ELSE updated_at + 1 + abs(random() % 1000000) END WHERE group_id = ?1",
             params![id, updated],
         )?;
         tx.execute(

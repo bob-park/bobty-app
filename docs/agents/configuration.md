@@ -35,7 +35,7 @@ related:
 | Secret | Where | Used by |
 | ------ | ----- | ------- |
 | Local key: encrypts saved passwords, keys and passphrases in `app.db` | OS keychain / Credential Manager, account `local-key`, service `com.bobpark.bobty` (release) or `com.bobpark.bobty.dev` (debug builds) | `src-tauri/src/shared/local_key.rs` |
-| Sync: GitHub token and the key made from the passphrase | same service, account `sync`. The passphrase itself is never stored | `src-tauri/src/domain/sync/engine.rs` |
+| Sync: GitHub token, the key made from the passphrase, the Gist's ID | same service, account `sync`. The passphrase itself is never stored | `src-tauri/src/domain/sync/engine.rs` |
 | `APPLE_SIGNING_IDENTITY` (Developer ID) | `~/.config/apple/.env` (shared by all apps) | `scripts/release-macos.sh` (code signing) |
 | App Store Connect API key ID / issuer ID | login keychain, services `tauri-apple-api-key` / `tauri-apple-api-issuer` | `scripts/release-macos.sh` (notarization) |
 | App Store Connect API private key | `~/.config/apple/AuthKey_<key id>.p8` | `scripts/release-macos.sh` (`APPLE_API_KEY_PATH`) |

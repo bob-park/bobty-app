@@ -77,27 +77,29 @@ impl Gists {
         })
     }
 
-    /// The newest Gist of the account that has a sync file.
+    /// The newest Gist of the account with a sync file.
     pub async fn find(&self, token: &str) -> AppResult<Option<Found>> {
-        let mut newest: Option<Found> = None;
+        let all = self.list(token).await?;
+        Ok(all
+            .into_iter()
+            .max_by(|a, b| a.updated_at.cmp(&b.updated_at)))
+    }
+
+    /// Every Gist of the account with a sync file.
+    pub async fn list(&self, token: &str) -> AppResult<Vec<Found>> {
+        let mut found = Vec::new();
         for page in 1.. {
             let path = format!("/gists?per_page={PER_PAGE}&page={page}");
             let request = self.request(Method::GET, &path, token)?;
             let list: Vec<Listed> = json(send(request).await.map_err(no_scope)?).await?;
             let is_last = list.len() < PER_PAGE;
-            for gist in list.into_iter().filter(|g| g.files.contains_key(FILE)) {
-                if newest
-                    .as_ref()
-                    .is_none_or(|n| gist.found.updated_at > n.updated_at)
-                {
-                    newest = Some(gist.found);
-                }
-            }
+            let ours = list.into_iter().filter(|g| g.files.contains_key(FILE));
+            found.extend(ours.map(|g| g.found));
             if is_last {
                 break;
             }
         }
-        Ok(newest)
+        Ok(found)
     }
 
     pub async fn read(&self, token: &str, id: &str) -> AppResult<String> {

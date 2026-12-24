@@ -101,8 +101,17 @@ impl Vault<'_> {
             )
             .optional()?
             .ok_or_else(|| AppError::InvalidInput(format!("no such item in {table}: {id}")))?;
-        // Sync compares times, so an edit must always move forward, even with a wrong clock.
-        Ok((id.to_owned(), created, now.max(updated + 1)))
+        Ok((id.to_owned(), created, later_than(updated)))
+    }
+}
+
+/// The time for an edit of a version from `previous`. Sync compares times, so an edit must always
+/// move forward, even with a wrong clock. The time also names the version: while the clock is
+/// behind, two devices would both count on from `previous`, so the step is random.
+fn later_than(previous: i64) -> i64 {
+    match now_ms() {
+        now if now > previous => now,
+        _ => previous + 1 + (uuid::Uuid::new_v4().as_u128() % 1_000_000) as i64,
     }
 }
 

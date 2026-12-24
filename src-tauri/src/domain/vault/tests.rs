@@ -243,7 +243,7 @@ fn updated_at_always_increases() {
         .conn
         .query_row("SELECT updated_at FROM vault_hosts", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(updated, future + 1);
+    assert!(updated > future);
 }
 
 #[test]
@@ -609,7 +609,7 @@ fn a_host_trusted_again_follows_its_deletion() {
     let mut items = v.export().unwrap().known_hosts;
     assert_eq!(items.len(), 1);
     let item = items.remove(0);
-    assert_eq!((item.id.as_str(), item.updated_at), ("a:22", 9000000000001));
+    assert!(item.id == "a:22" && item.updated_at > 9000000000000);
     assert!(item.seen.contains(&first.updated_at) && item.seen.contains(&9000000000000));
     assert_eq!(item.content.unwrap().algorithm, "ssh-rsa");
 }
