@@ -28,6 +28,8 @@ export default function EditorPanel({ title, children, footer, onSubmit, onClose
       }}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+          // Otherwise Chromium treats the key as a close request for the question it opens.
+          e.preventDefault();
           onClose();
         }
       }}
