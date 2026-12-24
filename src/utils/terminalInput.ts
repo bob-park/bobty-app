@@ -48,3 +48,11 @@ export function runInput(command: string, bracketed: boolean) {
 
   return `\x1b[200~${text}${PASTE_END}\r`;
 }
+
+/** An exit this long after the last key is still the user's, also on a slow server. */
+const EXIT_MS = 10_000;
+
+/** The user ended the session, e.g. with `exit`: nothing is left to read or to reconnect. */
+export function endedByUser(code: string | undefined, typedAt: number | undefined, now: number) {
+  return !code && typedAt !== undefined && now - typedAt < EXIT_MS;
+}

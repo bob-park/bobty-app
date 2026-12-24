@@ -12,6 +12,7 @@
 6. `docker restart bobty-test-sshd`, then `terminal.reconnect` in a pane.
 7. Replace the server's host keys (`rm /etc/ssh/ssh_host_*; ssh-keygen -A` in the container, restart it), then reconnect.
 8. Delete the entry in Known hosts, remove the saved password, connect, enter a wrong password, then the right one.
+9. Split a tab. Run `exit` in one pane, then in the other. In a new tab run `sleep 15; exit`.
 
 ## Expected
 - Step 1: the fingerprint equals `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` in the container. The status line shows `bob@127.0.0.1` and the latency.
@@ -20,6 +21,7 @@
 - Step 6: every pane shows `errors.DISCONNECTED` and keeps its output; the new session starts below it and has the keyboard.
 - Step 7: `errors.HOST_KEY_CHANGED` with `terminal.hostKeyChanged`; `docker logs` shows no login attempt.
 - Step 8: `terminal.wrongPassword`, then a shell.
+- Step 9: each pane closes at once, the last one with its tab. After `sleep 15; exit` the pane stays with `terminal.ended`.
 
 ## UX checks
 - Are all terminal colors readable in both themes?

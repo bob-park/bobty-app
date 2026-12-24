@@ -9,7 +9,7 @@ import type { Host } from '@/domain/vault/apis/hosts.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import { useStore } from '@/shared/store/rootStore';
 import { createAckBatcher } from '@/utils/ackBatch';
-import { createInputQueue, runInput } from '@/utils/terminalInput';
+import { createInputQueue, endedByUser, runInput } from '@/utils/terminalInput';
 import { serverOf } from '@/utils/workspace';
 
 import { FitAddon } from '@xterm/addon-fit';
@@ -53,6 +53,7 @@ export default function useTerminal(paneId: string, hostId: string) {
 
   // store
   const updatePane = useStore((s) => s.updatePane);
+  const closePane = useStore((s) => s.closePane);
   const showError = useStore((s) => s.showError);
 
   // hooks
@@ -111,6 +112,7 @@ export default function useTerminal(paneId: string, hostId: string) {
 
     let isDone = false;
     let sessionId: number | undefined;
+    let typedAt: number | undefined;
     // Output can arrive before `openTerminal` returns the id to ack it with.
     let early = 0;
     const batch = createAckBatcher((bytes) => {
@@ -132,6 +134,13 @@ export default function useTerminal(paneId: string, hostId: string) {
     const handleClosed = (code?: string) => {
       setPrompt(undefined);
       refreshKnownHosts();
+
+      if (endedByUser(code, typedAt, Date.now())) {
+        closePane(paneId);
+
+        return;
+      }
+
       updatePane(paneId, { status: 'closed', code, sessionId: undefined });
     };
     const handleEvent = (event: SessionEvent) => {
@@ -157,6 +166,7 @@ export default function useTerminal(paneId: string, hostId: string) {
     };
     const input = terminal.onData((text) => {
       if (sessionId !== undefined) {
+        typedAt = Date.now();
         void send(text);
       }
     });
@@ -224,7 +234,7 @@ export default function useTerminal(paneId: string, hostId: string) {
         void closeTerminal(sessionId);
       }
     };
-  }, [terminal, attempt, paneId, hostId, updatePane, showError, queryClient]);
+  }, [terminal, attempt, paneId, hostId, updatePane, closePane, showError, queryClient]);
 
   // handle
   const handleReconnect = () => {
