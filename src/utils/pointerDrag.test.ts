@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { startPointerDrag } from './pointerDrag.ts';
+import { startPointerDrag, swallowClick } from './pointerDrag.ts';
 
 /** Starts a drag at 0,0 and logs what it calls. */
 function start() {
@@ -138,4 +138,49 @@ void test('Escape cancels', () => {
   up();
 
   assert.deepEqual(log, ['move 10', 'end']);
+});
+
+/** Whether a click sent now reaches the page. */
+function clicks(target: EventTarget, detail: number) {
+  const click = Object.assign(new Event('click'), { detail });
+
+  target.dispatchEvent(click);
+
+  return !click.cancelBubble;
+}
+
+void test('the click that ends a drag is swallowed, whatever its count', () => {
+  const target = new EventTarget();
+
+  Object.assign(globalThis, { window: target });
+  swallowClick();
+
+  // WebKit gives 0 after a slow drag.
+  assert.equal(clicks(target, 0), false);
+  assert.equal(clicks(target, 1), false);
+
+  target.dispatchEvent(new Event('pointerdown'));
+  assert.equal(clicks(target, 1), true);
+});
+
+void test('a click made with a key is not swallowed', () => {
+  const target = new EventTarget();
+
+  Object.assign(globalThis, { window: target });
+  swallowClick();
+  target.dispatchEvent(new Event('keydown'));
+
+  assert.equal(clicks(target, 0), true);
+});
+
+void test('a drag cancelled with Escape still swallows the click of its release', () => {
+  const { key, move } = start();
+  const target = (globalThis as unknown as { window: EventTarget }).window;
+
+  move(10);
+  // As the hook does when a drag ends.
+  target.addEventListener('keydown', () => swallowClick(), { capture: true, once: true });
+  key('Escape');
+
+  assert.equal(clicks(target, 1), false);
 });

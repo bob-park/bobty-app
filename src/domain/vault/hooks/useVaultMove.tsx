@@ -8,7 +8,7 @@ import { useStore } from '@/shared/store/rootStore';
 import type { Moving } from '@/utils/folderTree';
 import { canMoveTo, movedHost } from '@/utils/folderTree';
 import { isMac } from '@/utils/platform';
-import { startPointerDrag } from '@/utils/pointerDrag';
+import { startPointerDrag, swallowClick } from '@/utils/pointerDrag';
 
 import { createPortal } from 'react-dom';
 
@@ -75,18 +75,6 @@ function itemAt(element?: Element): Item | undefined {
   }
 
   return moveFolder ? { kind: 'folder', id: moveFolder } : undefined;
-}
-
-/** The click that ends a drag, also a cancelled one, must not open or connect anything. */
-function swallowClick() {
-  const listeners = new AbortController();
-  const options = { capture: true, signal: listeners.signal };
-  // Enter and Space also click, with 0 here.
-  const swallow = (e: MouseEvent) => e.detail > 0 && e.stopPropagation();
-
-  window.addEventListener('click', swallow, options);
-  window.addEventListener('dblclick', swallow, options);
-  window.addEventListener('pointerdown', () => listeners.abort(), options);
 }
 
 /** Keys and clipboard events belong to a dialog or list while one is open. */

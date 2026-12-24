@@ -66,3 +66,16 @@ export function startPointerDrag(down: React.PointerEvent, { onMove, onDrop, onE
     { signal, capture: true },
   );
 }
+
+/** The click that ends a drag, also a cancelled one, must not open or connect anything. */
+export function swallowClick() {
+  const listeners = new AbortController();
+  const options = { capture: true, signal: listeners.signal };
+  const swallow = (e: Event) => e.stopPropagation();
+
+  window.addEventListener('click', swallow, options);
+  window.addEventListener('dblclick', swallow, options);
+  window.addEventListener('pointerdown', () => listeners.abort(), options);
+  // Enter and Space also click. Not told by a `detail` of 0: WebKit gives that after a slow drag too.
+  window.addEventListener('keydown', () => listeners.abort(), options);
+}
