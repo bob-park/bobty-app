@@ -24,6 +24,14 @@ export function startPointerDrag(down: React.PointerEvent, { onMove, onDrop, onE
   window.addEventListener(
     'pointermove',
     (e) => {
+      // The release was missed, e.g. taken by a native menu.
+      // eslint-disable-next-line no-bitwise -- one bit per button, the first is the main one
+      if (!(e.buttons & 1)) {
+        handleEnd();
+
+        return;
+      }
+
       isDragging ||= Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > THRESHOLD;
 
       if (isDragging) {
