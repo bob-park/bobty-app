@@ -126,6 +126,8 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
             ) : (
               <button
                 type="button"
+                // Takes the focus from the list of servers, which has just closed.
+                autoFocus
                 aria-label={t.files.changeServer(host.name)}
                 className="hover:bg-subtle -ml-1.5 flex h-7.5 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5"
                 onClick={() => setChoosing(true)}

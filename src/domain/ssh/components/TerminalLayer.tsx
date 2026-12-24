@@ -58,7 +58,7 @@ export default function TerminalLayer() {
         </div>
         {active && isToolsOpen && <ToolSidebar pane={active} sessionId={session} />}
       </div>
-      <StatusBar hostId={active?.hostId} sessionId={session} />
+      <StatusBar pane={active} sessionId={session} />
     </div>
   );
 }

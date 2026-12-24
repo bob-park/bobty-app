@@ -6,20 +6,21 @@ import { addPort, getPorts, openPort, removePort } from '@/domain/ssh/apis/ports
 import type { PortInfo } from '@/domain/ssh/apis/ports.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import type { QueryMutationHandle } from '@/shared/queries';
+import type { Pane } from '@/utils/workspace';
 
 import { listen } from '@tauri-apps/api/event';
 
 const PORTS_QUERY_KEY = ['ssh', 'ports'];
 const EMPTY: PortInfo[] = [];
 
-/** Of one server. */
-export function usePorts(hostId?: string) {
+/** Of the server a pane is on. */
+export function usePorts(pane?: Pane) {
   const { data } = useQuery<PortInfo[]>({
     queryKey: PORTS_QUERY_KEY,
     queryFn: getPorts,
   });
 
-  return { ports: data?.filter((p) => p.hostId === hostId) ?? EMPTY };
+  return { ports: data?.filter((p) => p.hostId === pane?.hostId && p.server === pane.server) ?? EMPTY };
 }
 
 /** Keeps `usePorts` current. Mount once. */

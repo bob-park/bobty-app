@@ -124,6 +124,7 @@ export const ko: Dict = {
   tools: {
     title: '도구',
     notConnected: '서버에 연결되면 보여요.',
+    serverEdited: '서버 정보가 바뀌었어요. Vault에서 다시 접속하면 쓸 수 있어요.',
     loading: '불러오는 중…',
     retry: '다시 시도',
     stats: '모니터링',

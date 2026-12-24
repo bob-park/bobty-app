@@ -10,6 +10,7 @@ import type { AppError } from '@/shared/api/common.dto';
 import { useStore } from '@/shared/store/rootStore';
 import { createAckBatcher } from '@/utils/ackBatch';
 import { createInputQueue, runInput } from '@/utils/terminalInput';
+import { serverOf } from '@/utils/workspace';
 
 import { FitAddon } from '@xterm/addon-fit';
 import type { ITheme } from '@xterm/xterm';
@@ -171,7 +172,7 @@ export default function useTerminal(paneId: string, hostId: string) {
       status: 'connecting',
       code: undefined,
       sessionId: undefined,
-      server: host && `${host.username}@${host.address}:${host.port}`,
+      server: host && serverOf(host),
     });
     openTerminal({
       hostId,

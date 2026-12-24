@@ -13,17 +13,35 @@ import type { AppError } from '@/shared/api/common.dto';
 import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
+import { isEdited } from '@/utils/workspace';
 
 export default function FilesPanel(props: ToolPanelProps) {
   // hooks
   const { t } = useI18n();
 
+  // queries
+  const { hosts } = useHosts();
+
   // The file connection is a login of its own: none before the terminal has one.
-  return props.sessionId === undefined ? (
-    <ToolPanel title={t.tools.files} isConnected={false} />
-  ) : (
-    <ServerFiles hostId={props.pane.hostId} />
-  );
+  if (props.sessionId === undefined) {
+    return <ToolPanel title={t.tools.files} isConnected={false} />;
+  }
+
+  // It would go to the new address, next to a terminal on the old one.
+  if (
+    isEdited(
+      props.pane,
+      hosts.find((h) => h.id === props.pane.hostId),
+    )
+  ) {
+    return (
+      <ToolPanel title={t.tools.files} isConnected>
+        <p className="text-muted m-auto p-6 text-center">{t.tools.serverEdited}</p>
+      </ToolPanel>
+    );
+  }
+
+  return <ServerFiles hostId={props.pane.hostId} />;
 }
 
 /** One pane of the SFTP tab, narrow. */

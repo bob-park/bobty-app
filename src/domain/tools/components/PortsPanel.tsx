@@ -22,7 +22,7 @@ export default function PortsPanel({ pane, sessionId }: ToolPanelProps) {
   const noteId = useId();
 
   // queries
-  const { ports } = usePorts(pane.hostId);
+  const { ports } = usePorts(pane);
   const { addPort, isLoading, error, reset } = usePortAdd({ onSuccess: () => setText('') });
   const { removePort } = usePortRemove();
   const { openPort } = usePortOpen();

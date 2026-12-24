@@ -13,6 +13,13 @@ pub struct Target {
     pub username: String,
 }
 
+impl Target {
+    /// As the page writes `Pane.server`.
+    pub fn server(&self) -> String {
+        format!("{}@{}:{}", self.username, self.address, self.port)
+    }
+}
+
 impl From<&Host> for Target {
     fn from(host: &Host) -> Self {
         Self {
@@ -123,6 +130,8 @@ pub trait Output: Send + Sync + 'static {
 #[serde(rename_all = "camelCase")]
 pub struct ConnectionInfo {
     pub host_id: String,
+    /// `Target::server`: the host may be edited while this one is still connected.
+    pub server: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub latency_ms: Option<u32>,
 }

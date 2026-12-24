@@ -1,6 +1,8 @@
 export interface PortInfo {
   id: number;
   hostId: string;
+  /** As `Pane.server`. */
+  server: string;
   /** On this computer. */
   local: number;
   /** On the server. */

@@ -7,9 +7,11 @@ import {
   closePane,
   detachPane,
   focusStep,
+  isEdited,
   joinTab,
   moveTab,
   openTab,
+  serverOf,
   splitPane,
   tabStep,
   toolSession,
@@ -147,6 +149,19 @@ void test('a pane may run a task, and a split of it opens a shell', () => {
   assert.deepEqual(w.panes[logs].task, task);
   splitPane(w, logs, 'right');
   assert.equal(w.panes[w.tabs[0].activePaneId].task, undefined);
+});
+
+void test('isEdited tells that a host now names another server than the pane is on', () => {
+  const host = { username: 'bob', address: 'a.example', port: 22 };
+  const server = serverOf(host);
+
+  assert.equal(server, 'bob@a.example:22');
+  assert.equal(isEdited({ server }, host), false);
+  assert.equal(isEdited({ server }, { ...host, address: 'b.example' }), true);
+  assert.equal(isEdited({ server }, { ...host, port: 2222 }), true);
+  // Not connected yet, or the host is deleted.
+  assert.equal(isEdited({}, host), false);
+  assert.equal(isEdited({ server }, undefined), false);
 });
 
 void test('toolSession is the oldest connection to the same server', () => {

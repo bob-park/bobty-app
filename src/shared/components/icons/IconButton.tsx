@@ -27,7 +27,8 @@ export default function IconButton({ icon, label, tip, disabled, className, onCl
         'not-aria-disabled:hover:bg-subtle grid size-7.5 flex-none cursor-pointer place-items-center rounded-lg not-aria-disabled:active:scale-92 aria-disabled:cursor-default aria-disabled:opacity-50',
         className,
       )}
-      onClick={disabled ? undefined : onClick}
+      // Also keeps a submit button from sending its form.
+      onClick={disabled ? (e) => e.preventDefault() : onClick}
     >
       <Icon name={icon} />
     </button>

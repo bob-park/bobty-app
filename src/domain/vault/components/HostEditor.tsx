@@ -58,12 +58,10 @@ export default function HostEditor({
   const [password, setPassword] = useState<SecretInput>(
     host?.hasPassword ? { action: 'keep' } : { action: 'set', value: '' },
   );
-  /** The saved password, only while it is on screen. */
-  const [revealed, setRevealed] = useState<string>();
   const [showErrors, setShowErrors] = useState(false);
 
   // store
-  const showError = useStore((s) => s.showError);
+  const isShown = useStore((s) => s.activeTab === 'vault');
 
   // hooks
   const { t } = useI18n();
@@ -80,18 +78,7 @@ export default function HostEditor({
   };
   const changePassword = (update: SecretInput) => {
     onDirty();
-    setRevealed(undefined);
     setPassword(update);
-  };
-  const handleReveal = () => {
-    if (revealed !== undefined || !host) {
-      setRevealed(undefined);
-    } else {
-      revealPassword(host.id).then(
-        (saved) => setRevealed(saved ?? ''),
-        (error: AppError) => showError(error),
-      );
-    }
   };
   const port = /^\d+$/.test(form.port.trim()) ? Number(form.port) : 0;
   const addressError = !form.address.trim()
@@ -191,23 +178,12 @@ export default function HostEditor({
         />
       </div>
       {form.authKind === 'password' &&
-        (password.action === 'keep' ? (
+        (password.action === 'keep' && host ? (
           <div>
             <span className="mb-1.5 block text-xs font-medium">{t.vault.password}</span>
             <div className="flex items-center gap-1">
-              {revealed === undefined ? (
-                <span className="text-muted flex-1">{t.vault.saved}</span>
-              ) : (
-                <span className="min-w-0 flex-1 font-mono text-xs break-all select-text">{revealed}</span>
-              )}
-              {revealed !== undefined && (
-                <IconButton icon="copy" label={t.vault.copyPassword} onClick={() => copyText(revealed)} />
-              )}
-              <IconButton
-                icon={revealed === undefined ? 'eye' : 'eyeOff'}
-                label={(revealed === undefined ? t.common.show : t.common.hide)(t.vault.password)}
-                onClick={handleReveal}
-              />
+              {/* The key: another tab hides the Vault without unmounting it. */}
+              <SavedPassword key={String(isShown)} hostId={host.id} />
               <Button variant="ghost" onClick={() => changePassword({ action: 'set', value: '' })}>
                 {t.vault.replace}
               </Button>
@@ -246,5 +222,47 @@ export default function HostEditor({
       />
       <TagInput value={form.tags} suggestions={tags} onChange={(value) => change({ tags: value })} />
     </EditorPanel>
+  );
+}
+
+/** Holds the saved password only while it is on screen. */
+function SavedPassword({ hostId }: { hostId: string }) {
+  // state
+  const [revealed, setRevealed] = useState<string>();
+
+  // store
+  const showError = useStore((s) => s.showError);
+
+  // hooks
+  const { t } = useI18n();
+
+  // handle
+  const handleReveal = () => {
+    if (revealed !== undefined) {
+      setRevealed(undefined);
+    } else {
+      revealPassword(hostId).then(
+        (saved) => setRevealed(saved ?? ''),
+        (error: AppError) => showError(error),
+      );
+    }
+  };
+
+  return (
+    <>
+      {revealed === undefined ? (
+        <span className="text-muted flex-1">{t.vault.saved}</span>
+      ) : (
+        <>
+          <span className="min-w-0 flex-1 font-mono text-xs break-all select-text">{revealed}</span>
+          <IconButton icon="copy" label={t.vault.copyPassword} onClick={() => copyText(revealed)} />
+        </>
+      )}
+      <IconButton
+        icon={revealed === undefined ? 'eye' : 'eyeOff'}
+        label={(revealed === undefined ? t.common.show : t.common.hide)(t.vault.password)}
+        onClick={handleReveal}
+      />
+    </>
   );
 }

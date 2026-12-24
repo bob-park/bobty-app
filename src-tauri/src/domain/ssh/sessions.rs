@@ -289,6 +289,7 @@ impl Inner {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let info = ConnectionInfo {
             host_id: target.host_id.clone(),
+            server: target.server(),
             latency_ms: None,
         };
         self.update(|c| c.insert(id, info).is_none());

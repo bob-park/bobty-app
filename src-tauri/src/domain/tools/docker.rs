@@ -82,10 +82,7 @@ pub fn action_script(action: Action, id: &str) -> AppResult<String> {
         Action::Unpause => format!("unpause {}", container(id)?),
         Action::Remove { kind } => match kind {
             Kind::Containers => format!("rm {}", container(id)?),
-            Kind::Images => {
-                container(id.strip_prefix("sha256:").unwrap_or(id))?;
-                format!("image rm {id}")
-            }
+            Kind::Images => format!("image rm {}", image(id)?),
             Kind::Volumes => format!("volume rm {}", volume(id)?),
             Kind::Networks => format!("network rm {}", container(id)?),
         },
@@ -99,6 +96,17 @@ fn container(id: &str) -> AppResult<&str> {
     let ok = (12..=64).contains(&id.len()) && id.bytes().all(is_hex);
     ok.then_some(id)
         .ok_or_else(|| AppError::InvalidInput("id".into()))
+}
+
+/// An id, or `repository:tag`: Docker refuses the id of an image with several names.
+fn image(id: &str) -> AppResult<&str> {
+    let is_name = id.len() <= 512
+        && id.contains(':')
+        && id.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_.-/:".contains(&b));
+    if is_name { Ok(id) } else { container(id) }
 }
 
 fn volume(name: &str) -> AppResult<&str> {
@@ -128,12 +136,18 @@ fn item(kind: Kind, line: &Value) -> Item {
             status: read("Status"),
             ports: ports(&read("Ports")),
         },
-        Kind::Images => Item {
-            id: read("ID"),
-            name: format!("{}:{}", read("Repository"), read("Tag")),
-            detail: read("Size"),
-            ..Default::default()
-        },
+        Kind::Images => {
+            let name = format!("{}:{}", read("Repository"), read("Tag"));
+            Item {
+                id: match name.contains("<none>") {
+                    true => read("ID"),
+                    false => name.clone(),
+                },
+                name,
+                detail: read("Size"),
+                ..Default::default()
+            }
+        }
         Kind::Volumes => Item {
             id: read("Name"),
             name: read("Name"),
@@ -169,7 +183,9 @@ pub fn check(output: ExecOutput) -> AppResult<Vec<u8>> {
     Err(match output.status {
         Some(127) => AppError::DockerMissing,
         _ if stderr.contains("permission denied") => AppError::DockerDenied,
-        _ if stderr.contains("cannot connect") => AppError::DockerStopped,
+        _ if stderr.contains("cannot connect") || stderr.contains("failed to connect") => {
+            AppError::DockerStopped
+        }
         _ => {
             let mut lines = output.stderr.lines().map(str::trim);
             let first = lines.find(|l| !l.is_empty()).unwrap_or_default();
@@ -218,7 +234,7 @@ mod tests {
             (
                 Kind::Images,
                 &images[..],
-                "sha256:4f1d2c3b4a59",
+                "postgres:17.7",
                 "postgres:17.7",
                 "450MB",
             ),
@@ -231,6 +247,12 @@ mod tests {
                 (id, name, detail)
             );
         }
+    }
+
+    #[test]
+    fn an_image_without_a_name_goes_by_its_id() {
+        let answer = br#"{"ID":"sha256:4f1d2c3b4a59","Repository":"app","Tag":"<none>"}"#;
+        assert_eq!(parse(Kind::Images, answer)[0].id, "sha256:4f1d2c3b4a59");
     }
 
     #[test]
@@ -256,6 +278,11 @@ mod tests {
             (
                 1,
                 "Cannot connect to the Docker daemon at unix:///x. Is it running?",
+                "DOCKER_STOPPED",
+            ),
+            (
+                1,
+                "failed to connect to the docker API at unix:///x; check if the path is correct",
                 "DOCKER_STOPPED",
             ),
             (
@@ -321,8 +348,13 @@ mod tests {
                 .unwrap()
                 .ends_with("docker volume rm pg_data-1.x")
         );
-        let image = Action::Remove { kind: Kind::Images };
-        assert!(action_script(image, "sha256:4f1d2c3b4a59").is_ok());
+        let image = |id| action_script(Action::Remove { kind: Kind::Images }, id);
+        assert!(image("sha256:4f1d2c3b4a59").is_ok());
+        let name = "localhost:5000/team/app_x:v1.0-a";
+        assert!(image(name).unwrap().ends_with(&format!("image rm {name}")));
+        for id in ["a:$(x)", "a b:1", "-f:1", "a:1;b", "a:<none>", "a:1\n"] {
+            assert!(image(id).is_err(), "{id}");
+        }
         assert!(action_script(Action::Stop, "sha256:4f1d2c3b4a59").is_err());
     }
 

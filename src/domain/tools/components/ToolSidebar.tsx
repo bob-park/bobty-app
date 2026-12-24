@@ -47,7 +47,7 @@ export default function ToolSidebar({ pane, sessionId }: ToolPanelProps) {
 
   // queries
   const { portForwarding } = usePortForwarding();
-  const { ports } = usePorts(pane.hostId);
+  const { ports } = usePorts(pane);
 
   // handle
   const tools = TOOLS.filter((name) => portForwarding || name !== 'ports');

@@ -13,6 +13,7 @@ import Segmented from '@/shared/components/settings/Segmented';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
 import type { PaneTask } from '@/utils/workspace';
+import { isEdited } from '@/utils/workspace';
 
 import cx from 'classnames';
 
@@ -33,7 +34,8 @@ export default function DockerPanel({ pane, sessionId }: ToolPanelProps) {
   const { hosts } = useHosts();
 
   // handle
-  const server = hosts.find((h) => h.id === pane.hostId)?.name ?? t.terminal.deletedHost;
+  const host = hosts.find((h) => h.id === pane.hostId);
+  const server = host?.name ?? t.terminal.deletedHost;
   const running = items?.filter((i) => i.state === 'running').length ?? 0;
 
   return (
@@ -67,12 +69,13 @@ export default function DockerPanel({ pane, sessionId }: ToolPanelProps) {
           <ul>
             {items.map((item) => (
               <DockerRow
-                // An image with two names is listed twice with one id.
+                // An image may be listed twice with one id.
                 key={`${item.id} ${item.name}`}
                 item={item}
                 kind={kind}
                 server={server}
                 sessionId={sessionId!}
+                isEdited={isEdited(pane, host)}
                 onOpen={(task) => splitPane(pane.id, 'bottom', { kind: task, id: item.id, name: item.name })}
               />
             ))}
@@ -88,10 +91,12 @@ interface DockerRowProps {
   kind: DockerKind;
   server: string;
   sessionId: number;
+  /** A new pane would reach another server. */
+  isEdited: boolean;
   onOpen: (task: PaneTask['kind']) => void;
 }
 
-function DockerRow({ item, kind, server, sessionId, onOpen }: DockerRowProps) {
+function DockerRow({ item, kind, server, sessionId, isEdited, onOpen }: DockerRowProps) {
   // state
   const [isRemoving, setIsRemoving] = useState(false);
 
@@ -166,14 +171,16 @@ function DockerRow({ item, kind, server, sessionId, onOpen }: DockerRowProps) {
           <IconButton
             icon="log"
             label={`${t.tools.logs}: ${name}`}
-            tip={t.tools.logs}
+            tip={isEdited ? t.tools.serverEdited : t.tools.logs}
+            disabled={isEdited}
             onClick={() => onOpen('dockerLogs')}
           />
           {state === 'running' && (
             <IconButton
               icon="terminal"
               label={`${t.tools.shell}: ${name}`}
-              tip={t.tools.shell}
+              tip={isEdited ? t.tools.serverEdited : t.tools.shell}
+              disabled={isEdited}
               onClick={() => onOpen('dockerShell')}
             />
           )}

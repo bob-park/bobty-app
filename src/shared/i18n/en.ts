@@ -125,6 +125,7 @@ export const en = {
   tools: {
     title: 'Tools',
     notConnected: 'Shown once the server is connected.',
+    serverEdited: 'This server was edited. Connect to it again from the Vault to use this.',
     loading: 'Loading…',
     retry: 'Try again',
     stats: 'Monitoring',

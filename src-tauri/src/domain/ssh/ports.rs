@@ -73,6 +73,8 @@ struct Forward {
 pub struct PortInfo {
     pub id: u64,
     pub host_id: String,
+    /// `Target::server`: the host may be edited while this one is still connected.
+    pub server: String,
     pub local: u16,
     pub remote: u16,
     /// Found on the server, not added by hand.
@@ -242,6 +244,7 @@ impl Inner {
         let info = PortInfo {
             id: self.next_id.fetch_add(1, Ordering::Relaxed),
             host_id: target.host_id.clone(),
+            server: target.server(),
             local: listener.local_addr()?.port(),
             remote,
             is_auto,
@@ -616,6 +619,9 @@ mod tests {
         s.until(&[port]).await;
         let info = s.list().remove(0);
         assert_eq!((info.is_auto, info.host_id.as_str()), (true, "h"));
+        let session = s.connect().await;
+        let target = s.sessions.target(session).unwrap();
+        assert_eq!(info.server, format!("deploy@127.0.0.1:{}", target.port));
         const SIZE: usize = 5 * 1024 * 1024;
         let back = round_trip(info.local, SIZE).await;
         // The server still answers after the end of what we send.
@@ -729,6 +735,31 @@ mod tests {
         s.until(&[]).await;
         until_closed(local).await;
         until("disconnect", || s.server.log.lock().unwrap().open == 0).await;
+    }
+
+    /// A browser holds a connection open when the server goes away, or the user does.
+    #[tokio::test]
+    async fn what_is_in_use_ends_with_the_connection() {
+        let port = free_port();
+        let s = setup(&[port], false).await;
+        for is_cut in [true, false] {
+            let session = s.connect().await;
+            s.until(&[port]).await;
+            let local = s.list()[0].local;
+            let mut open = TcpStream::connect((Ipv4Addr::LOCALHOST, local))
+                .await
+                .unwrap();
+            open.write_all(b"a").await.unwrap();
+            assert_eq!(open.read_u8().await.unwrap(), b'a');
+            match is_cut {
+                true => s.server.cut(),
+                false => s.sessions.close(session),
+            }
+            let end = timeout(Duration::from_secs(5), open.read(&mut [0; 8])).await;
+            assert!(matches!(end, Ok(Ok(0) | Err(_))), "cut: {is_cut}");
+            s.until(&[]).await;
+            until_closed(local).await;
+        }
     }
 
     #[tokio::test]

@@ -56,6 +56,17 @@ export function openTab(w: Workspace, hostId: string) {
   w.activeTab = tab.id;
 }
 
+type Address = { username: string; address: string; port: number };
+
+export function serverOf({ username, address, port }: Address) {
+  return `${username}@${address}:${port}`;
+}
+
+/** The host was edited after the pane connected: a new connection would reach another server. */
+export function isEdited({ server }: Pick<Pane, 'server'>, host?: Address) {
+  return !!server && !!host && server !== serverOf(host);
+}
+
 /**
  * The session the tools ask about a pane's server. Panes of one server give the same one, so
  * moving between them, or opening a log, keeps the panel as it is.
