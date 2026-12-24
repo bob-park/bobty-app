@@ -28,7 +28,7 @@
 
 ## Expected
 - Step 1: `errors.SYNC_TOKEN_REJECTED`, `errors.SYNC_TOKEN_SCOPE` under the field, which has the focus again.
-- Step 2: `sync.tooShort`, `sync.different`. Then `sync.synced`, and the cloud with a check in the title bar. While syncing both places show a turning circle.
+- Step 2: `sync.tooShort`, `sync.different`. Then `sync.synced`, and the cloud with a check in the title bar. While syncing a turning circle takes the place of the check in both.
 - Step 3: `errors.SYNC_PASSPHRASE_WRONG`. Nothing is in the Vault before `sync.import`. After it, servers log in without asking for a password.
 - Step 4: A's server appears on B without a restart, and B's terminal stays connected.
 - Step 5: both show the later name and a copy with "(conflict copy)" or "(충돌 사본)", once each.

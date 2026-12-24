@@ -7,7 +7,7 @@ const PATHS = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   cloud: <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z" />,
-  // The cloud is open where the check sits.
+  // The cloud is open where the check or the turning circle sits.
   cloudCheck: (
     <>
       <path d="M10.500 18H7a4 4 0 0 1 0-8 6 6 0 0 1 11 1q1.500 0 2.500 1" />
@@ -15,6 +15,16 @@ const PATHS = {
     </>
   ),
   cloudOff: <path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7zM4 4l16 16" />,
+  cloudSync: (
+    <>
+      <path d="M10.500 18H7a4 4 0 0 1 0-8 6 6 0 0 1 11 1q1.500 0 2.500 1" />
+      <path
+        className="origin-[18.500px_17.500px] motion-safe:animate-spin"
+        strokeWidth="2"
+        d="M18.500 14a3.500 3.500 0 1 0 3.500 3.500"
+      />
+    </>
+  ),
   code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
   computer: (
     <>

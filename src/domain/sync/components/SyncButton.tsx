@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { describeSync } from '@/utils/syncStatus';
 
 const ICONS = {
-  syncing: 'spinner',
+  syncing: 'cloudSync',
   synced: 'cloudCheck',
   offline: 'cloudOff',
   paused: 'cloudOff',
