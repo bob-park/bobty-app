@@ -261,7 +261,7 @@ async fn a_file_that_does_not_open_is_never_overwritten() {
     let other = envelope::derive(NEW_PASS, salt).unwrap();
     let foreign = envelope::seal(&Default::default(), &other).unwrap();
     for (content, expected) in [
-        (r#"{"format":2}"#, "SYNC_TOO_NEW"),
+        (r#"{"format":3}"#, "SYNC_TOO_NEW"),
         ("<html>", "SYNC_DAMAGED"),
         ("", "SYNC_DAMAGED"),
         (foreign.as_str(), "SYNC_PASSPHRASE_WRONG"),
@@ -616,4 +616,50 @@ async fn a_new_passphrase_brings_nothing_deleted_back() {
     a.engine.import(a.d()).await.unwrap();
     b.synced().await;
     assert!(a.names().is_empty() && b.names().is_empty());
+}
+
+#[tokio::test]
+async fn the_folder_tree_travels() {
+    let (_fake, a, b, id) = two().await;
+    let (prod, web) = a.vault(|v| {
+        let prod = v.save_group(None, "prod", None).unwrap();
+        let web = v.save_group(None, "web", Some(&prod.id)).unwrap();
+        (prod, web)
+    });
+    let in_web = HostInput {
+        id: Some(id.clone()),
+        password: SecretInput::Keep,
+        group_id: Some(web.id.clone()),
+        ..host("web")
+    };
+    a.vault(|v| v.save_host(in_web).unwrap());
+    a.synced().await;
+    b.synced().await;
+    let groups = b.vault(|v| v.groups().unwrap());
+    let b_web = groups.iter().find(|g| g.id == web.id).unwrap();
+    assert_eq!(b_web.parent_id.as_deref(), Some(prod.id.as_str()));
+    let group_of = |side: &Side| side.vault(|v| v.hosts().unwrap()[0].group_id.clone());
+    assert_eq!(group_of(&b), Some(web.id.clone()));
+    b.vault(|v| v.delete_group(&web.id).unwrap());
+    b.synced().await;
+    a.synced().await;
+    assert_eq!(group_of(&a), Some(prod.id));
+}
+
+#[tokio::test]
+async fn an_unchanged_old_file_is_not_rewritten() {
+    let (fake, a, _b, id) = two().await;
+    let key = Access::load(&a.keychain).unwrap().key;
+    let doc = envelope::open(&file(&fake), &key).unwrap();
+    let old = envelope::seal_as(1, &serde_json::to_vec(&doc).unwrap(), &key).unwrap();
+    set_file(&fake, &old);
+    a.synced().await;
+    assert_eq!(file(&fake), old);
+    a.rename(&id, "www");
+    a.synced().await;
+    assert!(
+        file(&fake).starts_with(r#"{"format":2,"#),
+        "{}",
+        file(&fake)
+    );
 }
