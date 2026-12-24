@@ -41,6 +41,8 @@ export default function SavedSecretField({
 
   // state
   const [loaded, setLoaded] = useState<string>();
+  // A new key per failure: the remounted field is hidden again, and its show button loads again.
+  const [failures, setFailures] = useState(0);
 
   // store
   const showError = useStore((s) => s.showError);
@@ -76,6 +78,7 @@ export default function SavedSecretField({
 
         if (isMounted.current) {
           showError(failure);
+          setFailures((count) => count + 1);
         }
       },
     );
@@ -93,5 +96,5 @@ export default function SavedSecretField({
     onChange: handleChange,
   };
 
-  return multiline ? <TextArea {...shared} /> : <TextField {...shared} ref={ref} />;
+  return multiline ? <TextArea key={failures} {...shared} /> : <TextField key={failures} {...shared} ref={ref} />;
 }
