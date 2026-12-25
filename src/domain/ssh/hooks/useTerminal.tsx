@@ -66,7 +66,7 @@ export default function useTerminal(paneId: string, hostId: string) {
     const container = containerRef.current!;
     const term = new Terminal({
       scrollback: 10_000,
-      fontFamily: 'ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace',
+      fontFamily: 'ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "Symbols Nerd Font Mono", monospace',
       fontSize: 13,
       lineHeight: 1.2,
       cursorBlink: true,
@@ -79,6 +79,16 @@ export default function useTerminal(paneId: string, hostId: string) {
     fit.fit();
 
     let frame = 0;
+    let isDisposed = false;
+    // The icon font loads after the cells were measured. Without it the terminal still works.
+    const refit = () => {
+      if (!isDisposed) {
+        fit.fit();
+      }
+    };
+
+    void document.fonts.load('13px "Symbols Nerd Font Mono"').then(refit, refit);
+
     const resize = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => fit.fit());
@@ -99,6 +109,7 @@ export default function useTerminal(paneId: string, hostId: string) {
     setTerminal(term);
 
     return () => {
+      isDisposed = true;
       cancelAnimationFrame(frame);
       resize.disconnect();
       theme.disconnect();
