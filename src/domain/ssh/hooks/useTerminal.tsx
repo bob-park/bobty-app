@@ -9,6 +9,7 @@ import type { Host } from '@/domain/vault/apis/hosts.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import { useStore } from '@/shared/store/rootStore';
 import { createAckBatcher } from '@/utils/ackBatch';
+import { createHangulInput } from '@/utils/imeInput';
 import { isMac } from '@/utils/platform';
 import { createInputQueue, endedByUser, macArrowInput, runInput } from '@/utils/terminalInput';
 import { serverOf } from '@/utils/workspace';
@@ -96,6 +97,18 @@ export default function useTerminal(paneId: string, hostId: string) {
       });
     }
 
+    // Above the textarea, so that xterm.js does not also send what this took.
+    const hangul = createHangulInput((text) => term.input(text));
+    const handleInput = (e: Event) => {
+      const { inputType, data, isComposing } = e as InputEvent;
+
+      if (!isComposing && hangul(inputType, data)) {
+        e.stopPropagation();
+      }
+    };
+
+    container.addEventListener('input', handleInput, true);
+
     let frame = 0;
     let isDisposed = false;
     // The icon font loads after the cells were measured. Without it the terminal still works.
@@ -128,6 +141,7 @@ export default function useTerminal(paneId: string, hostId: string) {
 
     return () => {
       isDisposed = true;
+      container.removeEventListener('input', handleInput, true);
       cancelAnimationFrame(frame);
       resize.disconnect();
       theme.disconnect();
