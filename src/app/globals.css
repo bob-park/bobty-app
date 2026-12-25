@@ -136,6 +136,20 @@
   --term-bright-white: #ffffff;
 }
 
+/* Prompt icons (powerlevel10k and the like); the terminal's last fallback font. */
+@font-face {
+  font-family: 'MesloLGS NF';
+  src: url('../assets/fonts/MesloLGSNF-Regular.ttf') format('truetype');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'MesloLGS NF';
+  src: url('../assets/fonts/MesloLGSNF-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: block;
+}
+
 /* Theme picker tiles: the look of each theme, the same whichever theme the app is in. */
 @theme {
   --color-preview-light: #f1f1f1;

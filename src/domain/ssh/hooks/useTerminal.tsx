@@ -9,7 +9,9 @@ import type { Host } from '@/domain/vault/apis/hosts.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import { useStore } from '@/shared/store/rootStore';
 import { createAckBatcher } from '@/utils/ackBatch';
-import { createInputQueue, endedByUser, runInput } from '@/utils/terminalInput';
+import { createHangulInput, isHangulKeyDown, replacedText } from '@/utils/hangulInput';
+import { isMac } from '@/utils/platform';
+import { createInputQueue, endedByUser, macArrowInput, runInput } from '@/utils/terminalInput';
 import { serverOf } from '@/utils/workspace';
 
 import { FitAddon } from '@xterm/addon-fit';
@@ -66,7 +68,7 @@ export default function useTerminal(paneId: string, hostId: string) {
     const container = containerRef.current!;
     const term = new Terminal({
       scrollback: 10_000,
-      fontFamily: 'ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace',
+      fontFamily: 'ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "MesloLGS NF", monospace',
       fontSize: 13,
       lineHeight: 1.2,
       cursorBlink: true,
@@ -77,6 +79,59 @@ export default function useTerminal(paneId: string, hostId: string) {
     term.loadAddon(fit);
     term.open(container);
     fit.fit();
+
+    // What macOS WebKit needs: its text field keys for the shell, and hangul, which arrives without
+    // composition events.
+    let isOwn = false;
+    let before = '';
+    const hangul = createHangulInput((text) => {
+      isOwn = true;
+      term.input(text);
+      isOwn = false;
+    });
+    const handleBeforeInput = () => {
+      before = term.textarea?.value ?? '';
+    };
+    // Above the textarea, so that xterm.js does not also send what this took.
+    const handleInput = (e: Event) => {
+      const { inputType, data, isComposing } = e as InputEvent;
+
+      if (
+        !isComposing &&
+        data &&
+        hangul.input(inputType, data, replacedText(before, term.textarea?.value ?? '', data))
+      ) {
+        e.stopPropagation();
+      }
+    };
+
+    if (isMac) {
+      container.addEventListener('beforeinput', handleBeforeInput, true);
+      container.addEventListener('input', handleInput, true);
+      term.onData(() => {
+        if (!isOwn) {
+          hangul.commit();
+        }
+      });
+      term.attachCustomKeyEventHandler((e) => {
+        if (e.type === 'keydown' && isHangulKeyDown(e)) {
+          return false;
+        }
+
+        const input = macArrowInput(e);
+
+        if (input === undefined) {
+          return true;
+        }
+
+        if (e.type === 'keydown') {
+          e.preventDefault();
+          term.input(input);
+        }
+
+        return false;
+      });
+    }
 
     let frame = 0;
     const resize = new ResizeObserver(() => {
@@ -99,6 +154,8 @@ export default function useTerminal(paneId: string, hostId: string) {
     setTerminal(term);
 
     return () => {
+      container.removeEventListener('beforeinput', handleBeforeInput, true);
+      container.removeEventListener('input', handleInput, true);
       cancelAnimationFrame(frame);
       resize.disconnect();
       theme.disconnect();
