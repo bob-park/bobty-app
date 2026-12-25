@@ -9,7 +9,8 @@ import type { Host } from '@/domain/vault/apis/hosts.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import { useStore } from '@/shared/store/rootStore';
 import { createAckBatcher } from '@/utils/ackBatch';
-import { createInputQueue, endedByUser, runInput } from '@/utils/terminalInput';
+import { isMac } from '@/utils/platform';
+import { createInputQueue, endedByUser, macArrowInput, runInput } from '@/utils/terminalInput';
 import { serverOf } from '@/utils/workspace';
 
 import { FitAddon } from '@xterm/addon-fit';
@@ -77,6 +78,23 @@ export default function useTerminal(paneId: string, hostId: string) {
     term.loadAddon(fit);
     term.open(container);
     fit.fit();
+
+    if (isMac) {
+      term.attachCustomKeyEventHandler((e) => {
+        const input = macArrowInput(e);
+
+        if (input === undefined) {
+          return true;
+        }
+
+        if (e.type === 'keydown') {
+          e.preventDefault();
+          term.input(input);
+        }
+
+        return false;
+      });
+    }
 
     let frame = 0;
     let isDisposed = false;

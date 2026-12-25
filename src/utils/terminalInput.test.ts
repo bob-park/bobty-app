@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createInputQueue, endedByUser, runInput } from './terminalInput.ts';
+import { createInputQueue, endedByUser, macArrowInput, runInput } from './terminalInput.ts';
 
 void test('text typed during a call is sent after it, in order', async () => {
   const sent: string[] = [];
@@ -59,4 +59,34 @@ void test('endedByUser: the shell exited right after a key', () => {
   // Logged out for being idle, or a long command ended the shell.
   assert.equal(endedByUser(undefined, now - 60_000, now), false);
   assert.equal(endedByUser('DISCONNECTED', now - 200, now), false);
+});
+
+const arrow = (
+  key: string,
+  mods: { altKey?: boolean; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean } = {},
+) => ({
+  key,
+  altKey: false,
+  metaKey: false,
+  ctrlKey: false,
+  shiftKey: false,
+  ...mods,
+});
+
+void test('option + arrows move by word', () => {
+  assert.equal(macArrowInput(arrow('ArrowLeft', { altKey: true })), '\x1bb');
+  assert.equal(macArrowInput(arrow('ArrowRight', { altKey: true })), '\x1bf');
+});
+
+void test('command + arrows move to the line ends', () => {
+  assert.equal(macArrowInput(arrow('ArrowLeft', { metaKey: true })), '\x01');
+  assert.equal(macArrowInput(arrow('ArrowRight', { metaKey: true })), '\x05');
+});
+
+void test('other keys and other modifier sets are left to the terminal', () => {
+  assert.equal(macArrowInput(arrow('ArrowLeft')), undefined);
+  assert.equal(macArrowInput(arrow('ArrowUp', { altKey: true })), undefined);
+  assert.equal(macArrowInput(arrow('ArrowLeft', { altKey: true, shiftKey: true })), undefined);
+  assert.equal(macArrowInput(arrow('ArrowLeft', { altKey: true, metaKey: true })), undefined);
+  assert.equal(macArrowInput(arrow('ArrowRight', { metaKey: true, ctrlKey: true })), undefined);
 });
