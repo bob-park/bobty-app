@@ -55,7 +55,7 @@ oh-my-zsh + powerlevel10k를 쓰는 서버에 접속하면 프롬프트 아이�
 
 ### 한글 입력
 
-> **확정된 원인 (2026-12-25):** macOS WebKit은 한글에 조합 이벤트를 보내지 않는다. 음절은 `input`의 `insertText`로 시작해 `insertReplacementText`로 제자리에서 바뀌는데, xterm.js는 뒤쪽을 무시한다. 보정은 한글 `input`만 가로채 바꿔치기를 "백스페이스 + 새 글자"로 보낸다(`src/utils/imeInput.ts`). 줄 편집을 하지 않는 프로그램(vim 일반 모드)은 그 백스페이스를 키로 받는다.
+> **확정된 원인 (2026-12-25):** macOS WebKit은 한글에 조합 이벤트를 보내지 않는다. 음절은 `input`의 `insertText`로 시작해 `insertReplacementText`로 제자리에서 바뀌는데, xterm.js는 뒤쪽을 무시한다. 보정은 한글 `input`만 가로채 바꿔치기를 "백스페이스 + 새 글자"로 보낸다(`src/utils/hangulInput.ts`). 줄 편집을 하지 않는 프로그램(vim 일반 모드)은 그 백스페이스를 키로 받는다.
 
 1. 개발 빌드에서 xterm 입력창의 `keydown` / `composition*` / `beforeinput` / `input` 이벤트와 `onData`로 나가는 값을 임시로 기록한다. 사용자가 `한글 테스트`를 입력하고, 그 기록으로 원인을 확정한다. 임시 기록 코드는 커밋하지 않는다.
 2. 원인에 맞는 보정을 순수 함수로 `src/utils/`에 두고(이벤트 순서 → 전송할 문자열), `useTerminal`에서 xterm 입력창에 연결한다.
