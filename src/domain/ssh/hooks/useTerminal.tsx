@@ -67,7 +67,7 @@ export default function useTerminal(paneId: string, hostId: string) {
     const container = containerRef.current!;
     const term = new Terminal({
       scrollback: 10_000,
-      fontFamily: 'ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "Symbols Nerd Font Mono", monospace',
+      fontFamily: 'ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "MesloLGS NF", monospace',
       fontSize: 13,
       lineHeight: 1.2,
       cursorBlink: true,
@@ -105,7 +105,7 @@ export default function useTerminal(paneId: string, hostId: string) {
       }
     };
 
-    void document.fonts.load('13px "Symbols Nerd Font Mono"').then(refit, refit);
+    void document.fonts.load('13px "MesloLGS NF"').then(refit, refit);
 
     const resize = new ResizeObserver(() => {
       cancelAnimationFrame(frame);

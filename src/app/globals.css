@@ -139,8 +139,8 @@
 /* Theme picker tiles: the look of each theme, the same whichever theme the app is in. */
 /* Prompt icons (powerlevel10k and the like); the terminal's last fallback font. */
 @font-face {
-  font-family: 'Symbols Nerd Font Mono';
-  src: url('../assets/fonts/SymbolsNerdFontMono-Regular.ttf') format('truetype');
+  font-family: 'MesloLGS NF';
+  src: url('../assets/fonts/MesloLGSNF-Regular.ttf') format('truetype');
   font-display: block;
 }
 
