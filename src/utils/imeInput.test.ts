@@ -19,7 +19,7 @@ function play(steps: Step[]) {
   for (const step of steps) {
     if (typeof step === 'string') {
       line += step;
-    } else if (!hangul(...step)) {
+    } else if (!hangul.input(...step)) {
       unhandled.push(step);
     }
   }
@@ -69,8 +69,8 @@ void test('a repeated rewrite sends nothing', () => {
   const sent: string[] = [];
   const hangul = createHangulInput((text) => sent.push(text));
 
-  hangul(T, '나');
-  hangul(R, '나');
+  hangul.input(T, '나');
+  hangul.input(R, '나');
 
   assert.deepEqual(sent, ['나']);
 });
@@ -79,9 +79,22 @@ void test('other input is left to the terminal', () => {
   const sent: string[] = [];
   const hangul = createHangulInput((text) => sent.push(text));
 
-  assert.equal(hangul(T, 'a'), false);
-  assert.equal(hangul(R, 'café'), false);
-  assert.equal(hangul('deleteContentBackward', null), false);
-  assert.equal(hangul('insertFromPaste', '한글'), false);
+  assert.equal(hangul.input(T, 'a'), false);
+  assert.equal(hangul.input(R, 'café'), false);
+  assert.equal(hangul.input('deleteContentBackward', null), false);
+  assert.equal(hangul.input('insertFromPaste', '한글'), false);
   assert.deepEqual(sent, []);
+});
+
+void test('a rewrite after something else went to the shell deletes nothing', () => {
+  // The syllable may no longer be what is before the cursor, e.g. after an arrow key or Tab.
+  const sent: string[] = [];
+  const hangul = createHangulInput((text) => sent.push(text));
+
+  hangul.input(T, '하');
+  hangul.commit();
+  hangul.input(R, '하');
+  hangul.input(R, '한');
+
+  assert.deepEqual(sent, ['하', '한']);
 });

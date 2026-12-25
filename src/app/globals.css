@@ -136,7 +136,6 @@
   --term-bright-white: #ffffff;
 }
 
-/* Theme picker tiles: the look of each theme, the same whichever theme the app is in. */
 /* Prompt icons (powerlevel10k and the like); the terminal's last fallback font. */
 @font-face {
   font-family: 'MesloLGS NF';
@@ -144,6 +143,7 @@
   font-display: block;
 }
 
+/* Theme picker tiles: the look of each theme, the same whichever theme the app is in. */
 @theme {
   --color-preview-light: #f1f1f1;
   --color-preview-dark: #1b1b1b;

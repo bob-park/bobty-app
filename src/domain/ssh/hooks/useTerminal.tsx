@@ -97,29 +97,29 @@ export default function useTerminal(paneId: string, hostId: string) {
       });
     }
 
-    // Above the textarea, so that xterm.js does not also send what this took.
-    const hangul = createHangulInput((text) => term.input(text));
+    // macOS WebKit only. Above the textarea, so that xterm.js does not also send what this took.
+    let isOwn = false;
+    const hangul = createHangulInput((text) => {
+      isOwn = true;
+      term.input(text);
+      isOwn = false;
+    });
     const handleInput = (e: Event) => {
       const { inputType, data, isComposing } = e as InputEvent;
 
-      if (!isComposing && hangul(inputType, data)) {
+      if (isMac && !isComposing && hangul.input(inputType, data)) {
         e.stopPropagation();
       }
     };
 
     container.addEventListener('input', handleInput, true);
+    term.onData(() => {
+      if (!isOwn) {
+        hangul.commit();
+      }
+    });
 
     let frame = 0;
-    let isDisposed = false;
-    // The icon font loads after the cells were measured. Without it the terminal still works.
-    const refit = () => {
-      if (!isDisposed) {
-        fit.fit();
-      }
-    };
-
-    void document.fonts.load('13px "MesloLGS NF"').then(refit, refit);
-
     const resize = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => fit.fit());
@@ -140,7 +140,6 @@ export default function useTerminal(paneId: string, hostId: string) {
     setTerminal(term);
 
     return () => {
-      isDisposed = true;
       container.removeEventListener('input', handleInput, true);
       cancelAnimationFrame(frame);
       resize.disconnect();
