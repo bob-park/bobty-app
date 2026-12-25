@@ -9,7 +9,7 @@ import type { Host } from '@/domain/vault/apis/hosts.dto';
 import type { AppError } from '@/shared/api/common.dto';
 import { useStore } from '@/shared/store/rootStore';
 import { createAckBatcher } from '@/utils/ackBatch';
-import { createHangulInput } from '@/utils/imeInput';
+import { createHangulInput, isHangulKeyDown, replacedText } from '@/utils/hangulInput';
 import { isMac } from '@/utils/platform';
 import { createInputQueue, endedByUser, macArrowInput, runInput } from '@/utils/terminalInput';
 import { serverOf } from '@/utils/workspace';
@@ -80,8 +80,44 @@ export default function useTerminal(paneId: string, hostId: string) {
     term.open(container);
     fit.fit();
 
+    // What macOS WebKit needs: its text field keys for the shell, and hangul, which arrives without
+    // composition events.
+    let isOwn = false;
+    let before = '';
+    const hangul = createHangulInput((text) => {
+      isOwn = true;
+      term.input(text);
+      isOwn = false;
+    });
+    const handleBeforeInput = () => {
+      before = term.textarea?.value ?? '';
+    };
+    // Above the textarea, so that xterm.js does not also send what this took.
+    const handleInput = (e: Event) => {
+      const { inputType, data, isComposing } = e as InputEvent;
+
+      if (
+        !isComposing &&
+        data &&
+        hangul.input(inputType, data, replacedText(before, term.textarea?.value ?? '', data))
+      ) {
+        e.stopPropagation();
+      }
+    };
+
     if (isMac) {
+      container.addEventListener('beforeinput', handleBeforeInput, true);
+      container.addEventListener('input', handleInput, true);
+      term.onData(() => {
+        if (!isOwn) {
+          hangul.commit();
+        }
+      });
       term.attachCustomKeyEventHandler((e) => {
+        if (e.type === 'keydown' && isHangulKeyDown(e)) {
+          return false;
+        }
+
         const input = macArrowInput(e);
 
         if (input === undefined) {
@@ -96,28 +132,6 @@ export default function useTerminal(paneId: string, hostId: string) {
         return false;
       });
     }
-
-    // macOS WebKit only. Above the textarea, so that xterm.js does not also send what this took.
-    let isOwn = false;
-    const hangul = createHangulInput((text) => {
-      isOwn = true;
-      term.input(text);
-      isOwn = false;
-    });
-    const handleInput = (e: Event) => {
-      const { inputType, data, isComposing } = e as InputEvent;
-
-      if (isMac && !isComposing && hangul.input(inputType, data)) {
-        e.stopPropagation();
-      }
-    };
-
-    container.addEventListener('input', handleInput, true);
-    term.onData(() => {
-      if (!isOwn) {
-        hangul.commit();
-      }
-    });
 
     let frame = 0;
     const resize = new ResizeObserver(() => {
@@ -140,6 +154,7 @@ export default function useTerminal(paneId: string, hostId: string) {
     setTerminal(term);
 
     return () => {
+      container.removeEventListener('beforeinput', handleBeforeInput, true);
       container.removeEventListener('input', handleInput, true);
       cancelAnimationFrame(frame);
       resize.disconnect();
