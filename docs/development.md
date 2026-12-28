@@ -65,7 +65,7 @@ docker run -d --name bobty-test-sshd -p 127.0.0.1:2222:22 bobty-test-sshd
 
 - 주소 `127.0.0.1`, 포트 `2222`, 사용자 `bob`, 비밀번호 `hunter2`로 접속한다.
 - 다 쓰면 `docker rm -f bobty-test-sshd`로 지운다.
-- 내 서버 목록을 건드리지 않으려면 데이터 폴더를 따로 쓴다: `yarn tauri dev --config '{"identifier":"com.bobpark.bobty.uitest"}'`
+- 개발 빌드는 설치된 앱과 다른 데이터 폴더(`com.bobpark.bobty.dev`)를 쓴다. 개발용 서버 목록도 건드리지 않으려면 폴더를 하나 더 나눈다: `yarn tauri dev --config '{"identifier":"com.bobpark.bobty.uitest"}'`
 
 ## 테스트와 검사
 

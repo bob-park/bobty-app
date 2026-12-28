@@ -17,7 +17,7 @@ related:
 | Field | Notes |
 | ----- | ----- |
 | `version` | source of truth for the app version — changed only by `bump-version-up.sh` ([versioning](./workflow/versioning.md)) |
-| `productName`, `identifier` | `Bobty` / `com.bobpark.bobty`; release scripts depend on `productName` for file names |
+| `productName`, `identifier` | `Bobty` / `com.bobpark.bobty`; release scripts depend on `productName` for file names. Debug builds run as `com.bobpark.bobty.dev` (`src-tauri/src/lib.rs`), so they have their own data folder |
 | `app.windows` | `main` and `settings`, both `create: false` (built in `setup` after state exists) |
 | `app.security.csp` | only the app's own files and Tauri IPC (GitHub is asked from Rust). Inline styles are allowed (xterm sets them), so `dangerousDisableAssetCspModification` keeps Tauri from adding a nonce that would turn `'unsafe-inline'` off. Doesn't apply under `tauri dev`: check a `--no-bundle` build after touching it |
 | `bundle.createUpdaterArtifacts` | `true` — full builds need the signing key |

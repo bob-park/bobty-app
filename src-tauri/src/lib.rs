@@ -9,6 +9,12 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
 pub fn run() {
+    let mut context = tauri::generate_context!();
+    // Development gets its own data folder: its migrations would lock the installed app out of the
+    // real `app.db`. An identifier passed with `--config` stays.
+    if cfg!(debug_assertions) && context.config().identifier == "com.bobpark.bobty" {
+        context.config_mut().identifier += ".dev";
+    }
     tauri::Builder::default()
         // Must be first: a second launch focuses the existing window.
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
@@ -188,7 +194,7 @@ pub fn run() {
             vault::commands::get_known_hosts,
             vault::commands::delete_known_host,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application")
         .run(|_app, _event| {
             // Dock icon click with no visible window.
