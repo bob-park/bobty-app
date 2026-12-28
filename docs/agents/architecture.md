@@ -49,7 +49,7 @@ Dependencies point one way: `commands → domain core → shared`. The app shell
 - `ssh::Ports` — forwarded ports of every connected server, owned by `Sessions`.
 - `ssh::commands::Prompts` — questions (host key, password, one-time code) waiting for the page's answer.
 - `ssh::FileLinks` — SFTP connections, one per server, apart from the terminals. An unused one closes after a minute.
-- `files::Queue` — transfers. In memory only: they end with the app.
+- `files::Queue` — transfers. In memory only: they end with the app. Each one that ends goes to the table `transfer_history` (`files/history.rs`, the newest 500), which stays on this device and isn't synced.
 - `quit::Asking`, `notify::Notifier` — the open quit question; what the next notification will say.
 - `UpdateState` (`app/updater.rs`) — update status and the downloaded bundle, in memory.
 - Each **window is a separate JS context**: React Query caches and Zustand stores are per window. Cross-window changes are broadcast as Tauri events ([react-query](./libs/react-query.md#multiple-windows)).
@@ -99,7 +99,7 @@ Closing any window **hides** it (`window::hide_on_close`); the app lives in the 
 ## Files and transfers
 
 - `domain/ssh` owns the SFTP side: `FileLinks` hands out `Remote`s, and `RemotePath` holds a path as raw bytes, because a server's file names need not be UTF-8. `domain/files` holds everything else: local folders, names, copying, the queue.
-- A command only queues. `Queue` runs at most four files at once per server, asks its questions through the transfer list, and reports the whole list at most every 200 ms as `files://transfers`.
+- A command only queues. `Queue` runs at most four files at once per server, asks its questions through the transfer list, and reports the whole list at most every 200 ms as `files://transfers`. It hands a transfer to the history just before it counts as over, so a quit doesn't lose the ones it stops.
 - **Replacing a file never leaves a broken one** (`files/copy.rs`):
   1. Write `.bobty-<id>.part` next to the target, following the target if it is a link.
   2. Give it the old file's permissions, then rename it over the target (`posix-rename`, else move the old file aside and restore it on failure).

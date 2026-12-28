@@ -16,6 +16,7 @@ struct Case {
     link: Option<LinkUse>,
     queue: Queue,
     heard: Arc<Mutex<Vec<Transfer>>>,
+    ended: Arc<Mutex<Vec<Ended>>>,
 }
 
 impl Case {
@@ -24,13 +25,20 @@ impl Case {
         let links = files.links(Duration::from_millis(50));
         let heard = Arc::new(Mutex::new(vec![]));
         let heard2 = heard.clone();
+        let ended = Arc::new(Mutex::new(vec![]));
+        let ended2 = ended.clone();
         let mut case = Self {
-            queue: Queue::new(links.clone(), move |list| *heard2.lock().unwrap() = list),
+            queue: Queue::new(
+                links.clone(),
+                move |list| *heard2.lock().unwrap() = list,
+                move |end| ended2.lock().unwrap().push(end),
+            ),
             local: tempfile::tempdir().unwrap(),
             link: None,
             files,
             links,
             heard,
+            ended,
         };
         case.connect().await;
         case
@@ -84,6 +92,15 @@ impl Case {
     async fn end(&self) -> Transfer {
         let over = |l: &[Transfer]| !l.is_empty() && l.iter().all(|t| t.status.is_over());
         self.until("end", over).await.pop().unwrap()
+    }
+
+    /// What was recorded: when it started, which transfer, and how it ended.
+    fn ends(&self) -> Vec<(i64, u64, Status)> {
+        let ended = self.ended.lock().unwrap();
+        ended
+            .iter()
+            .map(|e| (e.started_at, e.transfer.id, e.transfer.status))
+            .collect()
     }
 
     async fn question(&self) -> (u64, Question) {
@@ -364,6 +381,56 @@ async fn cancel_removes_parts_of_all_running_files() {
     assert_eq!(c.queue.active(), 0);
     assert_eq!(c.end().await.status, Status::Cancelled);
     assert_eq!(leftovers(c.files.at("")), 0);
+}
+
+#[tokio::test]
+async fn each_end_is_recorded_once() {
+    let c = Case::new(SftpOptions::default()).await;
+    write(c.here("a"), "x");
+    c.up(&["a"]);
+    c.end().await;
+    let ended = c.ended.lock().unwrap();
+    assert_eq!(ended.len(), 1);
+    assert_eq!(ended[0].transfer.status, Status::Done);
+    assert_eq!(Some(ended[0].source.as_str()), c.here("a").to_str());
+    assert!(0 < ended[0].started_at && ended[0].started_at <= ended[0].ended_at);
+}
+
+#[tokio::test]
+async fn a_retry_keeps_its_start() {
+    let c = Case::new(SftpOptions::default()).await;
+    write(c.here("a"), "x");
+    let closed = Mode::set(c.here("a"), 0o000);
+    c.up(&["a"]);
+    let id = c.end().await.id;
+    drop(closed);
+    // So that a second start could be told from the first.
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    c.queue.retry_failed(id);
+    c.end().await;
+    let ends = c.ends();
+    let start = ends[0].0;
+    assert_eq!(
+        ends,
+        [(start, id, Status::Failed), (start, id, Status::Done)]
+    );
+}
+
+#[tokio::test]
+async fn quitting_records_what_it_stops() {
+    let options = SftpOptions {
+        delay: Duration::from_millis(5),
+        ..Default::default()
+    };
+    let c = Case::new(options).await;
+    write(c.here("a"), vec![1; 8 * MB]);
+    write(c.here("b"), vec![1; 8 * MB]);
+    c.up(&["a", "b"]);
+    c.until("bytes", |l| l.iter().all(|t| t.done_bytes > 0))
+        .await;
+    c.queue.cancel_all(Duration::from_secs(5)).await;
+    let ends: Vec<_> = c.ends().into_iter().map(|e| e.2).collect();
+    assert_eq!(ends, [Status::Cancelled; 2]);
 }
 
 #[tokio::test]
