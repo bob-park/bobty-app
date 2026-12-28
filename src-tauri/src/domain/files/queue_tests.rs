@@ -417,6 +417,24 @@ async fn a_retry_keeps_its_start() {
 }
 
 #[tokio::test]
+async fn a_folder_is_recorded_with_the_size_of_what_failed() {
+    let c = Case::new(SftpOptions::default()).await;
+    write(c.here("a/1"), "x");
+    write(c.here("a/2"), "four");
+    let closed = Mode::set(c.here("a/2"), 0o000);
+    c.up(&["a"]);
+    let id = c.end().await.id;
+    drop(closed);
+    c.queue.retry_failed(id);
+    c.end().await;
+    let ended = c.ended.lock().unwrap();
+    let sizes = ended
+        .iter()
+        .map(|e| (e.transfer.done_bytes, e.transfer.total_bytes));
+    assert_eq!(sizes.collect::<Vec<_>>(), [(1, 5), (5, 5)]);
+}
+
+#[tokio::test]
 async fn quitting_records_what_it_stops() {
     let options = SftpOptions {
         delay: Duration::from_millis(5),

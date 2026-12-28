@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
 import type { HistoryEntry } from '@/domain/files/apis/history.dto';
 import { useHistoryActions, useTransferHistory } from '@/domain/files/queries/history';
+import { useTransferStart } from '@/domain/files/queries/transfers';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
@@ -15,11 +16,13 @@ import cx from 'classnames';
 interface HistoryPanelProps {
   /** The server of the right pane, while it is connected. */
   connectedHostId?: string;
-  onRetry: (entry: HistoryEntry) => void;
 }
 
-/** Transfers that ended, right of the panes. `TransferToasts` makes room for its width. */
-export default function HistoryPanel({ connectedHostId, onRetry }: HistoryPanelProps) {
+/**
+ * Transfers that ended, right of the panes. `TransferToasts` makes room for its width.
+ * Memoized: the screen around it renders on every selection and drag.
+ */
+export default memo(function HistoryPanel({ connectedHostId }: HistoryPanelProps) {
   // state
   const [isClearing, setIsClearing] = useState(false);
 
@@ -32,6 +35,7 @@ export default function HistoryPanel({ connectedHostId, onRetry }: HistoryPanelP
   // queries
   const { history, error } = useTransferHistory();
   const { clear, reveal } = useHistoryActions();
+  const { startTransfer } = useTransferStart();
 
   return (
     <aside
@@ -49,7 +53,13 @@ export default function HistoryPanel({ connectedHostId, onRetry }: HistoryPanelP
         <IconButton icon="close" label={t.files.hideHistory} onClick={toggleHistory} />
       </header>
       {history?.length ? (
-        <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+        // Focusable, so that the keyboard can scroll rows without buttons.
+        <div
+          tabIndex={0}
+          role="group"
+          aria-label={t.files.history}
+          className="min-h-0 flex-1 overflow-y-auto rounded-b-xl pb-2 -outline-offset-2"
+        >
           {groupByDay(history, locale, t.files).map(({ day, entries }) => (
             <section key={day}>
               <h3 className="text-muted px-3.5 pt-3 pb-1 text-xs font-semibold">{day}</h3>
@@ -59,7 +69,14 @@ export default function HistoryPanel({ connectedHostId, onRetry }: HistoryPanelP
                     key={entry.id}
                     entry={entry}
                     canRetry={entry.hostId === connectedHostId}
-                    onRetry={() => onRetry(entry)}
+                    onRetry={() =>
+                      startTransfer({
+                        hostId: entry.hostId,
+                        direction: entry.direction,
+                        sources: [entry.source],
+                        folder: entry.folder,
+                      })
+                    }
                     onReveal={() => reveal(entry.id)}
                   />
                 ))}
@@ -92,7 +109,7 @@ export default function HistoryPanel({ connectedHostId, onRetry }: HistoryPanelP
       )}
     </aside>
   );
-}
+});
 
 interface HistoryRowProps {
   entry: HistoryEntry;

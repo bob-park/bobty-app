@@ -153,12 +153,7 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
           {notice}
         </FilePane>
         {isHistoryOpen && (
-          <HistoryPanel
-            connectedHostId={!isChoosing && link.status === 'connected' ? host.id : undefined}
-            onRetry={({ hostId, direction, source, folder }) =>
-              startTransfer({ hostId, direction, sources: [source], folder })
-            }
-          />
+          <HistoryPanel connectedHostId={!isChoosing && link.status === 'connected' ? host.id : undefined} />
         )}
       </div>
       {drag?.at && (

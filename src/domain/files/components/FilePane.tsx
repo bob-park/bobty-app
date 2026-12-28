@@ -221,35 +221,38 @@ export default function FilePane({ side, label, title, pane, onDragOut, compact,
               />
             </label>
           </div>
-          <div className="text-muted @container flex h-7.5 flex-none items-center gap-2 pr-4 pl-8.5 text-xs">
-            {COLUMNS.filter(({ id }) => !compact || id !== 'modified').map((column) => {
-              const isSorted = pane.sort === column.id;
+          {/* As wide inside as the list, so that both hide a column at the same width. */}
+          <div className="@container mx-1 flex-none px-0.5">
+            <div className="text-muted flex h-7.5 items-center gap-2 pr-2.5 pl-7 text-xs">
+              {COLUMNS.filter(({ id }) => !compact || id !== 'modified').map((column) => {
+                const isSorted = pane.sort === column.id;
 
-              return (
-                <button
-                  key={column.id}
-                  type="button"
-                  aria-label={
-                    isSorted
-                      ? `${t.files[column.id]}, ${pane.isDesc ? t.files.descending : t.files.ascending}`
-                      : undefined
-                  }
-                  className={cx(
-                    'hover:text-base-content flex cursor-pointer items-center gap-1 truncate rounded-md',
-                    isSorted && 'text-base-content font-semibold',
-                    column.className,
-                  )}
-                  onClick={() => pane.sortBy(column.id)}
-                >
-                  {t.files[column.id]}
-                  {isSorted && (
-                    <span className={cx('[&>svg]:size-3', !pane.isDesc && 'rotate-180')}>
-                      <Icon name="down" />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={column.id}
+                    type="button"
+                    aria-label={
+                      isSorted
+                        ? `${t.files[column.id]}, ${pane.isDesc ? t.files.descending : t.files.ascending}`
+                        : undefined
+                    }
+                    className={cx(
+                      'hover:text-base-content flex cursor-pointer items-center gap-1 truncate rounded-md',
+                      isSorted && 'text-base-content font-semibold',
+                      column.className,
+                    )}
+                    onClick={() => pane.sortBy(column.id)}
+                  >
+                    {t.files[column.id]}
+                    {isSorted && (
+                      <span className={cx('[&>svg]:size-3', !pane.isDesc && 'rotate-180')}>
+                        <Icon name="down" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           {pane.error && (
             <div role="alert" className="flex flex-none flex-col items-center gap-3 px-4 py-6 text-center">

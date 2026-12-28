@@ -221,6 +221,10 @@ impl Queue {
             }
             let ended = inner.with(id, |j| {
                 let mut transfer = j.snapshot();
+                if transfer.is_folder {
+                    // The running total leaves out what failed. The record shows what is missing.
+                    transfer.total_bytes += j.failed.iter().map(Work::bytes).sum::<u64>();
+                }
                 transfer.status = if cancel.is_cancelled() {
                     Status::Cancelled
                 } else if transfer.failed_files > 0 {
