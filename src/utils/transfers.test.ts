@@ -33,14 +33,17 @@ const transfer = (extra: Partial<Transfer> = {}): Transfer => ({
 const text = (extra: Partial<Transfer>) => progressText(transfer(extra), 'en', texts);
 
 void test('progressText for a file, a folder, scanning and an empty file', () => {
-  assert.equal(text({ doneBytes: 689, totalBytes: 1000, bytesPerSecond: 6.2 * 1024 ** 2 }), '68% · 6.2 MB/s');
+  assert.equal(
+    text({ doneBytes: 689 * 1024 ** 2, totalBytes: 1013.2 * 1024 ** 2, bytesPerSecond: 6.2 * 1024 ** 2 }),
+    '68% · 689.0 MB / 1,013.2 MB · 6.2 MB/s',
+  );
   assert.equal(
     text({ isFolder: true, doneBytes: 42, totalBytes: 100, doneFiles: 128, totalFiles: 340 }),
-    '128/340 · 42%',
+    '128/340 · 42% · 42 B / 100 B',
   );
   assert.equal(text({ status: 'scanning', totalFiles: 17 }), 'scanning 17');
   assert.equal(text({ status: 'waiting' }), 'waiting');
-  assert.equal(text({}), '0% · 0 B/s');
+  assert.equal(text({}), '0% · 0 B / 0 B · 0 B/s');
 });
 
 void test('percent stays between 0 and 100', () => {
