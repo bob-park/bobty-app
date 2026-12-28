@@ -51,6 +51,16 @@ const createFilesSlice: SlicePattern<FilesState, BoundState> = (set) => ({
       false,
       'files/openFolder',
     ),
+  isHistoryOpen: localStorage.getItem('files.history') === 'shown',
+  toggleHistory: () =>
+    set(
+      (state) => {
+        state.isHistoryOpen = !state.isHistoryOpen;
+        localStorage.setItem('files.history', state.isHistoryOpen ? 'shown' : 'hidden');
+      },
+      false,
+      'files/toggleHistory',
+    ),
 });
 
 export default createFilesSlice;

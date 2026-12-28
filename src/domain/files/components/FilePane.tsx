@@ -37,7 +37,8 @@ interface FilePaneProps {
 
 const COLUMNS: { id: FileSort; className: string }[] = [
   { id: 'name', className: 'min-w-0 flex-1' },
-  { id: 'modified', className: 'w-30 flex-none' },
+  // Leaves the names room in a narrow pane.
+  { id: 'modified', className: 'w-30 flex-none @max-[360px]:hidden' },
   { id: 'size', className: 'w-18 flex-none justify-end' },
 ];
 
@@ -220,7 +221,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, compact,
               />
             </label>
           </div>
-          <div className="text-muted flex h-7.5 flex-none items-center gap-2 pr-4 pl-8.5 text-xs">
+          <div className="text-muted @container flex h-7.5 flex-none items-center gap-2 pr-4 pl-8.5 text-xs">
             {COLUMNS.filter(({ id }) => !compact || id !== 'modified').map((column) => {
               const isSorted = pane.sort === column.id;
 
@@ -266,7 +267,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, compact,
             aria-busy={pane.isLoading}
             aria-activedescendant={focused >= 0 ? `${id}-${focused}` : undefined}
             tabIndex={0}
-            className="group/list mx-1 mb-1 min-h-0 flex-1 overflow-y-auto rounded-xl p-0.5 -outline-offset-2"
+            className="group/list @container mx-1 mb-1 min-h-0 flex-1 overflow-y-auto rounded-xl p-0.5 -outline-offset-2"
             onPointerDown={onDragOut && handlePointerDown}
             onMouseDown={handleMouseDown}
             onClick={handleClick}

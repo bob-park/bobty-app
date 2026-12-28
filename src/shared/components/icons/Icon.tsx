@@ -79,6 +79,7 @@ const PATHS = {
       <rect x="14" y="14" width="6" height="6" rx="1" />
     </>
   ),
+  history: <path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 2" />,
   home: <path d="m3 11 9-8 9 8M5 9.500V20h5v-6h4v6h5V9.500" />,
   import: <path d="M12 4v12M7 11l5 5 5-5M5 20h14" />,
   key: (

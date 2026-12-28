@@ -24,4 +24,7 @@ export interface FilesState {
   /** Shows a server in the SFTP tab. */
   openInSftp: (hostId: string) => void;
   openFolder: (side: string, path?: string) => void;
+  /** The history of transfers, right of the panes. */
+  isHistoryOpen: boolean;
+  toggleHistory: () => void;
 }

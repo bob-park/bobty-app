@@ -77,6 +77,8 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
   const toggleSidebar = useStore((s) => s.toggleSidebar);
   const isToolsOpen = useStore((s) => s.isToolsOpen);
   const toggleTools = useStore((s) => s.toggleTools);
+  const isHistoryOpen = useStore((s) => s.isHistoryOpen);
+  const toggleHistory = useStore((s) => s.toggleHistory);
   const isDropTarget = useStore((s) => !!s.drag?.over?.topBar);
 
   // hooks
@@ -152,6 +154,15 @@ export default function TopBar({ onSearch }: { onSearch: () => void }) {
           icon="sidebar"
           label={isSidebarOpen ? t.main.hideSidebar : t.main.showSidebar}
           onClick={toggleSidebar}
+        />
+      )}
+      {activeTab === 'sftp' && (
+        <IconButton
+          icon="history"
+          label={isHistoryOpen ? t.files.hideHistory : t.files.showHistory}
+          aria-expanded={isHistoryOpen}
+          className={cx(isHistoryOpen && 'bg-accent-subtle')}
+          onClick={toggleHistory}
         />
       )}
       {active && (
