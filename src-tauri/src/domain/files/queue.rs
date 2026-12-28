@@ -5,6 +5,7 @@ use super::model::*;
 use super::run::{Run, Work};
 use super::side::Side;
 use crate::domain::ssh::{FileLinks, RemotePath, Target};
+use crate::domain::vault;
 use crate::shared::error::{AppError, AppResult};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
@@ -32,6 +33,7 @@ pub struct Inner {
     /// Files being written. Local ones have no target: two servers may send to the same file.
     claims: watch::Sender<HashSet<Key>>,
     on_change: Box<dyn Fn(Vec<Transfer>) + Send + Sync>,
+    on_end: Box<dyn Fn(Ended) + Send + Sync>,
     changed: Notify,
     is_telling: AtomicBool,
 }
@@ -40,6 +42,9 @@ type Key = (Option<Target>, Side);
 
 struct Job {
     view: Transfer,
+    started_at: i64,
+    /// As in `Request::sources`.
+    source: String,
     target: Target,
     cancel: CancelFlag,
     batch: Arc<Mutex<Batch>>,
@@ -94,9 +99,11 @@ impl Drop for Claim {
 }
 
 impl Queue {
+    /// `on_end` hears of a transfer just before it counts as over, so also before a quit goes on.
     pub fn new(
         links: FileLinks,
         on_change: impl Fn(Vec<Transfer>) + Send + Sync + 'static,
+        on_end: impl Fn(Ended) + Send + Sync + 'static,
     ) -> Self {
         Self(Arc::new(Inner {
             links,
@@ -105,6 +112,7 @@ impl Queue {
             permits: Mutex::default(),
             claims: watch::Sender::default(),
             on_change: Box::new(on_change),
+            on_end: Box::new(on_end),
             changed: Notify::new(),
             is_telling: AtomicBool::new(false),
         }))
@@ -129,7 +137,7 @@ impl Queue {
             here(&request.folder)?
         };
         let batch = Arc::new(Mutex::new(Batch::default()));
-        for from in sources {
+        for (from, source) in sources.into_iter().zip(request.sources) {
             let id = self.0.next_id.fetch_add(1, Ordering::Relaxed);
             let job = Job {
                 view: Transfer {
@@ -153,6 +161,8 @@ impl Queue {
                     question: None,
                     local_path: None,
                 },
+                started_at: vault::now_ms(),
+                source,
                 target: request.target.clone(),
                 cancel: CancelFlag::new(),
                 batch: batch.clone(),
@@ -209,15 +219,31 @@ impl Queue {
                     inner.fail(id, Failure { path, code }, work);
                 }
             }
-            inner.update(id, |t| {
-                t.status = if cancel.is_cancelled() {
+            let ended = inner.with(id, |j| {
+                let mut transfer = j.snapshot();
+                if transfer.is_folder {
+                    // The running total leaves out what failed. The record shows what is missing.
+                    transfer.total_bytes += j.failed.iter().map(Work::bytes).sum::<u64>();
+                }
+                transfer.status = if cancel.is_cancelled() {
                     Status::Cancelled
-                } else if t.failed_files > 0 {
+                } else if transfer.failed_files > 0 {
                     Status::Failed
                 } else {
                     Status::Done
                 };
+                Ended {
+                    started_at: j.started_at,
+                    ended_at: vault::now_ms(),
+                    source: j.source.clone(),
+                    transfer,
+                }
             });
+            if let Some(ended) = ended {
+                let status = ended.transfer.status;
+                (inner.on_end)(ended);
+                inner.update(id, |t| t.status = status);
+            }
         });
     }
 

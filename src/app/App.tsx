@@ -6,6 +6,7 @@ import QuitDialog from '@/app/_components/QuitDialog';
 import TopBar from '@/app/_components/TopBar';
 import SftpScreen from '@/domain/files/components/SftpScreen';
 import TransferToasts from '@/domain/files/components/TransferToasts';
+import { useHistoryListener } from '@/domain/files/queries/history';
 import { useTransfersListener } from '@/domain/files/queries/transfers';
 import { usePortForwardingListener } from '@/domain/settings/queries/settings';
 import TerminalLayer from '@/domain/ssh/components/TerminalLayer';
@@ -49,6 +50,7 @@ export default function App() {
   usePortForwardingListener();
   useVaultListener();
   useTransfersListener();
+  useHistoryListener();
 
   /** Leaves the key alone in the vault. */
   const inPane = (run: (pane: NonNullable<ReturnType<typeof activePane>>) => void) => () => {

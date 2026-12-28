@@ -37,7 +37,8 @@ interface FilePaneProps {
 
 const COLUMNS: { id: FileSort; className: string }[] = [
   { id: 'name', className: 'min-w-0 flex-1' },
-  { id: 'modified', className: 'w-30 flex-none' },
+  // Leaves the names room in a narrow pane.
+  { id: 'modified', className: 'w-30 flex-none @max-[360px]:hidden' },
   { id: 'size', className: 'w-18 flex-none justify-end' },
 ];
 
@@ -178,77 +179,83 @@ export default function FilePane({ side, label, title, pane, onDragOut, compact,
       </div>
       {children ?? (
         <>
-          <div
-            className={cx(
-              'border-divider flex flex-none items-center gap-0.5 border-b px-2 pb-2',
-              compact && 'flex-wrap gap-y-1.5',
-            )}
-          >
-            <IconButton
-              icon="up"
-              label={t.files.up}
-              disabled={folder?.parent === undefined}
-              onClick={() => pane.open(folder?.parent)}
-            />
-            <IconButton icon="home" label={t.files.home} onClick={() => pane.open()} />
-            <PathField
-              key={pane.hostId}
-              hostId={pane.hostId}
-              folder={folder}
-              onOpen={(path) => {
-                pane.open(path);
-                list.current?.focus({ preventScroll: true });
-              }}
-            />
-            <label
+          {/* In a narrow pane the search goes below, to leave room for the path. Its note covers the list. */}
+          <div className="@container relative flex-none has-[[role=alert]]:z-10">
+            <div
               className={cx(
-                'border-base-300 text-muted flex h-7.5 flex-none items-center gap-1.5 rounded-xl border px-2.5',
-                compact ? 'mx-1 w-[calc(100%-0.5rem)]' : 'w-34',
-                FOCUS_RING,
+                'border-divider flex items-center gap-0.5 border-b px-2 pb-2',
+                compact ? 'flex-wrap gap-y-1.5' : '@max-[372px]:flex-wrap @max-[372px]:gap-y-1.5',
               )}
             >
-              <Icon name="search" />
-              <input
-                type="search"
-                value={pane.query}
-                placeholder={t.files.search}
-                aria-label={t.files.search}
-                autoComplete="off"
-                spellCheck={false}
-                className="text-base-content placeholder:text-muted w-full min-w-0 bg-transparent text-xs outline-none"
-                onChange={(e) => pane.setQuery(e.target.value)}
+              <IconButton
+                icon="up"
+                label={t.files.up}
+                disabled={folder?.parent === undefined}
+                onClick={() => pane.open(folder?.parent)}
               />
-            </label>
+              <IconButton icon="home" label={t.files.home} onClick={() => pane.open()} />
+              <PathField
+                key={pane.hostId}
+                hostId={pane.hostId}
+                folder={folder}
+                onOpen={(path) => {
+                  pane.open(path);
+                  list.current?.focus({ preventScroll: true });
+                }}
+              />
+              <label
+                className={cx(
+                  'border-base-300 text-muted flex h-7.5 flex-none items-center gap-1.5 rounded-xl border px-2.5',
+                  compact ? 'mx-1 w-[calc(100%-0.5rem)]' : 'w-34 @max-[372px]:mx-1 @max-[372px]:w-[calc(100%-0.5rem)]',
+                  FOCUS_RING,
+                )}
+              >
+                <Icon name="search" />
+                <input
+                  type="search"
+                  value={pane.query}
+                  placeholder={t.files.search}
+                  aria-label={t.files.search}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="text-base-content placeholder:text-muted w-full min-w-0 bg-transparent text-xs outline-none"
+                  onChange={(e) => pane.setQuery(e.target.value)}
+                />
+              </label>
+            </div>
           </div>
-          <div className="text-muted flex h-7.5 flex-none items-center gap-2 pr-4 pl-8.5 text-xs">
-            {COLUMNS.filter(({ id }) => !compact || id !== 'modified').map((column) => {
-              const isSorted = pane.sort === column.id;
+          {/* As wide inside as the list, so that both hide a column at the same width. */}
+          <div className="@container mx-1 flex-none px-0.5">
+            <div className="text-muted flex h-7.5 items-center gap-2 pr-2.5 pl-7 text-xs">
+              {COLUMNS.filter(({ id }) => !compact || id !== 'modified').map((column) => {
+                const isSorted = pane.sort === column.id;
 
-              return (
-                <button
-                  key={column.id}
-                  type="button"
-                  aria-label={
-                    isSorted
-                      ? `${t.files[column.id]}, ${pane.isDesc ? t.files.descending : t.files.ascending}`
-                      : undefined
-                  }
-                  className={cx(
-                    'hover:text-base-content flex cursor-pointer items-center gap-1 truncate rounded-md',
-                    isSorted && 'text-base-content font-semibold',
-                    column.className,
-                  )}
-                  onClick={() => pane.sortBy(column.id)}
-                >
-                  {t.files[column.id]}
-                  {isSorted && (
-                    <span className={cx('[&>svg]:size-3', !pane.isDesc && 'rotate-180')}>
-                      <Icon name="down" />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={column.id}
+                    type="button"
+                    aria-label={
+                      isSorted
+                        ? `${t.files[column.id]}, ${pane.isDesc ? t.files.descending : t.files.ascending}`
+                        : undefined
+                    }
+                    className={cx(
+                      'hover:text-base-content flex cursor-pointer items-center gap-1 truncate rounded-md',
+                      isSorted && 'text-base-content font-semibold',
+                      column.className,
+                    )}
+                    onClick={() => pane.sortBy(column.id)}
+                  >
+                    {t.files[column.id]}
+                    {isSorted && (
+                      <span className={cx('[&>svg]:size-3', !pane.isDesc && 'rotate-180')}>
+                        <Icon name="down" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           {pane.error && (
             <div role="alert" className="flex flex-none flex-col items-center gap-3 px-4 py-6 text-center">
@@ -266,7 +273,7 @@ export default function FilePane({ side, label, title, pane, onDragOut, compact,
             aria-busy={pane.isLoading}
             aria-activedescendant={focused >= 0 ? `${id}-${focused}` : undefined}
             tabIndex={0}
-            className="group/list mx-1 mb-1 min-h-0 flex-1 overflow-y-auto rounded-xl p-0.5 -outline-offset-2"
+            className="group/list @container mx-1 mb-1 min-h-0 flex-1 overflow-y-auto rounded-xl p-0.5 -outline-offset-2"
             onPointerDown={onDragOut && handlePointerDown}
             onMouseDown={handleMouseDown}
             onClick={handleClick}

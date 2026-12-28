@@ -1,4 +1,5 @@
 import FilePane from '@/domain/files/components/FilePane';
+import HistoryPanel from '@/domain/files/components/HistoryPanel';
 import HostChooser from '@/domain/files/components/HostChooser';
 import useFileLink from '@/domain/files/hooks/useFileLink';
 import type { FilePaneState } from '@/domain/files/hooks/useFilePane';
@@ -22,6 +23,7 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
   const wantsToChoose = useStore((s) => s.isChoosingSftpHost);
   const setChoosing = useStore((s) => s.setChoosingSftpHost);
   const chooseSftpHost = useStore((s) => s.chooseSftpHost);
+  const isHistoryOpen = useStore((s) => s.isHistoryOpen);
 
   // hooks
   const { t } = useI18n();
@@ -150,6 +152,9 @@ export default function SftpScreen({ isVisible }: { isVisible: boolean }) {
         >
           {notice}
         </FilePane>
+        {isHistoryOpen && (
+          <HistoryPanel connectedHostId={!isChoosing && link.status === 'connected' ? host.id : undefined} />
+        )}
       </div>
       {drag?.at && (
         <span

@@ -1,6 +1,9 @@
 //! Tauri adapters for both panes and the transfer queue.
 
-use super::{Choice, Direction, FileEntry, Folder, Queue, Request, Transfer, local, names};
+use super::{
+    Choice, Direction, FileEntry, Folder, HistoryEntry, Queue, Request, Transfer, history, local,
+    names,
+};
 use crate::app::state::AppState;
 use crate::domain::ssh::{FileLinks, LinkUse, Remote, RemoteEntry, RemotePath, Target};
 use crate::shared::error::{AppError, AppResult};
@@ -10,6 +13,9 @@ use tauri_plugin_dialog::DialogExt;
 
 /// Payload: `Transfer[]`.
 pub const TRANSFERS: &str = "files://transfers";
+
+/// No payload: a transfer was added to the history.
+pub const HISTORY: &str = "files://history";
 
 /// Without a path: the home folder.
 #[tauri::command(async)]
@@ -227,8 +233,27 @@ pub fn get_transfers(queue: State<Queue>) -> Vec<Transfer> {
 #[tauri::command(async)]
 pub fn show_in_finder(queue: State<Queue>, id: u64) -> AppResult<()> {
     let transfer = queue.list().into_iter().find(|t| t.id == id);
-    let path = transfer.and_then(|t| t.local_path);
+    reveal(transfer.and_then(|t| t.local_path))
+}
+
+fn reveal(path: Option<String>) -> AppResult<()> {
     let path = path.filter(|p| Path::new(p).exists());
     tauri_plugin_opener::reveal_item_in_dir(path.ok_or(AppError::NotFound)?)
         .map_err(|e| AppError::Io(std::io::Error::other(e)))
+}
+
+#[tauri::command(async)]
+pub fn get_transfer_history(state: State<AppState>) -> AppResult<Vec<HistoryEntry>> {
+    history::list(&state.db.lock().unwrap())
+}
+
+#[tauri::command(async)]
+pub fn clear_transfer_history(state: State<AppState>) -> AppResult<()> {
+    history::clear(&state.db.lock().unwrap())
+}
+
+#[tauri::command(async)]
+pub fn show_history_in_finder(state: State<AppState>, id: String) -> AppResult<()> {
+    let path = history::local_path(&state.db.lock().unwrap(), &id)?;
+    reveal(path)
 }

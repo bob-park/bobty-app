@@ -9,6 +9,12 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
 pub fn run() {
+    let mut context = tauri::generate_context!();
+    // Development gets its own data folder: its migrations would lock the installed app out of the
+    // real `app.db`. An identifier passed with `--config` stays.
+    if cfg!(debug_assertions) && context.config().identifier == "com.bobpark.bobty" {
+        context.config_mut().identifier += ".dev";
+    }
     tauri::Builder::default()
         // Must be first: a second launch focuses the existing window.
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
@@ -53,10 +59,21 @@ pub fn run() {
             let idle = std::time::Duration::from_secs(60);
             let links = ssh::FileLinks::new(idle, sessions.clone());
             let handle = app.handle().clone();
-            app.manage(files::Queue::new(links.clone(), move |transfers| {
+            let on_change = move |transfers: Vec<files::Transfer>| {
                 app::notify::hear(&handle, &transfers);
                 let _ = handle.emit(files::commands::TRANSFERS, transfers);
-            }));
+            };
+            let handle = app.handle().clone();
+            // Not through `state.vault`: the history isn't synced.
+            let on_end = move |ended| {
+                let added =
+                    files::history::add(&handle.state::<AppState>().db.lock().unwrap(), &ended);
+                match added {
+                    Ok(()) => drop(handle.emit(files::commands::HISTORY, ())),
+                    Err(e) => log::error!("a transfer is missing from the history: {e}"),
+                }
+            };
+            app.manage(files::Queue::new(links.clone(), on_change, on_end));
             app.manage(links);
             app.manage(sessions);
             app.manage(ssh::commands::Prompts::default());
@@ -107,6 +124,9 @@ pub fn run() {
             files::commands::clear_transfers,
             files::commands::get_transfers,
             files::commands::show_in_finder,
+            files::commands::get_transfer_history,
+            files::commands::clear_transfer_history,
+            files::commands::show_history_in_finder,
             settings::commands::get_theme,
             settings::commands::set_theme,
             settings::commands::get_locale,
@@ -174,7 +194,7 @@ pub fn run() {
             vault::commands::get_known_hosts,
             vault::commands::delete_known_host,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application")
         .run(|_app, _event| {
             // Dock icon click with no visible window.

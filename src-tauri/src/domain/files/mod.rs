@@ -3,6 +3,7 @@
 
 pub mod commands;
 mod copy;
+pub mod history;
 mod local;
 mod model;
 mod names;

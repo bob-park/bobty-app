@@ -39,9 +39,11 @@ export function progressText(t: Transfer, locale: Locale, texts: ProgressTexts) 
     return texts.scanning(t.totalFiles);
   }
 
+  const sent = `${percent(t)}% · ${formatSize(t.doneBytes, locale)} / ${formatSize(t.totalBytes, locale)}`;
+
   return t.isFolder
-    ? `${texts.fileCount(t.doneFiles, t.totalFiles)} · ${percent(t)}%`
-    : `${percent(t)}% · ${formatSize(Math.round(t.bytesPerSecond), locale)}/s`;
+    ? `${texts.fileCount(t.doneFiles, t.totalFiles)} · ${sent}`
+    : `${sent} · ${formatSize(Math.round(t.bytesPerSecond), locale)}/s`;
 }
 
 /** For the SFTP tab. */

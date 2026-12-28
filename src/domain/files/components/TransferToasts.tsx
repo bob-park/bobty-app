@@ -30,6 +30,7 @@ export default function TransferToasts() {
 
   // store
   const isSftp = useStore((s) => s.activeTab === 'sftp');
+  const isHistoryOpen = useStore((s) => s.isHistoryOpen);
   const isDragging = useStore((s) => !!s.fileDrag);
   const showTab = useStore((s) => s.showTab);
 
@@ -92,7 +93,9 @@ export default function TransferToasts() {
         aria-label={t.files.transfers}
         // Above the buttons at the bottom of a pane and the status bar of a terminal.
         className={cx(
-          'screen-fade pointer-events-none absolute right-4 bottom-14 z-10 flex max-h-[calc(100%-4.5rem)] w-80 flex-col gap-2',
+          'screen-fade pointer-events-none absolute bottom-14 z-10 flex max-h-[calc(100%-4.5rem)] w-80 flex-col gap-2',
+          // Beside the history, which is 320 px wide.
+          isSftp && isHistoryOpen ? 'right-84' : 'right-4',
           // Not over the pane that takes the files.
           isDragging && 'invisible opacity-0',
         )}

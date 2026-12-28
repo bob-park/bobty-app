@@ -36,6 +36,16 @@ pub enum Work {
     },
 }
 
+impl Work {
+    /// 0 for what was never measured.
+    pub fn bytes(&self) -> u64 {
+        match self {
+            Work::Copy { node, .. } => node.count().1,
+            _ => 0,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Node {
     pub from: Side,

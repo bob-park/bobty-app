@@ -15,6 +15,8 @@
 9. Hide the window during a transfer (an app bundle; a dev run can't notify).
 10. Quit during a transfer (01-launch-quit, step 6).
 
+11. SFTP tab: open the history with `files.showHistory`. It lists the transfers of the steps above: a done one, a failed one, a cancelled one. Quit and start the app again, look once more. Press `files.retryTransfer` while the right pane shows another server, then with the right one. Delete a downloaded file and press its "Show in Finder". Press `files.clearHistory`, cancel, then confirm.
+
 ## Expected
 - Step 1: the clicked row is selected and the list doesn't jump. A typed path opens and the list has the focus; a missing one shows `files.noSuchPath` under the field and the folder stays; `escape` brings the shown path back. Selected rows next to each other stay apart.
 - Step 2: the taken name shows `errors.ALREADY_EXISTS` in the dialog; deleting asks first.
@@ -24,5 +26,7 @@
 - Step 8: no `.bobty-*` file stays after the cancel; the lost connection shows as a failure and the retry completes. Checksums are equal.
 - Step 9: one notification for transfers that end together.
 
+- Step 11: the newest is on top, under its day; the transfer that the quit stopped is there as `files.cancelled`. The retry is off with `files.connectToRetry` until its server is connected, then starts a new transfer. For a server that was deleted it stays off with `files.deletedHostRetry`. A folder that failed also shows the reason of its first failure. A missing file shows `errors.NOT_FOUND`. After the clear the panel shows `files.noHistory`, also after a restart; the files stay.
+
 ## UX checks
-- At 900×600, can every row and button still be reached with cards on screen?
+- At 900×600, can every row and button still be reached with cards on screen? And with the history open?

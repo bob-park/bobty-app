@@ -56,6 +56,7 @@ export async function setTheme(theme: ThemePref) {
 | `ssh://connections` (`CONNECTIONS`) | `ConnectionInfo[]` | `ssh::Sessions` | the server list (latency) |
 | `ssh://ports` (`PORTS`) | `PortInfo[]`, always the whole list | `ssh::Ports` | `usePortsListener` |
 | `files://transfers` (`TRANSFERS`) | `Transfer[]`, always the whole list | `files::Queue` | `useTransfersListener` |
+| `files://history` (`HISTORY`) | — | `files::Queue`'s `on_end`, when a transfer was added to the history | `useHistoryListener` |
 | `sync://status` (`STATUS`) | `SyncStatus` | `sync::Engine` | `useSyncStatus` |
 | `sync://applied` (`APPLIED`) | — | `sync::Engine`, when a sync changed the vault | `useVaultListener` |
 | `app://confirm-quit` (`CONFIRM_QUIT`) | number of running transfers | `quit::confirm` | `QuitDialog` |
