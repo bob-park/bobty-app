@@ -8,6 +8,16 @@ pub enum Direction {
     Download,
 }
 
+impl Direction {
+    /// Its name in JSON.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Direction::Upload => "upload",
+            Direction::Download => "download",
+        }
+    }
+}
+
 /// What one drop or one press of "Upload" sends.
 pub struct Request {
     pub target: Target,
@@ -32,6 +42,18 @@ pub enum Status {
 }
 
 impl Status {
+    /// Its name in JSON.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Status::Waiting => "waiting",
+            Status::Scanning => "scanning",
+            Status::Running => "running",
+            Status::Done => "done",
+            Status::Failed => "failed",
+            Status::Cancelled => "cancelled",
+        }
+    }
+
     pub fn is_over(self) -> bool {
         matches!(self, Status::Done | Status::Failed | Status::Cancelled)
     }
@@ -65,6 +87,46 @@ pub struct Transfer {
     /// Where a download arrived.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub local_path: Option<String>,
+}
+
+/// A transfer that is over, for the history.
+#[derive(Clone, Debug)]
+pub struct Ended {
+    pub started_at: i64,
+    pub ended_at: i64,
+    /// As in `Request::sources`.
+    pub source: String,
+    pub transfer: Transfer,
+}
+
+/// One record of the history, as the page shows it.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryEntry {
+    pub id: String,
+    pub host_id: String,
+    pub host_name: String,
+    pub direction: String,
+    pub name: String,
+    pub is_folder: bool,
+    /// `source` and `folder` are as in `Request`.
+    pub source: String,
+    pub folder: String,
+    /// For people.
+    pub shown_folder: String,
+    pub status: String,
+    pub done_bytes: u64,
+    pub total_bytes: u64,
+    pub failed_files: u32,
+    pub skipped_files: u32,
+    pub skipped_links: u32,
+    /// Of the first failure.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_path: Option<String>,
+    /// Unix milliseconds.
+    pub ended_at: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

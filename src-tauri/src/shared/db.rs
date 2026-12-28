@@ -11,6 +11,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0003_host_os.sql"),
     include_str!("migrations/0004_sync.sql"),
     include_str!("migrations/0005_folder_tree.sql"),
+    include_str!("migrations/0006_transfer_history.sql"),
 ];
 
 pub fn open(path: &Path) -> AppResult<Connection> {
@@ -153,5 +154,28 @@ mod tests {
             .query_row("SELECT id FROM vault_keys", [], |r| r.get(0))
             .unwrap();
         assert_eq!(key, "k");
+    }
+
+    #[test]
+    fn migration_0006_adds_an_empty_history() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app.db");
+        {
+            let conn = Connection::open(&path).unwrap();
+            for sql in &MIGRATIONS[..5] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 5).unwrap();
+            repository::set(&conn, "theme", "dark").unwrap();
+        }
+        let conn = open(&path).unwrap();
+        assert_eq!(
+            repository::get(&conn, "theme").unwrap().as_deref(),
+            Some("dark")
+        );
+        let records: i64 = conn
+            .query_row("SELECT count(*) FROM transfer_history", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(records, 0);
     }
 }
