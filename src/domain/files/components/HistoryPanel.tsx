@@ -3,6 +3,7 @@ import { memo, useState } from 'react';
 import type { HistoryEntry } from '@/domain/files/apis/history.dto';
 import { useHistoryActions, useTransferHistory } from '@/domain/files/queries/history';
 import { useTransferStart } from '@/domain/files/queries/transfers';
+import { useHosts } from '@/domain/vault/queries/hosts';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
@@ -36,6 +37,16 @@ export default memo(function HistoryPanel({ connectedHostId }: HistoryPanelProps
   const { history, error } = useTransferHistory();
   const { clear, reveal } = useHistoryActions();
   const { startTransfer } = useTransferStart();
+  const { hosts, isLoading } = useHosts();
+
+  // handle
+  const whyNoRetry = ({ hostId, hostName }: HistoryEntry) => {
+    if (!isLoading && !hosts.some((host) => host.id === hostId)) {
+      return t.files.deletedHostRetry;
+    }
+
+    return hostId === connectedHostId ? undefined : t.files.connectToRetry(hostName);
+  };
 
   return (
     <aside
@@ -68,7 +79,7 @@ export default memo(function HistoryPanel({ connectedHostId }: HistoryPanelProps
                   <HistoryRow
                     key={entry.id}
                     entry={entry}
-                    canRetry={entry.hostId === connectedHostId}
+                    whyNoRetry={whyNoRetry(entry)}
                     onRetry={() =>
                       startTransfer({
                         hostId: entry.hostId,
@@ -113,12 +124,13 @@ export default memo(function HistoryPanel({ connectedHostId }: HistoryPanelProps
 
 interface HistoryRowProps {
   entry: HistoryEntry;
-  canRetry: boolean;
+  /** Why the retry is off. */
+  whyNoRetry?: string;
   onRetry: () => void;
   onReveal: () => void;
 }
 
-function HistoryRow({ entry, canRetry, onRetry, onReveal }: HistoryRowProps) {
+function HistoryRow({ entry, whyNoRetry, onRetry, onReveal }: HistoryRowProps) {
   // hooks
   const { t, locale } = useI18n();
 
@@ -126,9 +138,7 @@ function HistoryRow({ entry, canRetry, onRetry, onReveal }: HistoryRowProps) {
   const { name, hostName, status, failedFiles, skippedFiles, skippedLinks } = entry;
   const isUpload = entry.direction === 'upload';
   const where = `${hostName} · ${entry.shownFolder}`;
-  const reason = entry.isFolder
-    ? t.files.failedFiles(failedFiles)
-    : errorMessage({ code: entry.code ?? '', message: '' }, t.errors);
+  const reason = errorMessage({ code: entry.code ?? '', message: '' }, t.errors);
   const notes = [
     historySize(entry, locale),
     skippedFiles > 0 && t.files.skippedFiles(skippedFiles),
@@ -155,9 +165,14 @@ function HistoryRow({ entry, canRetry, onRetry, onReveal }: HistoryRowProps) {
         <p className="text-xs tabular-nums">
           {status === 'done' && <span className="text-success">{t.files.done}</span>}
           {status === 'cancelled' && t.files.cancelled}
-          {status === 'failed' && <span className="text-error">{reason}</span>}
+          {status === 'failed' && (
+            <span className="text-error">{entry.isFolder ? t.files.failedFiles(failedFiles) : reason}</span>
+          )}
           {notes.length > 0 && <span className="text-muted"> · {notes.join(' · ')}</span>}
         </p>
+        {status === 'failed' && entry.isFolder && entry.code && (
+          <p className="text-muted text-xs">{failedFiles > 1 ? t.files.firstReason(reason) : reason}</p>
+        )}
       </div>
       {status === 'done' && entry.localPath !== undefined && (
         <IconButton icon="folder" label={t.files.reveal(name)} onClick={onReveal} />
@@ -166,8 +181,8 @@ function HistoryRow({ entry, canRetry, onRetry, onReveal }: HistoryRowProps) {
         <IconButton
           icon="redo"
           label={t.files.retryTransfer(name)}
-          tip={canRetry ? undefined : t.files.connectToRetry(hostName)}
-          disabled={!canRetry}
+          tip={whyNoRetry}
+          disabled={!!whyNoRetry}
           onClick={onRetry}
         />
       )}

@@ -330,6 +330,8 @@ export const ko: Dict = {
     clearHistoryBody: '되돌릴 수 없어요. 전송한 파일은 그대로 남아요.',
     today: '오늘',
     yesterday: '어제',
+    firstReason: (reason) => `첫 번째 이유: ${reason}`,
+    deletedHostRetry: '삭제된 서버라서 다시 시도할 수 없어요',
     connectToRetry: (host) => `다시 시도하려면 오른쪽 창에서 ${host}에 연결하세요`,
     retryTransfer: (name) => `${name} 다시 시도`,
     existsTitle: (name) => `“${name}” 항목이 이미 있어요`,

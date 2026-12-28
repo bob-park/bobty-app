@@ -39,11 +39,17 @@ export function useHistoryListener() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    let timer: number | undefined;
     const unlisten = listen('files://history', () => {
-      void queryClient.invalidateQueries({ queryKey: HISTORY_QUERY_KEY });
+      // Hundreds of small files can end within a second. The list is read once for all of them.
+      timer ??= window.setTimeout(() => {
+        timer = undefined;
+        void queryClient.invalidateQueries({ queryKey: HISTORY_QUERY_KEY });
+      }, 200);
     });
 
     return () => {
+      window.clearTimeout(timer);
       void unlisten.then((fn) => fn());
     };
   }, [queryClient]);

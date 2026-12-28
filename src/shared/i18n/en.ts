@@ -336,6 +336,8 @@ export const en = {
     clearHistoryBody: "This can't be undone. The files you transferred stay.",
     today: 'Today',
     yesterday: 'Yesterday',
+    firstReason: (reason: string) => `First reason: ${reason}`,
+    deletedHostRetry: "Its server was deleted, so it can't be tried again",
     connectToRetry: (host: string) => `Connect to ${host} on the right to try again`,
     retryTransfer: (name: string) => `Try ${name} again`,
     existsTitle: (name: string) => `“${name}” already exists`,

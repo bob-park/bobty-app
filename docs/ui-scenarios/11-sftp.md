@@ -26,7 +26,7 @@
 - Step 8: no `.bobty-*` file stays after the cancel; the lost connection shows as a failure and the retry completes. Checksums are equal.
 - Step 9: one notification for transfers that end together.
 
-- Step 11: the newest is on top, under its day; the transfer that the quit stopped is there as `files.cancelled`. The retry is off with `files.connectToRetry` until its server is connected, then starts a new transfer. A missing file shows `errors.NOT_FOUND`. After the clear the panel shows `files.noHistory`, also after a restart; the files stay.
+- Step 11: the newest is on top, under its day; the transfer that the quit stopped is there as `files.cancelled`. The retry is off with `files.connectToRetry` until its server is connected, then starts a new transfer. For a server that was deleted it stays off with `files.deletedHostRetry`. A folder that failed also shows the reason of its first failure. A missing file shows `errors.NOT_FOUND`. After the clear the panel shows `files.noHistory`, also after a restart; the files stay.
 
 ## UX checks
 - At 900×600, can every row and button still be reached with cards on screen? And with the history open?
