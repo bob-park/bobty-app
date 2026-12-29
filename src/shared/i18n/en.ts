@@ -83,6 +83,11 @@ export const en = {
 
       return `The ${inside.join(' and ')} inside ${folders + servers === 1 ? 'is' : 'are'} duplicated too.`;
     },
+    duplicateFolderLost: (servers: number) =>
+      servers === 1
+        ? "The saved password of 1 server can't be read on this device. Its copy won't have it."
+        : `The saved passwords of ${servers} servers can't be read on this device. Their copies won't have them.`,
+    passwordNotCopied: "The saved password can't be read on this device, so it isn't copied. Enter it again.",
     required: 'Fill this in.',
     noSpaces: "Spaces aren't allowed.",
     portRange: 'Enter a port from 1 to 65535.',

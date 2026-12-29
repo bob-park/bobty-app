@@ -535,11 +535,11 @@ fn a_lost_key_is_reported_until_secrets_are_reset() {
     assert!(!v.has_secrets().unwrap());
     let left = &v.hosts().unwrap()[0];
     assert_eq!((left.name.as_str(), left.has_password), ("web", false));
-    assert!(
-        v.save_host(edit(&host, SecretInput::Set("new".into())))
-            .unwrap()
-            .has_password
-    );
+    assert!(left.password_lost);
+    let saved = v
+        .save_host(edit(&host, SecretInput::Set("new".into())))
+        .unwrap();
+    assert_eq!((saved.has_password, saved.password_lost), (true, false));
 }
 
 #[test]

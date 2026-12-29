@@ -77,7 +77,10 @@ export default function useEditor<T extends object>() {
     /** The editor's `key`: a new form each time, even for the same item. */
     form,
     open: (item: T | 'new') => {
-      const element = openerOf(document.activeElement ?? undefined);
+      const active = document.activeElement ?? undefined;
+      // A form opened from the panel keeps the first opener, as the panel's buttons go away. WebKit doesn't focus a
+      // clicked button, so there it may also be unknown.
+      const element = (active?.closest('form') ? undefined : openerOf(active)) ?? (editing && opener.current);
 
       handleLeave(() => {
         opener.current = element;

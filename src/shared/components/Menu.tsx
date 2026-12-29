@@ -31,6 +31,9 @@ interface MenuProps {
 }
 
 const FOCUS = 'cursor-pointer focus:bg-accent-subtle focus-visible:-outline-offset-2';
+/** Red text is too faint on the usual color. */
+const DANGER =
+  'cursor-pointer text-error focus:bg-error focus:text-error-content focus-visible:outline-error-content focus-visible:-outline-offset-4';
 
 const itemsOf = (element: HTMLElement | null) => [
   ...(element?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
@@ -102,6 +105,8 @@ export default function Menu({ title, subtitle, mono, quick, groups, anchor, at,
       onClose={onClose}
       onKeyDown={handleKeyDown}
       onContextMenu={(e) => e.preventDefault()}
+      // A press on the title would take the focus, and with it the keys, out of the menu.
+      onMouseDown={(e) => e.preventDefault()}
     >
       <div ref={box} role="presentation">
         <div role="presentation" className="px-2.5 pt-1.5 pb-2">
@@ -136,8 +141,7 @@ export default function Menu({ title, subtitle, mono, quick, groups, anchor, at,
                 {...itemProps(item)}
                 className={cx(
                   'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left',
-                  item.danger && 'text-error',
-                  FOCUS,
+                  item.danger ? DANGER : FOCUS,
                 )}
               >
                 <Icon name={item.icon} />

@@ -125,7 +125,7 @@ export function FolderDuplicateDialog({ folder, groups, hosts, onConfirm, onClos
   const { t } = useI18n();
 
   // handle
-  const { folders, servers } = folderContent(groups, hosts, folder.id);
+  const { folders, servers, lost } = folderContent(groups, hosts, folder.id);
 
   return (
     <ConfirmDialog
@@ -136,6 +136,7 @@ export function FolderDuplicateDialog({ folder, groups, hosts, onConfirm, onClos
       onClose={onClose}
     >
       {t.vault.duplicateFolderBody(folders, servers)}
+      {lost > 0 && <p className="mt-2">{t.vault.duplicateFolderLost(lost)}</p>}
     </ConfirmDialog>
   );
 }

@@ -80,6 +80,9 @@ export const ko: Dict = {
 
       return `안에 있는 ${inside.join('와 ')}도 함께 복제해요.`;
     },
+    duplicateFolderLost: (servers) =>
+      `서버 ${servers}개는 저장한 비밀번호를 이 기기에서 읽을 수 없어서 비밀번호 없이 복제돼요.`,
+    passwordNotCopied: '저장한 비밀번호를 이 기기에서 읽을 수 없어서 복사하지 못했어요. 다시 입력해 주세요.',
     required: '입력해 주세요.',
     noSpaces: '공백은 쓸 수 없어요.',
     portRange: '1~65535 사이의 숫자를 입력해 주세요.',

@@ -25,9 +25,9 @@
 13. Snippets: add one. Known hosts: open the screen.
 14. Choose `vault.sftp` in the server's menu, go back to the Vault, then delete the server.
 15. Drag the sidebar's right edge, then focus it and press the arrow keys. Do the same with the folder tree's edge (`vault.resizeFolders`). Hide the sidebar with its button in the title bar and show it with `cmd+b` (`ctrl+shift+b`). Restart the app.
-16. Menus: right-click a server card, a list row, a folder card and a folder in the tree, then press the `...` (`vault.menuOf`) of each. Right-click near the bottom right corner. Focus a card and press `shift+F10`; use the arrow keys, `home`, `end`, `escape`.
-17. Duplicate a server with a saved password from its menu: type the new last number of its IP address and press `enter`. Duplicate it again and press `common.cancel`. Change the name of a server in the editor, then choose `vault.duplicate` in the menu of another one.
-18. Open one folder. In the tree, duplicate another one that has a folder and a server inside, then delete the copy.
+16. Menus: right-click a server card, a list row, a folder card and a folder in the tree, then press the `...` (`vault.menuOf`) of each. Right-click near the bottom right corner. Focus a card and press `shift+F10`; use the arrow keys, `home`, `end`, `escape`. Open a menu, press the name at its top, then `escape`.
+17. Duplicate a server with a saved password from its menu: type the new last number of its IP address and press `enter`. Duplicate it again and press `common.cancel`. Change the name of a server in the editor, then choose `vault.duplicate` in the menu of another one. Edit a server, press `vault.duplicate` in the panel, then `escape`.
+18. Open one folder. In the tree, duplicate another one that has a folder and a server inside, then delete the copy. Choose `vault.addServer` in the menu of a folder inside another one, delete that folder in the tree, fill in the form and save.
 
 ## Expected
 - Step 1: the first save keeps the panel open with an error at the address field; the second closes it and the server appears.
@@ -45,8 +45,8 @@
 - Step 14: the SFTP tab opens with that server on the right. A dialog names the server; Cancel keeps it.
 - Step 15: the sidebar width follows between 140 and 280 px, the tree between 140 and 360 px; widths, opened folders and visibility survive the restart.
 - Step 16: both ways open the same menu and neither connects, opens a folder or starts a drag. All of it is inside the window. After `escape` the focus is back where it was.
-- Step 17: the "Add server" panel opens with the values of the server, the name `vault.copyName` (empty when the server is named by its address) and the last number of the address selected. The copy logs in with the same password. Cancel leaves no copy. With unsaved edits it asks `vault.discardTitle` first.
-- Step 18: `vault.duplicateFolderBody` names what is copied; the copy is next to the folder and has everything in it. The open folder stays open during both.
+- Step 17: the "Add server" panel opens with the values of the server, the name `vault.copyName` (empty when the server is named by its address) and the last number of the address selected. The copy logs in with the same password. Cancel leaves no copy. With unsaved edits it asks `vault.discardTitle` first. After `escape` the focus is back where the edit was opened. A server whose password was dropped by a reset says `vault.passwordNotCopied` at the field.
+- Step 18: `vault.duplicateFolderBody` names what is copied; the copy is next to the folder and has everything in it. The open folder stays open during both. The new server is in the folder above the deleted one.
 - After the first connection, the server's icon is the logo of its system, everywhere the server is listed.
 - No `role="alert"` except in steps 1 and 8.
 

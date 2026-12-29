@@ -15,7 +15,7 @@ import Button from '@/shared/components/settings/Button';
 import Segmented from '@/shared/components/settings/Segmented';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
-import { folderPathName } from '@/utils/folderTree';
+import { folderPath, folderPathName, lastingFolder } from '@/utils/folderTree';
 import { lastOctet } from '@/utils/hostCopy';
 import { passwordToSave } from '@/utils/passwordInput';
 
@@ -68,6 +68,8 @@ export default function HostEditor({
     source?.hasPassword ? { action: 'keep' } : { action: 'set', value: '' },
   );
   const [showErrors, setShowErrors] = useState(false);
+  /** The folder it starts in and those above: one may be deleted before saving. */
+  const [startPath] = useState(() => folderPath(groups, source ? source.groupId : folderId));
 
   // store
   const isShown = useStore((s) => s.activeTab === 'vault' && s.vaultSection === 'servers');
@@ -100,7 +102,7 @@ export default function HostEditor({
     onDirty();
     setPassword(update);
   };
-  const groupId = source ? source.groupId : folderId;
+  const groupId = lastingFolder(groups, startPath, source ? source.groupId : folderId);
   const folder = folderPathName(groups, groupId);
   const port = /^\d+$/.test(form.port.trim()) ? Number(form.port) : 0;
   const addressError = !form.address.trim()
@@ -202,7 +204,7 @@ export default function HostEditor({
           // The key forgets a loaded password when the servers are hidden without unmounting this.
           key={String(isShown)}
           label={t.vault.password}
-          hint={t.vault.passwordHint}
+          hint={copyOf?.passwordLost ? t.vault.passwordNotCopied : t.vault.passwordHint}
           hasSaved={!!source?.hasPassword}
           load={() => revealPassword(source!.id)}
           value={password}

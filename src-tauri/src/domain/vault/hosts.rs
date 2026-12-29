@@ -9,7 +9,8 @@ const MAX_TAG_CHARS: usize = 32;
 
 /// A folder that no longer exists (deleted on another device) reads as none.
 const SELECT: &str = "SELECT h.id, h.name, h.address, h.port, h.username, h.auth_kind,
-        h.password IS NOT NULL, h.key_id, g.id, h.tags, h.created_at, h.os, h.updated_at
+        h.password IS NOT NULL, h.key_id, g.id, h.tags, h.created_at, h.os, h.updated_at,
+        h.password_lost
     FROM vault_hosts h LEFT JOIN vault_groups g ON g.id = h.group_id AND g.deleted_at IS NULL
     WHERE h.deleted_at IS NULL";
 
@@ -28,6 +29,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Host> {
         created_at: r.get(10)?,
         os: r.get(11)?,
         updated_at: r.get(12)?,
+        password_lost: r.get(13)?,
     })
 }
 

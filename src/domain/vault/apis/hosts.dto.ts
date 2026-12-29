@@ -8,6 +8,8 @@ export interface Host {
   username: string;
   authKind: AuthKind;
   hasPassword: boolean;
+  /** It had one that this device can't read any more. A sync may bring it back. */
+  passwordLost: boolean;
   keyId?: string;
   groupId?: string;
   tags: string[];
