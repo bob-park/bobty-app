@@ -1,5 +1,6 @@
 use super::*;
 use crate::shared::{db, local_key::tests::MemoryKeyStore};
+use std::sync::atomic::Ordering;
 
 struct Fixture {
     conn: Connection,
@@ -101,19 +102,45 @@ fn keep_clear_and_set_password() {
 }
 
 #[test]
-fn duplicate_keeps_a_working_password() {
+fn a_copied_password_works_for_the_new_host() {
     let f = Fixture::new();
-    let host = f.vault().save_host(with_password("hunter2")).unwrap();
-    let copy = f.vault().duplicate_host(&host.id, "web copy").unwrap();
+    let v = f.vault();
+    let host = v.save_host(with_password("hunter2")).unwrap();
+    let copy = v
+        .save_host(HostInput {
+            address: "192.168.0.12".into(),
+            password: SecretInput::Copy(host.id.clone()),
+            ..input()
+        })
+        .unwrap();
     assert_ne!(copy.id, host.id);
     assert_eq!(
-        (copy.name.as_str(), &copy.address),
-        ("web copy", &host.address)
-    );
-    assert_eq!(
-        f.vault().host_password(&copy.id).unwrap().unwrap().as_str(),
+        v.host_password(&copy.id).unwrap().unwrap().as_str(),
         "hunter2"
     );
+    assert_eq!(
+        v.host_password(&host.id).unwrap().unwrap().as_str(),
+        "hunter2"
+    );
+}
+
+#[test]
+fn a_password_that_cannot_be_copied_saves_nothing() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let copy_of = |id: &str| HostInput {
+        password: SecretInput::Copy(id.into()),
+        ..input()
+    };
+    let gone = v.save_host(with_password("one")).unwrap();
+    v.delete_host(&gone.id).unwrap();
+    let r = v.save_host(copy_of(&gone.id));
+    assert!(matches!(r, Err(AppError::ItemChanged)), "{r:?}");
+
+    let without = v.save_host(input()).unwrap();
+    let r = v.save_host(copy_of(&without.id));
+    assert!(matches!(r, Err(AppError::ItemChanged)), "{r:?}");
+    assert_eq!(v.hosts().unwrap().len(), 1);
 }
 
 #[test]
@@ -270,6 +297,106 @@ fn deleting_a_folder_moves_its_contents_one_level_up() {
 }
 
 #[test]
+fn duplicating_a_folder_copies_everything_in_it() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let top = v.save_group(None, "top", None).unwrap();
+    let ops = v.save_group(None, "ops", Some(&top.id)).unwrap();
+    let web = v.save_group(None, "web", Some(&ops.id)).unwrap();
+    v.save_host(HostInput {
+        group_id: Some(web.id.clone()),
+        ..with_password("hunter2")
+    })
+    .unwrap();
+    v.save_host(HostInput {
+        name: "db".into(),
+        group_id: Some(ops.id.clone()),
+        ..input()
+    })
+    .unwrap();
+    v.save_host(HostInput {
+        name: "outside".into(),
+        group_id: Some(top.id.clone()),
+        ..input()
+    })
+    .unwrap();
+
+    let copy = v.duplicate_group(&ops.id, "ops copy").unwrap();
+
+    assert_eq!(
+        (copy.name.as_str(), copy.parent_id.as_deref()),
+        ("ops copy", Some(top.id.as_str()))
+    );
+    let groups = v.groups().unwrap();
+    assert_eq!(groups.len(), 5);
+    let inner = groups
+        .iter()
+        .find(|g| g.parent_id.as_ref() == Some(&copy.id))
+        .unwrap();
+    assert_eq!(inner.name, "web");
+    let hosts = v.hosts().unwrap();
+    assert_eq!(hosts.len(), 5);
+    let copied = hosts
+        .iter()
+        .find(|h| h.group_id.as_ref() == Some(&inner.id))
+        .unwrap();
+    assert_eq!(
+        v.host_password(&copied.id).unwrap().unwrap().as_str(),
+        "hunter2"
+    );
+    let db = hosts
+        .iter()
+        .find(|h| h.group_id.as_ref() == Some(&copy.id))
+        .unwrap();
+    assert_eq!((db.name.as_str(), db.has_password), ("db", false));
+}
+
+#[test]
+fn a_folder_that_cannot_be_copied_whole_is_not_copied() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let ops = v.save_group(None, "ops", None).unwrap();
+    for name in ["a", "b"] {
+        v.save_host(HostInput {
+            name: name.into(),
+            group_id: Some(ops.id.clone()),
+            ..with_password("x")
+        })
+        .unwrap();
+    }
+    // The second one can't be read.
+    f.conn
+        .execute(
+            "UPDATE vault_hosts SET password = x'00' WHERE name = 'b'",
+            [],
+        )
+        .unwrap();
+    assert!(v.duplicate_group(&ops.id, "ops copy").is_err());
+    assert_eq!(
+        (v.groups().unwrap().len(), v.hosts().unwrap().len()),
+        (1, 2)
+    );
+    invalid(v.duplicate_group("missing", "copy"));
+}
+
+#[test]
+fn duplicating_a_folder_asks_the_keychain_once() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let ops = v.save_group(None, "ops", None).unwrap();
+    for _ in 0..3 {
+        v.save_host(HostInput {
+            group_id: Some(ops.id.clone()),
+            ..with_password("x")
+        })
+        .unwrap();
+    }
+    f.store.gets.store(0, Ordering::Relaxed);
+    v.duplicate_group(&ops.id, "ops copy").unwrap();
+    assert_eq!(f.store.gets.load(Ordering::Relaxed), 1);
+}
+
+#[test]
 fn a_folder_with_a_missing_parent_is_at_the_top() {
     let f = Fixture::new();
     let v = f.vault();
@@ -408,11 +535,11 @@ fn a_lost_key_is_reported_until_secrets_are_reset() {
     assert!(!v.has_secrets().unwrap());
     let left = &v.hosts().unwrap()[0];
     assert_eq!((left.name.as_str(), left.has_password), ("web", false));
-    assert!(
-        v.save_host(edit(&host, SecretInput::Set("new".into())))
-            .unwrap()
-            .has_password
-    );
+    assert!(left.password_lost);
+    let saved = v
+        .save_host(edit(&host, SecretInput::Set("new".into())))
+        .unwrap();
+    assert_eq!((saved.has_password, saved.password_lost), (true, false));
 }
 
 #[test]

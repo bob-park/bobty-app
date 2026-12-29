@@ -2,6 +2,8 @@
 
 use crate::shared::crypto::SecretKey;
 use crate::shared::error::{AppError, AppResult};
+use std::sync::Mutex;
+use zeroize::Zeroizing;
 
 /// Debug builds use their own entry, so development never touches the real key.
 const SERVICE: &str = if cfg!(debug_assertions) {
@@ -54,6 +56,41 @@ impl KeyStore for OsKeyStore {
     }
 }
 
+/// Asks the keychain once and not per secret, for work on many of them.
+pub struct ReadOnce<'a> {
+    store: &'a dyn KeyStore,
+    key: Mutex<Option<Zeroizing<Vec<u8>>>>,
+}
+
+impl<'a> ReadOnce<'a> {
+    pub fn new(store: &'a dyn KeyStore) -> Self {
+        Self {
+            store,
+            key: Mutex::new(None),
+        }
+    }
+}
+
+impl KeyStore for ReadOnce<'_> {
+    fn get(&self) -> AppResult<Option<Vec<u8>>> {
+        let mut key = self.key.lock().unwrap();
+        if key.is_none() {
+            *key = self.store.get()?.map(Zeroizing::new);
+        }
+        Ok(key.as_ref().map(|k| k.to_vec()))
+    }
+
+    fn set(&self, key: &[u8]) -> AppResult<()> {
+        *self.key.lock().unwrap() = None;
+        self.store.set(key)
+    }
+
+    fn delete(&self) -> AppResult<()> {
+        *self.key.lock().unwrap() = None;
+        self.store.delete()
+    }
+}
+
 fn keychain(e: keyring::Error) -> AppError {
     AppError::Keychain(e.to_string())
 }
@@ -79,16 +116,18 @@ pub fn replace(store: &dyn KeyStore) -> AppResult<SecretKey> {
 pub mod tests {
     use super::*;
     use crate::shared::crypto::{open, seal};
-    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     #[derive(Default)]
     pub struct MemoryKeyStore {
         pub key: Mutex<Option<Vec<u8>>>,
         pub fail: bool,
+        pub gets: AtomicUsize,
     }
 
     impl KeyStore for MemoryKeyStore {
         fn get(&self) -> AppResult<Option<Vec<u8>>> {
+            self.gets.fetch_add(1, Ordering::Relaxed);
             if self.fail {
                 return Err(AppError::Keychain("locked".into()));
             }

@@ -3,13 +3,16 @@ import { Fragment, useState } from 'react';
 import { useConnections } from '@/domain/ssh/queries/connections';
 import type { Group } from '@/domain/vault/apis/groups.dto';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
-import { FolderDeleteDialog, FolderNameDialog } from '@/domain/vault/components/FolderDialogs';
+import { copyText } from '@/domain/vault/apis/keys';
+import { FolderDeleteDialog, FolderDuplicateDialog, FolderNameDialog } from '@/domain/vault/components/FolderDialogs';
 import FolderTree from '@/domain/vault/components/FolderTree';
 import HostEditor from '@/domain/vault/components/HostEditor';
 import HostItem from '@/domain/vault/components/HostItem';
+import { FolderMenu, HostMenu, MoreButton } from '@/domain/vault/components/VaultMenus';
 import useEditor from '@/domain/vault/components/useEditor';
-import useVaultMove from '@/domain/vault/hooks/useVaultMove';
-import { useGroups } from '@/domain/vault/queries/groups';
+import type { Item } from '@/domain/vault/hooks/useVaultMove';
+import useVaultMove, { SOURCE, itemAt } from '@/domain/vault/hooks/useVaultMove';
+import { useGroupDuplicate, useGroups } from '@/domain/vault/queries/groups';
 import { useHostDelete, useHosts } from '@/domain/vault/queries/hosts';
 import { FOLDER_TREE } from '@/domain/vault/store/slice';
 import call from '@/shared/api';
@@ -22,13 +25,31 @@ import Button from '@/shared/components/settings/Button';
 import useStoredState from '@/shared/hooks/useStoredState';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
-import { folderPath, folderPathName, folderTree, parseOpenFolders } from '@/utils/folderTree';
+import { folderContent, folderPath, folderPathName, folderTree, parseOpenFolders } from '@/utils/folderTree';
+import { nameForCopy } from '@/utils/hostCopy';
 import { allTags, visibleHosts } from '@/utils/hostList';
 
 import cx from 'classnames';
 
 const OPEN_FOLDERS = 'vault.openFolders';
 const CARDS = 'grid grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-3';
+
+type HostForm =
+  | { kind: 'edit'; host: Host }
+  /** `host` already has the name of the copy. */
+  | { kind: 'copy'; host: Host }
+  /** In this folder. A plain `'new'` goes to the open one, also when another is opened meanwhile. */
+  | { kind: 'new'; folderId: string };
+
+/** The item an event came from, and its `...`. */
+function menuSource(target: EventTarget) {
+  const element = target as Element;
+
+  return {
+    item: itemAt(element),
+    more: element.closest(SOURCE)?.querySelector<HTMLElement>('[data-more]'),
+  };
+}
 
 export default function HostList() {
   // state
@@ -42,6 +63,8 @@ export default function HostList() {
   const [sort, setSort] = useStoredState('vault.sort', ['name', 'added']);
   const [deleting, setDeleting] = useState<Host>();
   const [deletingFolder, setDeletingFolder] = useState<Group>();
+  const [duplicatingFolder, setDuplicatingFolder] = useState<Group>();
+  const [menu, setMenu] = useState<{ item: Item; anchor: HTMLElement; at: { x: number; y: number } }>();
   const [namingFolder, setNamingFolder] = useState<{ id?: string; name: string; parentId?: string }>();
 
   // store
@@ -52,10 +75,12 @@ export default function HostList() {
 
   // hooks
   const { t } = useI18n();
-  const { editing, form, open, leave, close, dismiss, markDirty, discardDialog } = useEditor<Host>();
+  const { editing, form, open, leave, close, dismiss, markDirty, discardDialog } = useEditor<HostForm>();
+  const panel = editing === 'new' ? undefined : editing;
+  const edited = panel?.kind === 'edit' ? panel.host : undefined;
   const { startMove, handlePointerDown, dragged, over, dropClass, dragGhost, status } = useVaultMove({
     openFolder,
-    editedId: editing === 'new' ? undefined : editing?.id,
+    editedId: edited?.id,
     onLeave: leave,
     onCloseEditor: dismiss,
     onHold: (id) => !openInTree.includes(id) && handleToggle(id),
@@ -65,6 +90,12 @@ export default function HostList() {
   const { hosts, isLoading } = useHosts();
   const { groups } = useGroups();
   const { connections } = useConnections();
+  const { duplicateGroup, isLoading: isDuplicating } = useGroupDuplicate({
+    onSuccess: (copy) => {
+      setDuplicatingFolder(undefined);
+      handleReveal(copy);
+    },
+  });
   const { deleteHost } = useHostDelete({ onSuccess: () => setDeleting(undefined) });
 
   // handle
@@ -102,17 +133,55 @@ export default function HostList() {
     handleReveal(groups.find((g) => g.id === id));
   };
   const handleNewFolder = () => setNamingFolder({ name: '', parentId: folder?.id });
+  const handleDuplicate = (host: Host) =>
+    open({ kind: 'copy', host: { ...host, name: nameForCopy(host, t.vault.copyName) } });
   const handleDelete = () => {
     if (!deleting) {
       return;
     }
 
-    if (editing !== 'new' && editing?.id === deleting.id) {
+    if (edited?.id === deleting.id) {
       dismiss();
     }
 
     deleteHost(deleting.id);
   };
+  const handleDuplicateFolder = ({ id, name }: Group) =>
+    !isDuplicating && duplicateGroup({ id, name: t.vault.copyName(name) });
+  const handleMenu = (item: Item, anchor: HTMLElement) => {
+    const { left, bottom } = anchor.getBoundingClientRect();
+
+    setMenu(menu?.anchor === anchor ? undefined : { item, anchor, at: { x: left, y: bottom + 4 } });
+  };
+  /** Around the servers and folders. The `...` in each opens the same menu. */
+  const menuTriggers = {
+    onContextMenu: (e: React.MouseEvent) => {
+      const { item, more } = menuSource(e.target);
+
+      if (item && more) {
+        e.preventDefault();
+        setMenu({ item, anchor: more, at: { x: e.clientX, y: e.clientY } });
+      }
+    },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      const { item, more } = menuSource(e.target);
+
+      if (e.key === 'F10' && e.shiftKey && item && more) {
+        e.preventDefault();
+        handleMenu(item, more);
+      }
+    },
+  };
+  const menuHost = menu?.item.kind === 'host' ? hosts.find((h) => h.id === menu.item.id) : undefined;
+  const menuFolder = menu?.item.kind === 'folder' ? groups.find((g) => g.id === menu.item.id) : undefined;
+
+  // A later sync must not bring the menu back.
+  if (menu && !menuHost && !menuFolder) {
+    setMenu(undefined);
+  }
+
+  const menuPlace = menu && { anchor: menu.anchor, at: menu.at, onClose: () => setMenu(undefined) };
+  const menuKey = menu && `${menu.item.id} ${menu.at.x} ${menu.at.y}`;
 
   const emptyText = flat
     ? t.vault.noResults
@@ -134,6 +203,7 @@ export default function HostList() {
         className={cx('relative flex-none', editing ? 'hidden max-w-1/4 @min-[900px]:block' : 'max-w-1/2')}
         style={{ width: treeWidth }}
         onPointerDown={handlePointerDown}
+        {...menuTriggers}
       >
         <FolderTree
           nodes={tree}
@@ -145,6 +215,7 @@ export default function HostList() {
           onToggle={handleToggle}
           onSelect={handleOpenFolder}
           onNew={handleNewFolder}
+          onMenu={(id, anchor) => handleMenu({ kind: 'folder', id }, anchor)}
         />
         <SidebarDivider
           edge="right"
@@ -229,6 +300,7 @@ export default function HostList() {
           data-host-list
           className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3"
           onPointerDown={handlePointerDown}
+          {...menuTriggers}
         >
           {isEmpty ? (
             <div className="grid h-full place-content-center justify-items-center gap-3 text-center">
@@ -267,14 +339,13 @@ export default function HostList() {
                   </div>
                   <IconButton icon="edit" label={t.vault.renameFolder} onClick={() => setNamingFolder(folder)} />
                   <IconButton
-                    icon="right"
-                    label={t.vault.moveItem(folder.name)}
-                    onClick={() => startMove({ kind: 'folder', id: folder.id })}
-                  />
-                  <IconButton
                     icon="trash"
                     label={t.vault.deleteItem(folder.name)}
                     onClick={() => setDeletingFolder(folder)}
+                  />
+                  <MoreButton
+                    name={folder.name}
+                    onMenu={(anchor) => handleMenu({ kind: 'folder', id: folder.id }, anchor)}
                   />
                 </div>
               )}
@@ -288,27 +359,37 @@ export default function HostList() {
                   </div>
                   <ul className={CARDS}>
                     {inside.map(({ group, count }) => (
-                      <li key={group.id}>
+                      <li
+                        key={group.id}
+                        data-hover
+                        data-move-folder={group.id}
+                        data-drop={group.id}
+                        className={cx(
+                          'border-divider bg-base-200 hover:border-base-300 hover:shadow-lift relative flex items-center gap-3.5 rounded-[14px] border p-3.5 hover:-translate-y-0.5',
+                          dropClass(group.id),
+                        )}
+                      >
                         <button
                           type="button"
-                          data-move-folder={group.id}
-                          data-drop={group.id}
-                          className={cx(
-                            'border-divider bg-base-200 hover:border-base-300 hover:shadow-lift flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] border p-3.5 text-left hover:-translate-y-0.5',
-                            dropClass(group.id),
-                          )}
+                          aria-label={group.name}
+                          aria-description={t.vault.serverCount(count)}
+                          // It lies on top of the name, which may be cut off.
+                          title={group.name}
+                          className="absolute inset-0 cursor-pointer rounded-[inherit]"
                           onClick={() => handleOpenFolder(group.id)}
-                        >
-                          <span className="bg-subtle grid size-10.5 flex-none place-items-center rounded-[10px]">
-                            <Icon name="folder" />
-                          </span>
-                          <span className="min-w-0">
-                            <b className="block truncate text-sm font-semibold" title={group.name}>
-                              {group.name}
-                            </b>
-                            <span className="text-muted text-xs">{t.vault.serverCount(count)}</span>
-                          </span>
-                        </button>
+                        />
+                        <span className="bg-subtle grid size-10.5 flex-none place-items-center rounded-[10px]">
+                          <Icon name="folder" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <b className="block truncate text-sm font-semibold">{group.name}</b>
+                          <span className="text-muted text-xs">{t.vault.serverCount(count)}</span>
+                        </span>
+                        <MoreButton
+                          name={group.name}
+                          className="relative"
+                          onMenu={(anchor) => handleMenu({ kind: 'folder', id: group.id }, anchor)}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -330,13 +411,12 @@ export default function HostList() {
                       host={host}
                       folder={flat ? folderPathName(groups, host.groupId) : undefined}
                       connection={connections.find((c) => c.hostId === host.id)}
-                      selected={editing !== 'new' && editing?.id === host.id}
+                      selected={edited?.id === host.id}
                       isDragged={dragged === host.id}
                       onConnect={() => openTab(host.id)}
-                      onOpenFiles={() => openInSftp(host.id)}
-                      onEdit={() => open(host)}
-                      onMove={() => startMove({ kind: 'host', id: host.id })}
+                      onEdit={() => open({ kind: 'edit', host })}
                       onDelete={() => setDeleting(host)}
+                      onMenu={(anchor) => handleMenu({ kind: 'host', id: host.id }, anchor)}
                     />
                   ))}
                 </ul>
@@ -355,15 +435,52 @@ export default function HostList() {
       {editing && (
         <HostEditor
           key={form}
-          host={editing === 'new' ? undefined : editing}
+          host={edited}
+          copyOf={panel?.kind === 'copy' ? panel.host : undefined}
           groups={groups}
-          folderId={folder?.id}
+          folderId={panel?.kind === 'new' ? panel.folderId : folder?.id}
           tags={known}
           onDirty={markDirty}
-          onLeave={leave}
-          onDelete={() => editing !== 'new' && setDeleting(editing)}
+          onDuplicate={() => edited && handleDuplicate(edited)}
+          onDelete={() => setDeleting(edited)}
           onSaved={dismiss}
           onClose={close}
+        />
+      )}
+      {menuPlace && menuHost && (
+        <HostMenu
+          key={menuKey}
+          {...menuPlace}
+          host={menuHost}
+          onConnect={() => openTab(menuHost.id)}
+          onOpenFiles={() => openInSftp(menuHost.id)}
+          onDuplicate={() => handleDuplicate(menuHost)}
+          onEdit={() => open({ kind: 'edit', host: menuHost })}
+          onMove={() => startMove({ kind: 'host', id: menuHost.id })}
+          onCopyAddress={() => copyText(menuHost.address)}
+          onDelete={() => setDeleting(menuHost)}
+        />
+      )}
+      {menuPlace && menuFolder && (
+        <FolderMenu
+          key={menuKey}
+          {...menuPlace}
+          folder={menuFolder}
+          onOpen={() => handleOpenFolder(menuFolder.id)}
+          onAddServer={() => open({ kind: 'new', folderId: menuFolder.id })}
+          onDuplicate={() => {
+            const { folders, servers } = folderContent(groups, hosts, menuFolder.id);
+
+            if (folders + servers > 0) {
+              setDuplicatingFolder(menuFolder);
+            } else {
+              handleDuplicateFolder(menuFolder);
+            }
+          }}
+          onNewFolder={() => setNamingFolder({ name: '', parentId: menuFolder.id })}
+          onRename={() => setNamingFolder(menuFolder)}
+          onMove={() => startMove({ kind: 'folder', id: menuFolder.id })}
+          onDelete={() => setDeletingFolder(menuFolder)}
         />
       )}
       {dragGhost}
@@ -387,9 +504,22 @@ export default function HostList() {
           hosts={hosts}
           onDeleted={(parentId) => {
             setDeletingFolder(undefined);
-            handleOpenFolder(parentId);
+
+            // Another one may be open: the menu of any folder can delete it.
+            if (deletingFolder.id === openFolder) {
+              handleOpenFolder(parentId);
+            }
           }}
           onClose={() => setDeletingFolder(undefined)}
+        />
+      )}
+      {duplicatingFolder && (
+        <FolderDuplicateDialog
+          folder={duplicatingFolder}
+          groups={groups}
+          hosts={hosts}
+          onConfirm={() => handleDuplicateFolder(duplicatingFolder)}
+          onClose={() => setDuplicatingFolder(undefined)}
         />
       )}
       {namingFolder && (

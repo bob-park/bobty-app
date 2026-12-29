@@ -6,7 +6,7 @@ import { useGroupDelete, useGroupSave } from '@/domain/vault/queries/groups';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import TextField from '@/shared/components/form/TextField';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
-import { folderPathName } from '@/utils/folderTree';
+import { folderContent, folderPathName } from '@/utils/folderTree';
 
 interface FolderNameDialogProps {
   /** Without an id a new one, inside `parentId`. */
@@ -107,6 +107,36 @@ export function FolderDeleteDialog({ folder, groups, hosts, onDeleted, onClose }
       onClose={onClose}
     >
       {folders + servers > 0 ? t.vault.deleteFolderBody(folders, servers, target) : t.vault.deleteEmptyFolderBody}
+    </ConfirmDialog>
+  );
+}
+
+interface FolderDuplicateDialogProps {
+  folder: Group;
+  groups: Group[];
+  hosts: Host[];
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+/** Asks first, because deleting the copy again would leave its servers behind. */
+export function FolderDuplicateDialog({ folder, groups, hosts, onConfirm, onClose }: FolderDuplicateDialogProps) {
+  // hooks
+  const { t } = useI18n();
+
+  // handle
+  const { folders, servers, lost } = folderContent(groups, hosts, folder.id);
+
+  return (
+    <ConfirmDialog
+      title={t.vault.duplicateFolderTitle(folder.name)}
+      confirmLabel={t.vault.duplicate}
+      icon="copy"
+      onConfirm={onConfirm}
+      onClose={onClose}
+    >
+      {t.vault.duplicateFolderBody(folders, servers)}
+      {lost > 0 && <p className="mt-2">{t.vault.duplicateFolderLost(lost)}</p>}
     </ConfirmDialog>
   );
 }

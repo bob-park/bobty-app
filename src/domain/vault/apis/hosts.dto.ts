@@ -8,6 +8,8 @@ export interface Host {
   username: string;
   authKind: AuthKind;
   hasPassword: boolean;
+  /** It had one that this device can't read any more. A sync may bring it back. */
+  passwordLost: boolean;
   keyId?: string;
   groupId?: string;
   tags: string[];
@@ -18,7 +20,12 @@ export interface Host {
 }
 
 /** What to do with a stored secret when saving. The current value comes only from `revealPassword`. */
-export type SecretInput = { action: 'keep' } | { action: 'clear' } | { action: 'set'; value: string };
+export type SecretInput =
+  | { action: 'keep' }
+  | { action: 'clear' }
+  | { action: 'set'; value: string }
+  /** The password of the host with this id. */
+  | { action: 'copy'; value: string };
 
 export interface HostInput {
   /** Empty adds a host. */

@@ -48,3 +48,15 @@ export function placeBelow(anchor: Box, size: Size, view: Size) {
     maxHeight,
   };
 }
+
+/** At a point, moved left and up as far as needed to stay inside. */
+export function placeAt(point: { x: number; y: number }, size: Size, view: Size) {
+  const inside = (start: number, length: number, room: number) =>
+    Math.max(MARGIN, Math.min(start, room - length - MARGIN));
+
+  return {
+    left: inside(point.x, size.width, view.width),
+    top: inside(point.y, size.height, view.height),
+    maxHeight: view.height - 2 * MARGIN,
+  };
+}

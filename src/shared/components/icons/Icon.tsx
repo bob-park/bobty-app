@@ -88,6 +88,7 @@ const PATHS = {
       <path d="m11 12 9-9M16 7l3 3" />
     </>
   ),
+  more: <path strokeWidth="3" d="M5 12h.01M12 12h.01M19 12h.01" />,
   newFile: <path d="M12 21H6V3h8l4 4v5M14 3v4h4M18 15v6M15 18h6" />,
   newFolder: <path d="M12 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v3M18 15v6M15 18h6" />,
   log: <path d="M5 5h14M5 10h14M5 15h9M5 20h6" />,

@@ -52,6 +52,31 @@ export function subtreeIds(groups: Group[], id: string): string[] {
   return [id, ...groups.filter((group) => group.parentId === id).flatMap((group) => subtreeIds(groups, group.id))];
 }
 
+/** How much is below a folder, at any depth. */
+export function folderContent(groups: Group[], hosts: Host[], id: string) {
+  const ids = subtreeIds(groups, id);
+  const servers = hosts.filter((host) => host.groupId && ids.includes(host.groupId));
+
+  return {
+    folders: ids.length - 1,
+    servers: servers.length,
+    /** Servers a copy would leave without their password. */
+    lost: servers.filter((host) => host.authKind === 'password' && host.passwordLost).length,
+  };
+}
+
+/** The folder `id`, or once it is deleted the nearest one left of its former `path`: its servers went there too. */
+export function lastingFolder(groups: Group[], path: Group[], id?: string): string | undefined {
+  const exists = (folderId: string) => groups.some((group) => group.id === folderId);
+
+  return !id || exists(id)
+    ? id
+    : [...path]
+        .reverse()
+        .map((group) => group.id)
+        .find(exists);
+}
+
 /** Where it may go; `undefined` is the top level. Not where it already is, nor inside itself. */
 export function canMoveTo(groups: Group[], moving: Moving, target?: string): boolean {
   const known = (id?: string) => groups.find((group) => group.id === id)?.id;

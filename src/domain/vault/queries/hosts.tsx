@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { deleteHost, duplicateHost, getHosts, resetSecrets, saveHost } from '@/domain/vault/apis/hosts';
+import { deleteHost, getHosts, resetSecrets, saveHost } from '@/domain/vault/apis/hosts';
 import type { Host } from '@/domain/vault/apis/hosts.dto';
 import useVaultMutation from '@/domain/vault/queries/useVaultMutation';
 import type { QueryMutationHandle } from '@/shared/queries';
@@ -40,12 +40,6 @@ export function useHostSave(handle: QueryMutationHandle<Host> = {}) {
   const { mutate, isPending } = useVaultMutation({ name: 'saveHost', mutationFn: saveHost, ...handle });
 
   return { saveHost: mutate, isLoading: isPending };
-}
-
-export function useHostDuplicate(handle: QueryMutationHandle<Host> = {}) {
-  const { mutate, isPending } = useVaultMutation({ name: 'duplicateHost', mutationFn: duplicateHost, ...handle });
-
-  return { duplicateHost: mutate, isLoading: isPending };
 }
 
 export function useHostDelete(handle: QueryMutationHandle<void> = {}) {

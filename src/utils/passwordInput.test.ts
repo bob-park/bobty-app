@@ -25,3 +25,10 @@ test('typing into a stored secret keeps, sets or empties it', () => {
   assert.deepEqual(passwordToSave(true, secretInput('pw', '')), { action: 'clear' });
   assert.deepEqual(secretInput(undefined, 'x'), { action: 'set', value: 'x' });
 });
+
+test('a copy takes an untouched password from its source', () => {
+  assert.deepEqual(passwordToSave(true, { action: 'keep' }, 'a'), { action: 'copy', value: 'a' });
+  assert.deepEqual(passwordToSave(true, { action: 'set', value: 'x' }, 'a'), { action: 'set', value: 'x' });
+  assert.deepEqual(passwordToSave(true, { action: 'set', value: '' }, 'a'), { action: 'clear' });
+  assert.deepEqual(passwordToSave(false, { action: 'keep' }, 'a'), { action: 'keep' });
+});

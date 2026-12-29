@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { MoreButton } from '@/domain/vault/components/VaultMenus';
 import { DROP_OUTLINE } from '@/domain/vault/hooks/useVaultMove';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
@@ -25,6 +26,7 @@ interface FolderTreeProps {
   onToggle: (id: string) => void;
   onSelect: (id?: string) => void;
   onNew: () => void;
+  onMenu: (id: string, anchor: HTMLElement) => void;
 }
 
 interface Row {
@@ -53,6 +55,7 @@ export default function FolderTree({
   onToggle,
   onSelect,
   onNew,
+  onMenu,
 }: FolderTreeProps) {
   // ref
   const tree = useRef<HTMLDivElement>(null);
@@ -88,7 +91,8 @@ export default function FolderTree({
     showName(row);
   };
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) {
+    // The menu button in a row has its own keys.
+    if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) {
       return;
     }
 
@@ -175,6 +179,9 @@ export default function FolderTree({
                   {name}
                 </span>
                 <span className="text-muted text-[11px] tabular-nums">{count}</span>
+                {id && (
+                  <MoreButton name={name} tabIndex={-1} className="size-6!" onMenu={(anchor) => onMenu(id, anchor)} />
+                )}
               </div>
             );
           })}

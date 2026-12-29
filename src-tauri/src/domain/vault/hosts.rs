@@ -9,7 +9,8 @@ const MAX_TAG_CHARS: usize = 32;
 
 /// A folder that no longer exists (deleted on another device) reads as none.
 const SELECT: &str = "SELECT h.id, h.name, h.address, h.port, h.username, h.auth_kind,
-        h.password IS NOT NULL, h.key_id, g.id, h.tags, h.created_at, h.os, h.updated_at
+        h.password IS NOT NULL, h.key_id, g.id, h.tags, h.created_at, h.os, h.updated_at,
+        h.password_lost
     FROM vault_hosts h LEFT JOIN vault_groups g ON g.id = h.group_id AND g.deleted_at IS NULL
     WHERE h.deleted_at IS NULL";
 
@@ -28,6 +29,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Host> {
         created_at: r.get(10)?,
         os: r.get(11)?,
         updated_at: r.get(12)?,
+        password_lost: r.get(13)?,
     })
 }
 
@@ -99,6 +101,12 @@ impl Vault<'_> {
         let (id, created, updated) = self.stamp(TABLE, input.id.as_deref())?;
         let password = match &input.password {
             SecretInput::Set(p) if !p.is_empty() => Some(self.seal(&password_aad(&id), p)?),
+            // Encrypted again, because a sealed value only opens for its own host.
+            SecretInput::Copy(source) => {
+                // Gone or cleared since the form opened. The key itself is fine.
+                let p = self.host_password(source)?.ok_or(AppError::ItemChanged)?;
+                Some(self.seal(&password_aad(&id), &p)?)
+            }
             _ => None,
         };
         let keep = matches!(input.password, SecretInput::Keep);
@@ -128,28 +136,6 @@ impl Vault<'_> {
             ],
         )?;
         self.host(&id)
-    }
-
-    /// The password is encrypted again, because a sealed value only opens for its own host.
-    pub fn duplicate_host(&self, id: &str, name: &str) -> AppResult<Host> {
-        let host = self.host(id)?;
-        let password = match self.host_password(id)? {
-            Some(p) => SecretInput::Set(p.to_string()),
-            None => SecretInput::Clear,
-        };
-        self.save_host(HostInput {
-            id: None,
-            based_on: None,
-            name: name.to_owned(),
-            address: host.address,
-            port: host.port,
-            username: host.username,
-            auth_kind: host.auth_kind,
-            password,
-            key_id: host.key_id,
-            group_id: host.group_id,
-            tags: host.tags,
-        })
     }
 
     /// False when nothing changed.

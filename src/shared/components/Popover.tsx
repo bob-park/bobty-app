@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import { placeBelow } from '@/utils/listbox';
+import { placeAt, placeBelow } from '@/utils/listbox';
 
 import cx from 'classnames';
 
@@ -9,13 +9,15 @@ interface PopoverProps extends React.HTMLAttributes<HTMLDivElement> {
   onClose: () => void;
   /** At least as wide as the anchor. */
   matchWidth?: boolean;
+  /** Opens here instead of under the anchor. */
+  at?: { x: number; y: number };
 }
 
 /**
  * Something that opens under a control, over everything else, so no panel cuts it off. Render it only
  * while open, next to its anchor. A click elsewhere closes it; `Escape` is up to the anchor.
  */
-export default function Popover({ anchor, onClose, matchWidth, className, children, ...props }: PopoverProps) {
+export default function Popover({ anchor, onClose, matchWidth, at, className, children, ...props }: PopoverProps) {
   // ref
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -37,11 +39,9 @@ export default function Popover({ anchor, onClose, matchWidth, className, childr
     el.style.minWidth = matchWidth ? `${rect.width}px` : '';
     el.style.maxHeight = '';
 
-    const { left, top, maxHeight } = placeBelow(
-      rect,
-      { width: el.offsetWidth, height: el.offsetHeight },
-      { width: window.innerWidth, height: window.innerHeight },
-    );
+    const size = { width: el.offsetWidth, height: el.offsetHeight };
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    const { left, top, maxHeight } = at ? placeAt(at, size, view) : placeBelow(rect, size, view);
 
     Object.assign(el.style, { left: `${left}px`, top: `${top}px`, maxHeight: `${maxHeight}px` });
   });

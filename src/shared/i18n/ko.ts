@@ -32,7 +32,6 @@ export const ko: Dict = {
     newFolderIn: (path) => `“${path}” 안에 만들어요.`,
     moving: (name) => `“${name}” 옮기는 중. 옮길 폴더를 여세요.`,
     moveHere: '여기로 옮기기',
-    moveItem: (name) => `${name} 옮기기`,
     moved: (name, target) => `“${name}” 항목을 ${target ? `“${target}” 폴더로` : '맨 위로'} 옮겼어요.`,
     all: '전체',
     serverCount: (n) => `서버 ${n}개`,
@@ -45,7 +44,6 @@ export const ko: Dict = {
     connectTo: (name) => `${name} 접속`,
     editItem: (name) => `${name} 편집`,
     deleteItem: (name) => `${name} 삭제`,
-    openFiles: (name) => `${name} SFTP로 열기`,
     connected: '연결됨',
     latency: (ms) => `${ms}ms`,
     name: '이름',
@@ -66,8 +64,25 @@ export const ko: Dict = {
     tags: '태그',
     tagsHint: 'Enter나 쉼표를 누르면 추가돼요.',
     removeTag: (tag) => `${tag} 태그 지우기`,
+    menuOf: (name) => `${name} 메뉴`,
+    connect: '접속',
+    sftp: 'SFTP',
+    openFolder: '열기',
+    edit: '편집',
+    rename: '이름 변경',
+    move: '옮기기',
+    copyAddress: '주소 복사',
     duplicate: '복제',
     copyName: (name) => `${name} 복사본`,
+    duplicateFolderTitle: (name) => `“${name}” 폴더를 복제할까요?`,
+    duplicateFolderBody: (folders, servers) => {
+      const inside = [folders && `폴더 ${folders}개`, servers && `서버 ${servers}개`].filter(Boolean);
+
+      return `안에 있는 ${inside.join('와 ')}도 함께 복제해요.`;
+    },
+    duplicateFolderLost: (servers) =>
+      `서버 ${servers}개는 저장한 비밀번호를 이 기기에서 읽을 수 없어서 비밀번호 없이 복제돼요.`,
+    passwordNotCopied: '저장한 비밀번호를 이 기기에서 읽을 수 없어서 복사하지 못했어요. 다시 입력해 주세요.',
     required: '입력해 주세요.',
     noSpaces: '공백은 쓸 수 없어요.',
     portRange: '1~65535 사이의 숫자를 입력해 주세요.',

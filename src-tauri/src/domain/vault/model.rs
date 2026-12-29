@@ -9,6 +9,8 @@ pub enum SecretInput {
     Keep,
     Clear,
     Set(String),
+    /// The one of the host with this id, for a copy of it.
+    Copy(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -45,6 +47,8 @@ pub struct Host {
     pub username: String,
     pub auth_kind: AuthKind,
     pub has_password: bool,
+    /// Dropped by `reset_secrets` and not brought back by a sync yet.
+    pub password_lost: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { Group } from '@/domain/vault/apis/groups.dto';
 import { revealPassword } from '@/domain/vault/apis/hosts';
@@ -7,7 +7,7 @@ import EditorPanel from '@/domain/vault/components/EditorPanel';
 import KeySelect from '@/domain/vault/components/KeySelect';
 import SavedSecretField from '@/domain/vault/components/SavedSecretField';
 import TagInput from '@/domain/vault/components/TagInput';
-import { useHostDuplicate, useHostSave } from '@/domain/vault/queries/hosts';
+import { useHostSave } from '@/domain/vault/queries/hosts';
 import { useKeys } from '@/domain/vault/queries/keys';
 import TextField from '@/shared/components/form/TextField';
 import IconButton from '@/shared/components/icons/IconButton';
@@ -15,19 +15,21 @@ import Button from '@/shared/components/settings/Button';
 import Segmented from '@/shared/components/settings/Segmented';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
-import { folderPathName } from '@/utils/folderTree';
+import { folderPath, folderPathName, lastingFolder } from '@/utils/folderTree';
+import { lastOctet } from '@/utils/hostCopy';
 import { passwordToSave } from '@/utils/passwordInput';
 
 interface HostEditorProps {
   /** Empty adds a server. */
   host?: Host;
+  /** Adds a server that starts with these values and the saved password of this id. */
+  copyOf?: Host;
   groups: Group[];
-  /** The open folder: a new server goes there, also when another one is opened meanwhile. */
+  /** Where a new server goes. */
   folderId?: string;
   tags: string[];
   onDirty: () => void;
-  /** Asks before losing unsaved edits. */
-  onLeave: (go: () => void) => void;
+  onDuplicate: () => void;
   onDelete: () => void;
   onSaved: (host: Host) => void;
   onClose: () => void;
@@ -36,29 +38,38 @@ interface HostEditorProps {
 /** Mount it with a `key` per host: the form starts from the props once. */
 export default function HostEditor({
   host,
+  copyOf,
   groups,
   folderId,
   tags,
   onDirty,
-  onLeave,
+  onDuplicate,
   onDelete,
   onSaved,
   onClose,
 }: HostEditorProps) {
+  /** Where the form starts, and whose saved password it shows. */
+  const source = host ?? copyOf;
+
+  // ref
+  const address = useRef<HTMLInputElement>(null);
+
   // state
   const [form, setForm] = useState({
-    name: host?.name ?? '',
-    address: host?.address ?? '',
-    port: String(host?.port ?? 22),
-    username: host?.username ?? '',
-    authKind: host?.authKind ?? ('password' as AuthKind),
-    keyId: host?.keyId ?? '',
-    tags: host?.tags ?? [],
+    name: source?.name ?? '',
+    address: source?.address ?? '',
+    port: String(source?.port ?? 22),
+    username: source?.username ?? '',
+    authKind: source?.authKind ?? ('password' as AuthKind),
+    keyId: source?.keyId ?? '',
+    tags: source?.tags ?? [],
   });
   const [password, setPassword] = useState<SecretInput>(
-    host?.hasPassword ? { action: 'keep' } : { action: 'set', value: '' },
+    source?.hasPassword ? { action: 'keep' } : { action: 'set', value: '' },
   );
   const [showErrors, setShowErrors] = useState(false);
+  /** The folder it starts in and those above: one may be deleted before saving. */
+  const [startPath] = useState(() => folderPath(groups, source ? source.groupId : folderId));
 
   // store
   const isShown = useStore((s) => s.activeTab === 'vault' && s.vaultSection === 'servers');
@@ -69,7 +80,18 @@ export default function HostEditor({
   // queries
   const { keys } = useKeys();
   const { saveHost, isLoading } = useHostSave({ onSuccess: onSaved });
-  const { duplicateHost } = useHostDuplicate({ onSuccess: onSaved });
+
+  // useEffect
+  useEffect(() => {
+    const input = address.current;
+
+    // Of a copy, usually only the address changes.
+    if (copyOf && input) {
+      input.focus();
+      input.setSelectionRange(...(lastOctet(input.value) ?? [input.value.length, input.value.length]));
+    }
+    // Once, like the form.
+  }, []);
 
   // handle
   const change = (update: Partial<typeof form>) => {
@@ -80,7 +102,7 @@ export default function HostEditor({
     onDirty();
     setPassword(update);
   };
-  const groupId = host ? host.groupId : folderId;
+  const groupId = lastingFolder(groups, startPath, source ? source.groupId : folderId);
   const folder = folderPathName(groups, groupId);
   const port = /^\d+$/.test(form.port.trim()) ? Number(form.port) : 0;
   const addressError = !form.address.trim()
@@ -107,7 +129,7 @@ export default function HostEditor({
       id: host?.id,
       basedOn: host?.updatedAt,
       port,
-      password: passwordToSave(!!host?.hasPassword, password),
+      password: passwordToSave(!!source?.hasPassword, password, copyOf?.id),
       keyId: form.keyId || undefined,
       groupId,
     });
@@ -123,11 +145,7 @@ export default function HostEditor({
           {host && (
             <>
               <IconButton icon="trash" label={t.common.delete} className="text-error" onClick={onDelete} />
-              <IconButton
-                icon="copy"
-                label={t.vault.duplicate}
-                onClick={() => onLeave(() => duplicateHost({ id: host.id, name: t.vault.copyName(host.name) }))}
-              />
+              <IconButton icon="copy" label={t.vault.duplicate} onClick={onDuplicate} />
             </>
           )}
           <span className="flex-1" />
@@ -144,15 +162,16 @@ export default function HostEditor({
         label={t.vault.name}
         value={form.name}
         placeholder={form.address}
-        autoFocus
+        autoFocus={!copyOf}
         onChange={(name) => change({ name })}
       />
       <div className="grid grid-cols-[1fr_84px] gap-3">
         <TextField
+          ref={address}
           label={t.vault.address}
           value={form.address}
           error={shown.address}
-          onChange={(address) => change({ address })}
+          onChange={(value) => change({ address: value })}
         />
         <TextField
           label={t.vault.port}
@@ -185,9 +204,9 @@ export default function HostEditor({
           // The key forgets a loaded password when the servers are hidden without unmounting this.
           key={String(isShown)}
           label={t.vault.password}
-          hint={t.vault.passwordHint}
-          hasSaved={!!host?.hasPassword}
-          load={() => revealPassword(host!.id)}
+          hint={copyOf?.passwordLost ? t.vault.passwordNotCopied : t.vault.passwordHint}
+          hasSaved={!!source?.hasPassword}
+          load={() => revealPassword(source!.id)}
           value={password}
           onChange={changePassword}
         />

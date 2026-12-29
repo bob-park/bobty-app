@@ -32,7 +32,6 @@ export const en = {
     newFolderIn: (path: string) => `Created in “${path}”.`,
     moving: (name: string) => `Moving “${name}”. Open the folder it should go to.`,
     moveHere: 'Move here',
-    moveItem: (name: string) => `Move ${name}`,
     moved: (name: string, target?: string) => `Moved “${name}” to ${target ? `“${target}”` : 'the top level'}.`,
     all: 'All',
     serverCount: (n: number) => (n === 1 ? '1 server' : `${n} servers`),
@@ -45,7 +44,6 @@ export const en = {
     connectTo: (name: string) => `Connect to ${name}`,
     editItem: (name: string) => `Edit ${name}`,
     deleteItem: (name: string) => `Delete ${name}`,
-    openFiles: (name: string) => `Open ${name} in SFTP`,
     connected: 'Connected',
     latency: (ms: number) => `${ms}ms`,
     name: 'Name',
@@ -66,8 +64,30 @@ export const en = {
     tags: 'Tags',
     tagsHint: 'Press Enter or a comma to add one.',
     removeTag: (tag: string) => `Remove tag ${tag}`,
+    menuOf: (name: string) => `Menu for ${name}`,
+    connect: 'Connect',
+    sftp: 'SFTP',
+    openFolder: 'Open',
+    edit: 'Edit',
+    rename: 'Rename',
+    move: 'Move',
+    copyAddress: 'Copy address',
     duplicate: 'Duplicate',
     copyName: (name: string) => `${name} copy`,
+    duplicateFolderTitle: (name: string) => `Duplicate “${name}”?`,
+    duplicateFolderBody: (folders: number, servers: number) => {
+      const inside = [
+        folders && (folders === 1 ? '1 folder' : `${folders} folders`),
+        servers && (servers === 1 ? '1 server' : `${servers} servers`),
+      ].filter(Boolean);
+
+      return `The ${inside.join(' and ')} inside ${folders + servers === 1 ? 'is' : 'are'} duplicated too.`;
+    },
+    duplicateFolderLost: (servers: number) =>
+      servers === 1
+        ? "The saved password of 1 server can't be read on this device. Its copy won't have it."
+        : `The saved passwords of ${servers} servers can't be read on this device. Their copies won't have them.`,
+    passwordNotCopied: "The saved password can't be read on this device, so it isn't copied. Enter it again.",
     required: 'Fill this in.',
     noSpaces: "Spaces aren't allowed.",
     portRange: 'Enter a port from 1 to 65535.',

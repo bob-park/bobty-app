@@ -14,6 +14,7 @@ const host = (name: string, rest: Partial<Host> = {}): Host => ({
   username: 'deploy',
   authKind: 'password',
   hasPassword: false,
+  passwordLost: false,
   tags: [],
   createdAt: 0,
   updatedAt: 0,

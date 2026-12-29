@@ -6,9 +6,11 @@ import { test } from 'node:test';
 import type { FolderNode } from './folderTree.ts';
 import {
   canMoveTo,
+  folderContent,
   folderPath,
   folderPathName,
   folderTree,
+  lastingFolder,
   movedHost,
   parseOpenFolders,
   subtreeIds,
@@ -23,6 +25,7 @@ const host = (name: string, groupId?: string): Host => ({
   username: 'deploy',
   authKind: 'password',
   hasPassword: false,
+  passwordLost: false,
   tags: [],
   createdAt: 0,
   updatedAt: 0,
@@ -134,4 +137,31 @@ void test('movedHost changes only the folder', () => {
     keyId: undefined,
     groupId: undefined,
   });
+});
+
+test('counts everything below a folder', () => {
+  assert.deepEqual(folderContent(GROUPS, HOSTS, 'prod'), { folders: 3, servers: 3, lost: 0 });
+  assert.deepEqual(folderContent(GROUPS, HOSTS, 'dev'), { folders: 0, servers: 0, lost: 0 });
+});
+
+void test('folderContent counts the servers that log in with a password this device lost', () => {
+  const hosts = [
+    { ...host('a', 'eu'), passwordLost: true },
+    { ...host('b', 'eu'), passwordLost: true, authKind: 'key' as const },
+    host('c', 'eu'),
+  ];
+
+  assert.equal(folderContent(GROUPS, hosts, 'prod').lost, 1);
+});
+
+void test('lastingFolder is the folder, or the nearest one above it that is left', () => {
+  const path = folderPath(GROUPS, 'eu');
+  const without = (...ids: string[]) => GROUPS.filter((group) => !ids.includes(group.id));
+
+  assert.equal(lastingFolder(GROUPS, path, 'eu'), 'eu');
+  assert.equal(lastingFolder(without('eu'), path, 'eu'), 'web2');
+  assert.equal(lastingFolder(without('eu', 'web2'), path, 'eu'), 'prod');
+  assert.equal(lastingFolder(without('eu', 'web2', 'prod'), path, 'eu'), undefined);
+  assert.equal(lastingFolder(GROUPS, path, 'dev'), 'dev');
+  assert.equal(lastingFolder(GROUPS, path, undefined), undefined);
 });

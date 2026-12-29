@@ -14,10 +14,6 @@ export async function revealPassword(id: string) {
   return call<string | null>('reveal_password', { id });
 }
 
-export async function duplicateHost({ id, name }: { id: string; name: string }) {
-  return call<Host>('duplicate_host', { id, name });
-}
-
 export async function deleteHost(id: string) {
   return call<void>('delete_host', { id });
 }
