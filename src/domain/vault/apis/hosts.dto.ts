@@ -18,7 +18,12 @@ export interface Host {
 }
 
 /** What to do with a stored secret when saving. The current value comes only from `revealPassword`. */
-export type SecretInput = { action: 'keep' } | { action: 'clear' } | { action: 'set'; value: string };
+export type SecretInput =
+  | { action: 'keep' }
+  | { action: 'clear' }
+  | { action: 'set'; value: string }
+  /** The password of the host with this id. */
+  | { action: 'copy'; value: string };
 
 export interface HostInput {
   /** Empty adds a host. */

@@ -99,6 +99,14 @@ impl Vault<'_> {
         let (id, created, updated) = self.stamp(TABLE, input.id.as_deref())?;
         let password = match &input.password {
             SecretInput::Set(p) if !p.is_empty() => Some(self.seal(&password_aad(&id), p)?),
+            // Encrypted again, because a sealed value only opens for its own host.
+            SecretInput::Copy(source) => {
+                self.host(source)?;
+                let p = self
+                    .host_password(source)?
+                    .ok_or(AppError::SecretUnreadable)?;
+                Some(self.seal(&password_aad(&id), &p)?)
+            }
             _ => None,
         };
         let keep = matches!(input.password, SecretInput::Keep);
@@ -128,28 +136,6 @@ impl Vault<'_> {
             ],
         )?;
         self.host(&id)
-    }
-
-    /// The password is encrypted again, because a sealed value only opens for its own host.
-    pub fn duplicate_host(&self, id: &str, name: &str) -> AppResult<Host> {
-        let host = self.host(id)?;
-        let password = match self.host_password(id)? {
-            Some(p) => SecretInput::Set(p.to_string()),
-            None => SecretInput::Clear,
-        };
-        self.save_host(HostInput {
-            id: None,
-            based_on: None,
-            name: name.to_owned(),
-            address: host.address,
-            port: host.port,
-            username: host.username,
-            auth_kind: host.auth_kind,
-            password,
-            key_id: host.key_id,
-            group_id: host.group_id,
-            tags: host.tags,
-        })
     }
 
     /// False when nothing changed.

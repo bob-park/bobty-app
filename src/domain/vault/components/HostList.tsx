@@ -23,12 +23,20 @@ import useStoredState from '@/shared/hooks/useStoredState';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
 import { useStore } from '@/shared/store/rootStore';
 import { folderPath, folderPathName, folderTree, parseOpenFolders } from '@/utils/folderTree';
+import { nameForCopy } from '@/utils/hostCopy';
 import { allTags, visibleHosts } from '@/utils/hostList';
 
 import cx from 'classnames';
 
 const OPEN_FOLDERS = 'vault.openFolders';
 const CARDS = 'grid grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-3';
+
+type HostForm =
+  | { kind: 'edit'; host: Host }
+  /** `host` already has the name of the copy. */
+  | { kind: 'copy'; host: Host }
+  /** In this folder. A plain `'new'` goes to the open one, also when another is opened meanwhile. */
+  | { kind: 'new'; folderId: string };
 
 export default function HostList() {
   // state
@@ -52,10 +60,12 @@ export default function HostList() {
 
   // hooks
   const { t } = useI18n();
-  const { editing, form, open, leave, close, dismiss, markDirty, discardDialog } = useEditor<Host>();
+  const { editing, form, open, leave, close, dismiss, markDirty, discardDialog } = useEditor<HostForm>();
+  const panel = editing === 'new' ? undefined : editing;
+  const edited = panel?.kind === 'edit' ? panel.host : undefined;
   const { startMove, handlePointerDown, dragged, over, dropClass, dragGhost, status } = useVaultMove({
     openFolder,
-    editedId: editing === 'new' ? undefined : editing?.id,
+    editedId: edited?.id,
     onLeave: leave,
     onCloseEditor: dismiss,
     onHold: (id) => !openInTree.includes(id) && handleToggle(id),
@@ -102,12 +112,14 @@ export default function HostList() {
     handleReveal(groups.find((g) => g.id === id));
   };
   const handleNewFolder = () => setNamingFolder({ name: '', parentId: folder?.id });
+  const handleDuplicate = (host: Host) =>
+    open({ kind: 'copy', host: { ...host, name: nameForCopy(host, t.vault.copyName) } });
   const handleDelete = () => {
     if (!deleting) {
       return;
     }
 
-    if (editing !== 'new' && editing?.id === deleting.id) {
+    if (edited?.id === deleting.id) {
       dismiss();
     }
 
@@ -330,11 +342,11 @@ export default function HostList() {
                       host={host}
                       folder={flat ? folderPathName(groups, host.groupId) : undefined}
                       connection={connections.find((c) => c.hostId === host.id)}
-                      selected={editing !== 'new' && editing?.id === host.id}
+                      selected={edited?.id === host.id}
                       isDragged={dragged === host.id}
                       onConnect={() => openTab(host.id)}
                       onOpenFiles={() => openInSftp(host.id)}
-                      onEdit={() => open(host)}
+                      onEdit={() => open({ kind: 'edit', host })}
                       onMove={() => startMove({ kind: 'host', id: host.id })}
                       onDelete={() => setDeleting(host)}
                     />
@@ -355,13 +367,14 @@ export default function HostList() {
       {editing && (
         <HostEditor
           key={form}
-          host={editing === 'new' ? undefined : editing}
+          host={edited}
+          copyOf={panel?.kind === 'copy' ? panel.host : undefined}
           groups={groups}
-          folderId={folder?.id}
+          folderId={panel?.kind === 'new' ? panel.folderId : folder?.id}
           tags={known}
           onDirty={markDirty}
-          onLeave={leave}
-          onDelete={() => editing !== 'new' && setDeleting(editing)}
+          onDuplicate={() => edited && handleDuplicate(edited)}
+          onDelete={() => setDeleting(edited)}
           onSaved={dismiss}
           onClose={close}
         />

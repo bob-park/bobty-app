@@ -101,19 +101,44 @@ fn keep_clear_and_set_password() {
 }
 
 #[test]
-fn duplicate_keeps_a_working_password() {
+fn a_copied_password_works_for_the_new_host() {
     let f = Fixture::new();
-    let host = f.vault().save_host(with_password("hunter2")).unwrap();
-    let copy = f.vault().duplicate_host(&host.id, "web copy").unwrap();
+    let v = f.vault();
+    let host = v.save_host(with_password("hunter2")).unwrap();
+    let copy = v
+        .save_host(HostInput {
+            address: "192.168.0.12".into(),
+            password: SecretInput::Copy(host.id.clone()),
+            ..input()
+        })
+        .unwrap();
     assert_ne!(copy.id, host.id);
     assert_eq!(
-        (copy.name.as_str(), &copy.address),
-        ("web copy", &host.address)
-    );
-    assert_eq!(
-        f.vault().host_password(&copy.id).unwrap().unwrap().as_str(),
+        v.host_password(&copy.id).unwrap().unwrap().as_str(),
         "hunter2"
     );
+    assert_eq!(
+        v.host_password(&host.id).unwrap().unwrap().as_str(),
+        "hunter2"
+    );
+}
+
+#[test]
+fn a_password_that_cannot_be_copied_saves_nothing() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let copy_of = |id: &str| HostInput {
+        password: SecretInput::Copy(id.into()),
+        ..input()
+    };
+    let gone = v.save_host(with_password("one")).unwrap();
+    v.delete_host(&gone.id).unwrap();
+    invalid(v.save_host(copy_of(&gone.id)));
+
+    let without = v.save_host(input()).unwrap();
+    let r = v.save_host(copy_of(&without.id));
+    assert!(matches!(r, Err(AppError::SecretUnreadable)), "{r:?}");
+    assert_eq!(v.hosts().unwrap().len(), 1);
 }
 
 #[test]

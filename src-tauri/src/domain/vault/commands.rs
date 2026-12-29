@@ -32,11 +32,6 @@ pub fn reveal_password(state: State<AppState>, id: String) -> AppResult<Option<S
     Ok(password.map(|p| p.to_string()))
 }
 
-#[tauri::command(async)]
-pub fn duplicate_host(state: State<AppState>, id: String, name: String) -> AppResult<Host> {
-    state.vault(|v| v.duplicate_host(&id, &name))
-}
-
 #[tauri::command]
 pub fn delete_host(state: State<AppState>, id: String) -> AppResult<()> {
     state.vault(|v| v.delete_host(&id))

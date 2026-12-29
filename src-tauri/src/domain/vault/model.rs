@@ -9,6 +9,8 @@ pub enum SecretInput {
     Keep,
     Clear,
     Set(String),
+    /// The one of the host with this id, for a copy of it.
+    Copy(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
