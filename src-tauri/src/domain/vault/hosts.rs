@@ -101,10 +101,8 @@ impl Vault<'_> {
             SecretInput::Set(p) if !p.is_empty() => Some(self.seal(&password_aad(&id), p)?),
             // Encrypted again, because a sealed value only opens for its own host.
             SecretInput::Copy(source) => {
-                self.host(source)?;
-                let p = self
-                    .host_password(source)?
-                    .ok_or(AppError::SecretUnreadable)?;
+                // Gone or cleared since the form opened. The key itself is fine.
+                let p = self.host_password(source)?.ok_or(AppError::ItemChanged)?;
                 Some(self.seal(&password_aad(&id), &p)?)
             }
             _ => None,

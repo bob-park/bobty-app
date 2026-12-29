@@ -1,5 +1,6 @@
 use super::{Group, HostInput, SecretInput, Vault, required};
 use crate::shared::error::{AppError, AppResult};
+use crate::shared::local_key::ReadOnce;
 use rusqlite::params;
 use std::collections::{HashMap, HashSet};
 
@@ -107,6 +108,11 @@ impl Vault<'_> {
             .find(|g| g.id == id)
             .ok_or_else(|| AppError::InvalidInput(format!("no such folder: {id}")))?;
         let copy = self.save_group(None, name, source.parent_id.as_deref())?;
+        let store = ReadOnce::new(self.store);
+        let vault = Vault {
+            conn: self.conn,
+            store: &store,
+        };
         let mut open = vec![(source.id.as_str(), copy.id.clone())];
         while let Some((from, to)) = open.pop() {
             for child in groups
@@ -117,7 +123,7 @@ impl Vault<'_> {
                 open.push((&child.id, inner.id));
             }
             for host in hosts.iter().filter(|h| h.group_id.as_deref() == Some(from)) {
-                self.save_host(HostInput {
+                vault.save_host(HostInput {
                     id: None,
                     based_on: None,
                     name: host.name.clone(),

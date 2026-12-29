@@ -1,5 +1,6 @@
 use super::*;
 use crate::shared::{db, local_key::tests::MemoryKeyStore};
+use std::sync::atomic::Ordering;
 
 struct Fixture {
     conn: Connection,
@@ -133,11 +134,12 @@ fn a_password_that_cannot_be_copied_saves_nothing() {
     };
     let gone = v.save_host(with_password("one")).unwrap();
     v.delete_host(&gone.id).unwrap();
-    invalid(v.save_host(copy_of(&gone.id)));
+    let r = v.save_host(copy_of(&gone.id));
+    assert!(matches!(r, Err(AppError::ItemChanged)), "{r:?}");
 
     let without = v.save_host(input()).unwrap();
     let r = v.save_host(copy_of(&without.id));
-    assert!(matches!(r, Err(AppError::SecretUnreadable)), "{r:?}");
+    assert!(matches!(r, Err(AppError::ItemChanged)), "{r:?}");
     assert_eq!(v.hosts().unwrap().len(), 1);
 }
 
@@ -375,6 +377,23 @@ fn a_folder_that_cannot_be_copied_whole_is_not_copied() {
         (1, 2)
     );
     invalid(v.duplicate_group("missing", "copy"));
+}
+
+#[test]
+fn duplicating_a_folder_asks_the_keychain_once() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let ops = v.save_group(None, "ops", None).unwrap();
+    for _ in 0..3 {
+        v.save_host(HostInput {
+            group_id: Some(ops.id.clone()),
+            ..with_password("x")
+        })
+        .unwrap();
+    }
+    f.store.gets.store(0, Ordering::Relaxed);
+    v.duplicate_group(&ops.id, "ops copy").unwrap();
+    assert_eq!(f.store.gets.load(Ordering::Relaxed), 1);
 }
 
 #[test]
