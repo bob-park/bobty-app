@@ -1,5 +1,6 @@
 import type { Host } from '@/domain/vault/apis/hosts.dto';
 import HostIcon from '@/domain/vault/components/HostIcon';
+import { MoreButton } from '@/domain/vault/components/VaultMenus';
 import Icon from '@/shared/components/icons/Icon';
 import IconButton from '@/shared/components/icons/IconButton';
 import { useI18n } from '@/shared/providers/i18n/I18nProvider';
@@ -16,10 +17,9 @@ export interface HostItemProps {
   /** While a copy of it follows the pointer. */
   isDragged: boolean;
   onConnect: () => void;
-  onOpenFiles: () => void;
   onEdit: () => void;
-  onMove: () => void;
   onDelete: () => void;
+  onMenu: (anchor: HTMLElement) => void;
 }
 
 function Tags({ host, folder }: Pick<HostItemProps, 'host' | 'folder'>) {
@@ -58,7 +58,7 @@ function Latency({ connection }: Pick<HostItemProps, 'connection'>) {
   );
 }
 
-/** One host. A double-click anywhere on it connects; edit and delete are separate buttons on top of it. */
+/** One host. A double-click anywhere on it connects; edit, delete and the menu are separate buttons on top of it. */
 export default function HostItem({
   view,
   host,
@@ -67,10 +67,9 @@ export default function HostItem({
   selected,
   isDragged,
   onConnect,
-  onOpenFiles,
   onEdit,
-  onMove,
   onDelete,
+  onMenu,
 }: HostItemProps & { view: 'grid' | 'list' }) {
   // hooks
   const { t } = useI18n();
@@ -91,8 +90,7 @@ export default function HostItem({
     <div data-no-drag className="relative flex">
       <IconButton icon="trash" label={t.vault.deleteItem(host.name)} onClick={onDelete} />
       <IconButton icon="edit" label={t.vault.editItem(host.name)} onClick={onEdit} />
-      <IconButton icon="right" label={t.vault.moveItem(host.name)} onClick={onMove} />
-      <IconButton icon="folder" label={t.vault.openFiles(host.name)} onClick={onOpenFiles} />
+      <MoreButton name={host.name} onMenu={onMenu} />
     </div>
   );
   const state = [selected && 'outline-primary outline-2 -outline-offset-2', isDragged && 'opacity-50'];
@@ -151,9 +149,9 @@ export default function HostItem({
         </div>
         <Latency connection={connection} />
       </div>
-      {/* The address strip leaves room for the four buttons, also on a narrow card. */}
+      {/* The address strip leaves room for the three buttons, also on a narrow card. */}
       <div className="absolute bottom-2 left-2">{actions}</div>
-      <span className="bg-card pointer-events-none absolute right-0 bottom-0 w-[62%] max-w-[calc(100%-8.5rem)] truncate rounded-tl-[10px] px-3 py-2 text-center font-mono text-[11px]">
+      <span className="bg-card pointer-events-none absolute right-0 bottom-0 w-[62%] max-w-[calc(100%-6.625rem)] truncate rounded-tl-[10px] px-3 py-2 text-center font-mono text-[11px]">
         {host.username}@{host.address}
       </span>
     </li>

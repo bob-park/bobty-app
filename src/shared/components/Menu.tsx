@@ -47,6 +47,13 @@ export default function Menu({ title, subtitle, mono, quick, groups, anchor, at,
     itemsOf(box.current)[0]?.focus({ preventScroll: true });
   }, []);
 
+  // Set here, because several buttons may open the menu of one item.
+  useEffect(() => {
+    anchor.setAttribute('aria-expanded', 'true');
+
+    return () => anchor.setAttribute('aria-expanded', 'false');
+  }, [anchor]);
+
   // handle
   /** Closed at once: a move doesn't start under an open popover, and an editor remembers the focus. */
   const handleClose = () => {

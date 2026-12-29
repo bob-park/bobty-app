@@ -15,13 +15,13 @@ import { createPortal } from 'react-dom';
 /** A closed folder in the tree opens when the pointer rests on it this long. */
 const HOLD = 600;
 /** What can be moved: an element with one of these holds the id. */
-const SOURCE = '[data-move-host], [data-move-folder]';
+export const SOURCE = '[data-move-host], [data-move-folder]';
 /** Where the focus goes when it was lost with the bar or a question, the first one on screen. */
 const FALLBACK = '[role="treeitem"][tabindex="0"], [data-host-list] button';
 /** Dashed, unlike the outline of the focus. */
 export const DROP_OUTLINE = 'outline-primary outline-2 -outline-offset-2 outline-dashed';
 
-interface Item {
+export interface Item {
   kind: Moving['kind'];
   id: string;
 }
@@ -67,7 +67,8 @@ interface VaultMoveOptions {
   onHold: (id: string) => void;
 }
 
-function itemAt(element?: Element): Item | undefined {
+/** The server or folder an element belongs to. */
+export function itemAt(element?: Element): Item | undefined {
   const { moveHost, moveFolder } = element?.closest<HTMLElement>(SOURCE)?.dataset ?? {};
 
   if (moveHost) {
