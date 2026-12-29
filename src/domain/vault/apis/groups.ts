@@ -9,6 +9,10 @@ export async function saveGroup({ id, name, parentId }: { id?: string; name: str
   return call<Group>('save_group', { id, name, parentId });
 }
 
+export async function duplicateGroup({ id, name }: { id: string; name: string }) {
+  return call<Group>('duplicate_group', { id, name });
+}
+
 export async function deleteGroup(id: string) {
   return call<void>('delete_group', { id });
 }

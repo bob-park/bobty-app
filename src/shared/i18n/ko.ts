@@ -68,6 +68,12 @@ export const ko: Dict = {
     removeTag: (tag) => `${tag} 태그 지우기`,
     duplicate: '복제',
     copyName: (name) => `${name} 복사본`,
+    duplicateFolderTitle: (name) => `“${name}” 폴더를 복제할까요?`,
+    duplicateFolderBody: (folders, servers) => {
+      const inside = [folders && `폴더 ${folders}개`, servers && `서버 ${servers}개`].filter(Boolean);
+
+      return `안에 있는 ${inside.join('와 ')}도 함께 복제해요.`;
+    },
     required: '입력해 주세요.',
     noSpaces: '공백은 쓸 수 없어요.',
     portRange: '1~65535 사이의 숫자를 입력해 주세요.',

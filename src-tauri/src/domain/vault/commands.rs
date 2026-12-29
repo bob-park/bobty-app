@@ -52,6 +52,11 @@ pub fn save_group(
     state.vault(|v| v.save_group(id.as_deref(), &name, parent_id.as_deref()))
 }
 
+#[tauri::command(async)]
+pub fn duplicate_group(state: State<AppState>, id: String, name: String) -> AppResult<Group> {
+    state.vault(|v| v.duplicate_group(&id, &name))
+}
+
 #[tauri::command]
 pub fn delete_group(state: State<AppState>, id: String) -> AppResult<()> {
     state.vault(|v| v.delete_group(&id))

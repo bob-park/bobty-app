@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { FolderNode } from './folderTree.ts';
 import {
   canMoveTo,
+  folderContent,
   folderPath,
   folderPathName,
   folderTree,
@@ -134,4 +135,9 @@ void test('movedHost changes only the folder', () => {
     keyId: undefined,
     groupId: undefined,
   });
+});
+
+test('counts everything below a folder', () => {
+  assert.deepEqual(folderContent(GROUPS, HOSTS, 'prod'), { folders: 3, servers: 3 });
+  assert.deepEqual(folderContent(GROUPS, HOSTS, 'dev'), { folders: 0, servers: 0 });
 });

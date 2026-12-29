@@ -52,6 +52,16 @@ export function subtreeIds(groups: Group[], id: string): string[] {
   return [id, ...groups.filter((group) => group.parentId === id).flatMap((group) => subtreeIds(groups, group.id))];
 }
 
+/** How much is below a folder, at any depth. */
+export function folderContent(groups: Group[], hosts: Host[], id: string) {
+  const ids = subtreeIds(groups, id);
+
+  return {
+    folders: ids.length - 1,
+    servers: hosts.filter((host) => host.groupId && ids.includes(host.groupId)).length,
+  };
+}
+
 /** Where it may go; `undefined` is the top level. Not where it already is, nor inside itself. */
 export function canMoveTo(groups: Group[], moving: Moving, target?: string): boolean {
   const known = (id?: string) => groups.find((group) => group.id === id)?.id;

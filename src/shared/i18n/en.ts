@@ -68,6 +68,15 @@ export const en = {
     removeTag: (tag: string) => `Remove tag ${tag}`,
     duplicate: 'Duplicate',
     copyName: (name: string) => `${name} copy`,
+    duplicateFolderTitle: (name: string) => `Duplicate “${name}”?`,
+    duplicateFolderBody: (folders: number, servers: number) => {
+      const inside = [
+        folders && (folders === 1 ? '1 folder' : `${folders} folders`),
+        servers && (servers === 1 ? '1 server' : `${servers} servers`),
+      ].filter(Boolean);
+
+      return `The ${inside.join(' and ')} inside ${folders + servers === 1 ? 'is' : 'are'} duplicated too.`;
+    },
     required: 'Fill this in.',
     noSpaces: "Spaces aren't allowed.",
     portRange: 'Enter a port from 1 to 65535.',

@@ -1,4 +1,4 @@
-use super::{Group, Vault, required};
+use super::{Group, HostInput, SecretInput, Vault, required};
 use crate::shared::error::{AppError, AppResult};
 use rusqlite::params;
 use std::collections::{HashMap, HashSet};
@@ -95,6 +95,48 @@ impl Vault<'_> {
                 .as_deref();
         }
         Ok(())
+    }
+
+    /// Copies the folder next to itself, with everything in it: all or nothing.
+    pub fn duplicate_group(&self, id: &str, name: &str) -> AppResult<Group> {
+        let tx = self.conn.unchecked_transaction()?;
+        // Read before writing, so the copies aren't copied.
+        let (groups, hosts) = (self.groups()?, self.hosts()?);
+        let source = groups
+            .iter()
+            .find(|g| g.id == id)
+            .ok_or_else(|| AppError::InvalidInput(format!("no such folder: {id}")))?;
+        let copy = self.save_group(None, name, source.parent_id.as_deref())?;
+        let mut open = vec![(source.id.as_str(), copy.id.clone())];
+        while let Some((from, to)) = open.pop() {
+            for child in groups
+                .iter()
+                .filter(|g| g.parent_id.as_deref() == Some(from))
+            {
+                let inner = self.save_group(None, &child.name, Some(&to))?;
+                open.push((&child.id, inner.id));
+            }
+            for host in hosts.iter().filter(|h| h.group_id.as_deref() == Some(from)) {
+                self.save_host(HostInput {
+                    id: None,
+                    based_on: None,
+                    name: host.name.clone(),
+                    address: host.address.clone(),
+                    port: host.port,
+                    username: host.username.clone(),
+                    auth_kind: host.auth_kind,
+                    password: match host.has_password {
+                        true => SecretInput::Copy(host.id.clone()),
+                        false => SecretInput::Keep,
+                    },
+                    key_id: host.key_id.clone(),
+                    group_id: Some(to.clone()),
+                    tags: host.tags.clone(),
+                })?;
+            }
+        }
+        tx.commit()?;
+        Ok(copy)
     }
 
     /// The folders and hosts in it move one level up.

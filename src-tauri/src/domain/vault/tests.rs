@@ -295,6 +295,89 @@ fn deleting_a_folder_moves_its_contents_one_level_up() {
 }
 
 #[test]
+fn duplicating_a_folder_copies_everything_in_it() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let top = v.save_group(None, "top", None).unwrap();
+    let ops = v.save_group(None, "ops", Some(&top.id)).unwrap();
+    let web = v.save_group(None, "web", Some(&ops.id)).unwrap();
+    v.save_host(HostInput {
+        group_id: Some(web.id.clone()),
+        ..with_password("hunter2")
+    })
+    .unwrap();
+    v.save_host(HostInput {
+        name: "db".into(),
+        group_id: Some(ops.id.clone()),
+        ..input()
+    })
+    .unwrap();
+    v.save_host(HostInput {
+        name: "outside".into(),
+        group_id: Some(top.id.clone()),
+        ..input()
+    })
+    .unwrap();
+
+    let copy = v.duplicate_group(&ops.id, "ops copy").unwrap();
+
+    assert_eq!(
+        (copy.name.as_str(), copy.parent_id.as_deref()),
+        ("ops copy", Some(top.id.as_str()))
+    );
+    let groups = v.groups().unwrap();
+    assert_eq!(groups.len(), 5);
+    let inner = groups
+        .iter()
+        .find(|g| g.parent_id.as_ref() == Some(&copy.id))
+        .unwrap();
+    assert_eq!(inner.name, "web");
+    let hosts = v.hosts().unwrap();
+    assert_eq!(hosts.len(), 5);
+    let copied = hosts
+        .iter()
+        .find(|h| h.group_id.as_ref() == Some(&inner.id))
+        .unwrap();
+    assert_eq!(
+        v.host_password(&copied.id).unwrap().unwrap().as_str(),
+        "hunter2"
+    );
+    let db = hosts
+        .iter()
+        .find(|h| h.group_id.as_ref() == Some(&copy.id))
+        .unwrap();
+    assert_eq!((db.name.as_str(), db.has_password), ("db", false));
+}
+
+#[test]
+fn a_folder_that_cannot_be_copied_whole_is_not_copied() {
+    let f = Fixture::new();
+    let v = f.vault();
+    let ops = v.save_group(None, "ops", None).unwrap();
+    for name in ["a", "b"] {
+        v.save_host(HostInput {
+            name: name.into(),
+            group_id: Some(ops.id.clone()),
+            ..with_password("x")
+        })
+        .unwrap();
+    }
+    // The second one can't be read.
+    f.conn
+        .execute(
+            "UPDATE vault_hosts SET password = x'00' WHERE name = 'b'",
+            [],
+        )
+        .unwrap();
+    assert!(v.duplicate_group(&ops.id, "ops copy").is_err());
+    assert_eq!(
+        (v.groups().unwrap().len(), v.hosts().unwrap().len()),
+        (1, 2)
+    );
+    invalid(v.duplicate_group("missing", "copy"));
+}
+
+#[test]
 fn a_folder_with_a_missing_parent_is_at_the_top() {
     let f = Fixture::new();
     let v = f.vault();

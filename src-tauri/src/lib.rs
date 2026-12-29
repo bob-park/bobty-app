@@ -173,6 +173,7 @@ pub fn run() {
             vault::commands::delete_host,
             vault::commands::get_groups,
             vault::commands::save_group,
+            vault::commands::duplicate_group,
             vault::commands::delete_group,
             vault::commands::reset_secrets,
             vault::commands::get_keys,
